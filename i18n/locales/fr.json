@@ -1,0 +1,176 @@
+{
+  "brand": "YEM/SHOP",
+  "currency": "{amount} FCFA",
+  "navigation": {
+    "home": "Yem Shop, accueil",
+    "collections": "Explorer la collection",
+    "allPieces": "Toutes les pièces",
+    "cart": "Panier",
+    "collectionDescriptions": {
+      "sneakers": "Des baskets rétro à porter avec un jean droit ou un pantalon large.",
+      "heels": "Talons fins et cuir verni pour habiller une tenue simple.",
+      "all": "Retrouvez toute la sélection au même endroit.",
+      "shirts": "Des coupes amples à porter seules ou sous une veste.",
+      "caps": "Des casquettes à visière incurvée pour tous les jours.",
+      "bags": "Gardez téléphone, clés et portefeuille à portée de main."
+    }
+  },
+  "search": {
+    "open": "Ouvrir la recherche",
+    "close": "Fermer la recherche",
+    "clear": "Effacer la recherche",
+    "title": "Rechercher",
+    "label": "Nom ou catégorie de la pièce",
+    "placeholder": "Baskets, sacoche, t-shirt…",
+    "browse": "Les pièces de la collection",
+    "count": "Aucun résultat | {count} résultat | {count} résultats",
+    "empty": "Essayez un autre nom ou une catégorie."
+  },
+  "collections": {
+    "title": "Toutes les pièces",
+    "description": "Des baskets rétro, des escarpins vernis et de quoi composer la suite de la tenue. Retrouvez les T-shirts, casquettes et sacoches de YEM/SHOP.",
+    "navigation": "Catégories de la boutique",
+    "seoTitle": "{category} — YEM/SHOP",
+    "count": "Aucune pièce | {count} pièce | {count} pièces",
+    "empty": "Cette catégorie est vide pour le moment."
+  },
+  "information": {
+    "shipping": {
+      "title": "Livraison et retours.",
+      "seoTitle": "Livraison et retours — YEM/SHOP",
+      "intro": "Retrouvez comment organiser la livraison de votre commande YEM/SHOP ou nous écrire au sujet d’un retour.",
+      "deliveryTitle": "Recevoir votre commande",
+      "delivery": "Envoyez votre panier sur WhatsApp et indiquez votre lieu de livraison. La boutique vous confirme les pièces disponibles, les frais et le délai avant de finaliser la commande.",
+      "returnsTitle": "Demander un retour",
+      "returns": "Reprenez votre conversation de commande sur WhatsApp. Précisez l’article concerné et la raison du retour pour que la boutique puisse vous indiquer la marche à suivre.",
+      "contact": "Nous écrire sur WhatsApp"
+    },
+    "sizing": {
+      "title": "Guide des tailles.",
+      "seoTitle": "Guide des tailles et pointures — YEM/SHOP",
+      "intro": "Retrouvez les tailles de la sélection et les mesures à prendre si vous hésitez entre deux pointures ou deux tailles de T-shirt.",
+      "shoesTitle": "Baskets et escarpins",
+      "shoes": "Debout, posez le talon contre un mur et mesurez jusqu’à l’orteil le plus long. Mesurez les deux pieds et gardez la plus grande valeur. En cas de doute, indiquez cette longueur et le modèle à la boutique sur WhatsApp.",
+      "shirtsTitle": "T-shirts",
+      "shirts": "Prenez un T-shirt dont la coupe vous plaît et mesurez-le à plat, d’une aisselle à l’autre. Communiquez cette largeur et le modèle souhaité si vous voulez vérifier la coupe avec la boutique.",
+      "selectionTitle": "Tailles par modèle"
+    }
+  },
+  "seo": {
+    "title": "Baskets, escarpins et vêtements streetwear — YEM/SHOP",
+    "description": "Découvrez les baskets rétro, escarpins vernis, T-shirts amples, casquettes et sacoches de YEM/SHOP. Parcourez le lookbook et composez votre panier."
+  },
+  "home": {
+    "hero": {
+      "firstLine": "Baskets et",
+      "secondLine": "style de rue.",
+      "description": "Des baskets rétro, des escarpins vernis et des pièces à porter tous les jours.",
+      "imageAlt": "Baskets écrues à semelles crantées portées avec un pantalon noir, sur un bloc de béton",
+      "browse": "Voir les pièces"
+    },
+    "footwear": { "firstLine": "Baskets et", "secondLine": "escarpins." },
+    "accessories": {
+      "firstLine": "T-shirts et",
+      "secondLine": "accessoires.",
+      "description": "Un T-shirt ample, une casquette ou une sacoche pour compléter la tenue."
+    },
+    "order": {
+      "firstLine": "Commander",
+      "secondLine": "sur WhatsApp.",
+      "description": "Ajoutez vos pièces au panier et envoyez le récapitulatif sur WhatsApp. On vous répond pour confirmer les articles disponibles et organiser la livraison.",
+      "openCart": "Ouvrir mon panier"
+    }
+  },
+  "categories": {
+    "sneakers": "Baskets", "heels": "Escarpins", "shirts": "T-shirts", "caps": "Casquettes", "bags": "Sacoches"
+  },
+  "product": {
+    "reference": "{name} · Réf. {reference}",
+    "size": "Taille",
+    "shoeSize": "Pointure",
+    "sizeLabel": "{sizeLabel} pour {name}",
+    "add": "Ajouter",
+    "addLabel": "Ajouter au panier — {name}"
+  },
+  "pieces": {
+    "TRK-01": {
+      "name": "Baskets Transit",
+      "description": "Une basket rétro en cuir écru et mesh noir, avec une semelle épaisse et crantée.",
+      "imageAlt": "Basket Transit écrue et noire, vue de profil"
+    },
+    "ANG-02": {
+      "name": "Escarpins Angle vif",
+      "description": "Du cuir verni noir, un bout pointu et un talon fin.",
+      "imageAlt": "Escarpin Angle vif noir verni, photographié de profil"
+    },
+    "BLK-03": {
+      "name": "T-shirt Bitume",
+      "description": "Un T-shirt en coton noir délavé, avec une coupe ample et un col rond.",
+      "imageAlt": "T-shirt Bitume noir délavé, plié sur un fond clair"
+    },
+    "VIS-04": {
+      "name": "Casquette Visière basse",
+      "description": "Une casquette noire à six panneaux, en sergé, avec une visière incurvée.",
+      "imageAlt": "Casquette Visière basse en sergé noir, vue de biais"
+    },
+    "UTL-05": {
+      "name": "Sacoche Utilitaire",
+      "description": "Une sacoche en nylon noir à porter en travers du corps, avec une bandoulière réglable.",
+      "imageAlt": "Sacoche Utilitaire noire avec sa bandoulière"
+    }
+  },
+  "cart": {
+    "title": "Panier.",
+    "close": "Fermer le panier",
+    "empty": "Votre panier est vide.",
+    "openLabel": "Panier, {quantity}",
+    "itemCount": "{count} article | {count} articles",
+    "rowVariant": "Taille {size} · {quantity}",
+    "remove": "Retirer un article — {name}",
+    "updated": "Panier mis à jour. {quantity} dans votre panier.",
+    "subtotal": "Sous-total",
+    "continue": "Continuer sur WhatsApp",
+    "review": "Vous pouvez vérifier le message avant de l’envoyer.",
+    "unavailable": "La commande sur WhatsApp est indisponible."
+  },
+  "whatsapp": {
+    "greeting": "Bonjour {shop} ! J’aimerais commander ces articles.",
+    "line": "• {name} × {quantity} — {total}",
+    "lineWithSize": "• {name} ({size}) × {quantity} — {total}",
+    "subtotal": "Sous-total : {total}",
+    "question": "Est-ce que ces articles sont disponibles ? Merci de m’indiquer comment se passe la livraison."
+  },
+  "footer": {
+    "tickerLabel": "Baskets, escarpins, T-shirts, casquettes et sacoches.",
+    "pause": "Mettre le défilement en pause",
+    "resume": "Reprendre le défilement",
+    "navigation": "Navigation de pied de page",
+    "shop": "La boutique",
+    "practical": "Infos pratiques",
+    "collections": "Collections",
+    "archive": "Archives",
+    "sizing": "Guide des tailles",
+    "shipping": "Livraison et retours",
+    "contact": "Contact",
+    "privacy": "Confidentialité",
+    "archiveDescription": "Notre première sélection, « La rue en contraste ».",
+    "archiveLink": "Revoir le lookbook",
+    "shippingDescription": "Écrivez-nous sur WhatsApp pour connaître les conditions de livraison et de retour.",
+    "shippingLink": "Contacter la boutique",
+    "backToTop": "Haut de page",
+    "browseDescription": "Retrouvez les dernières pièces de notre sélection.",
+    "browse": "Voir la sélection",
+    "newsletter": {
+      "firstLine": "Au prochain",
+      "secondLine": "drop.",
+      "description": "Un e-mail quand de nouvelles pièces arrivent chez YEM/SHOP.",
+      "email": "Votre adresse e-mail",
+      "placeholder": "nom{'@'}exemple.com",
+      "submit": "M’avertir",
+      "submitting": "Inscription en cours…",
+      "success": "Votre demande d’inscription a été enregistrée.",
+      "invalid": "Vérifiez votre adresse e-mail.",
+      "error": "L’inscription a échoué. Réessayez dans un instant."
+    }
+  }
+}

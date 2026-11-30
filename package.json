@@ -1,0 +1,22 @@
+{
+  "name": "yem-shop",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "nuxt build",
+    "dev": "nuxt dev --host 127.0.0.1",
+    "preview": "nuxt preview"
+  },
+  "dependencies": {
+    "@iconify-json/lucide": "^1.2.0",
+    "@nuxt/fonts": "0.14.0",
+    "@nuxt/icon": "2.5.0",
+    "@nuxtjs/i18n": "10.6.0",
+    "@tailwindcss/vite": "4.3.3",
+    "gsap": "^3.15.1",
+    "nuxt": "4.5.2",
+    "tailwindcss": "4.3.3",
+    "vue": "3.5.41",
+    "vue-router": "5.2.0"
+  }
+}
