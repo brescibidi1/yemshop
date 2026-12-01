@@ -5,6 +5,8 @@ import { fileURLToPath } from 'node:url'
 export default defineNuxtConfig({
   compatibilityDate: '2025-07-15',
   devtools: { enabled: false },
+  // Pre-launch previews remain non-indexable until the verified catalogue is published.
+  routeRules: { '/**': { headers: { 'X-Robots-Tag': 'noindex, nofollow' } } },
   modules: [
     '@nuxtjs/i18n',
     '@nuxt/icon',

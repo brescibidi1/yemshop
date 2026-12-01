@@ -3,7 +3,7 @@ import type { gsap } from 'gsap'
 import type { Piece } from '~/data/lookbook'
 import { storefront } from '~/data/storefront'
 
-const props = defineProps<{ piece: Piece; variant?: 'standard' | 'featured' | 'compact'; showCart?: boolean }>()
+const props = defineProps<{ piece: Piece; variant?: 'standard' | 'featured' | 'compact' | 'catalog'; showCart?: boolean }>()
 const { t, pieceName } = useShopText()
 const { add, openCart } = useShopCart()
 const { $gsap } = useNuxtApp()
@@ -40,9 +40,10 @@ onUnmounted(() => { clearTimeout(reset); context?.revert() })
 </script>
 
 <template>
-  <article ref="root" class="catalog-card" @pointerenter="motion?.play()" @pointerleave="motion?.reverse()">
+  <article ref="root" class="catalog-card" :data-catalog="variant === 'catalog' || undefined" @pointerenter="motion?.play()" @pointerleave="motion?.reverse()">
     <div class="catalog-card-media">
-      <NuxtLink :to="destination" class="catalog-card-image" :aria-label="t('commerce.viewItem', { name })">
+      <CatalogCardGallery v-if="variant === 'catalog'" :images="piece.images" :destination="destination" :name="name" :alt="t(`pieces.${piece.id}.imageAlt`)" />
+      <NuxtLink v-else :to="destination" class="catalog-card-image" :aria-label="t('commerce.viewItem', { name })">
         <img v-if="piece.images[0] && !imageFailed" :src="piece.images[0]" :alt="t(`pieces.${piece.id}.imageAlt`)" loading="lazy" decoding="async" width="512" height="512" @error="imageFailed = true">
         <Icon v-else name="ph:image" :aria-label="t('commerce.imageMissing')" role="img" />
         <img v-if="piece.images[1] && piece.images[1] !== piece.images[0]" ref="alternate" class="catalog-card-alternate" :src="piece.images[1]" alt="" loading="lazy" decoding="async" width="512" height="512" @error="($event.target as HTMLImageElement).hidden = true">
@@ -83,5 +84,12 @@ onUnmounted(() => { clearTimeout(reset); context?.revert() })
 .catalog-card-control:hover,.catalog-card-control[data-added] { background:var(--street-action-hover); color:var(--street-black); }
 .catalog-card-control:active { scale:.94; background:var(--street-action-pressed); color:white; }
 .catalog-card-control:focus-visible,.catalog-card-image:focus-visible { outline-offset:-3px; }
+[data-catalog] .catalog-card-caption { padding:.68rem .72rem .64rem; row-gap:.27rem; background:var(--street-surface); border-bottom:0; border-radius:0 0 .75rem .75rem; }
+[data-catalog] [data-added] .iconify { animation:catalog-confirm .22s ease-out; }
+@keyframes catalog-confirm { from { opacity:.4; scale:.65; } }
+[data-catalog] .catalog-card-view .iconify { transition:translate .16s ease; }
+[data-catalog] .catalog-card-view:is(:hover,:focus-visible) .iconify { translate:2px -2px; }
+@media(max-width:420px) { [data-catalog] .catalog-card-caption { padding-inline:.42rem; } }
+@media(prefers-reduced-motion:reduce) { [data-catalog] [data-added] .iconify { animation:none; } [data-catalog] .catalog-card-view .iconify { transition:none; translate:none; } }
 @media (prefers-reduced-motion:reduce) { .catalog-card-control { transition:none; } .catalog-card-control:active { scale:1; } }
 </style>

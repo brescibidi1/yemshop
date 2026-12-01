@@ -10,6 +10,8 @@ const { origin } = useRequestURL()
 const { t, pieceName, formatPrice } = useShopText()
 const piece = pieces.find(entry => entry.slug === route.params.slug)!
 const category = shopCategories.find(entry => entry.id === piece.category)!
+const hasDetails = Object.entries(piece.details ?? {}).some(([section, content]) => section !== 'delivery' && Boolean(content?.length))
+const unavailableOrderId = useId()
 const description = t(`pieces.${piece.id}.description`)
 const name = pieceName(piece)
 const canonical = origin + storefront.products + '/' + piece.slug
@@ -60,10 +62,10 @@ onMounted(() => {
   if (primary.value && 'IntersectionObserver' in window) {
     observer = new IntersectionObserver(entries => {
       for (const entry of entries) {
-        if (entry.target === primary.value) sticky.value = !entry.isIntersecting
+        if (entry.target === primary.value) sticky.value = entry.boundingClientRect.bottom <= (entry.rootBounds?.top ?? 0)
         else footerVisible.value = entry.isIntersecting
       }
-    })
+    }, { rootMargin: '-62px 0px 0px' })
     observer.observe(primary.value)
     const footer = document.querySelector('.commerce-footer')
     if (footer) observer.observe(footer)
@@ -78,7 +80,6 @@ onUnmounted(() => {
 useSeoMeta({
   title: name + ' — YEM/SHOP', description, ogTitle: name, ogDescription: description,
   ogImage: piece.images[0] ? new URL(piece.images[0], origin).href : undefined,
-  robots: import.meta.dev ? 'noindex, nofollow' : undefined,
 })
 useHead({ link: [{ rel: 'canonical', href: canonical }] })
 
@@ -118,97 +119,130 @@ watch([size, color], () => { missing.value = '' })
     </nav>
 
     <div class="product-layout">
-      <ProductGallery :key="piece.id" :images="piece.images" :name="name" :alt="t(`pieces.${piece.id}.imageAlt`)" />
+      <ProductGallery :key="piece.id" :images="piece.images" :presentation="piece.imagePresentation" :name="name" :alt="t(`pieces.${piece.id}.imageAlt`)" />
       <div class="product-details">
-        <NuxtLink :to="category.path" class="product-category">{{ t(category.label) }} <Icon name="ph:arrow-up-right" aria-hidden="true" /></NuxtLink>
-        <h1>{{ name }}</h1>
-        <StreetPriceDisplay :amount="piece.price" class="product-price" />
-        <p class="product-reference">{{ piece.reference }}</p>
-        <p class="product-description">{{ description }}</p>
-        <StreetAvailabilityIndicator :state="piece.availability ?? 'confirm'" />
+        <div class="product-identification">
+          <div class="product-identity-row">
+            <NuxtLink :to="category.path" class="product-category">{{ t(category.label) }} <Icon name="ph:arrow-up-right-bold" aria-hidden="true" /></NuxtLink>
+            <span class="product-reference">{{ piece.reference }}</span>
+          </div>
+          <h1>{{ name }}</h1>
+          <div class="product-price-row">
+            <StreetPriceDisplay :amount="piece.price" class="product-price" />
+            <StreetAvailabilityIndicator v-if="piece.availability" :state="piece.availability" />
+            <span v-else class="product-availability"><Icon name="ph:info" aria-hidden="true" />{{ t('productInformation.availability') }}</span>
+          </div>
+          <p class="product-description">{{ description }}</p>
+          <p v-if="piece.displayColor && !colorOptions.length" class="product-descriptive-color">{{ t('commerce.color') }} <span>{{ piece.displayColor }}</span></p>
+        </div>
 
         <form class="product-options" @submit.prevent="order">
           <div v-if="sizeOptions.length" data-variant="size">
-            <StreetSizeSelector v-model="size" :options="sizeOptions" :label="t(piece.category === 'shirts' ? 'product.size' : 'product.shoeSize')" :disabled="unavailable" :error="missing === 'size' ? t('shop.chooseSize') : undefined" />
-            <StreetTextLink :to="storefront.sizing" class="product-size-guide">{{ t('footer.sizing') }}</StreetTextLink>
+            <StreetSizeSelector v-model="size" appearance="product" :options="sizeOptions" :label="t(piece.category === 'shirts' ? 'product.size' : 'product.shoeSize')" :disabled="unavailable" :error="missing === 'size' ? t('shop.chooseSize') : undefined">
+              <template #label-action>
+                <NuxtLink :to="storefront.sizing" class="product-size-guide"><Icon name="ph:ruler" aria-hidden="true" />{{ t('footer.sizing') }}</NuxtLink>
+              </template>
+            </StreetSizeSelector>
           </div>
           <div v-if="colorOptions.length" data-variant="color">
-            <StreetSizeSelector v-model="color" swatches :options="colorOptions" :label="t('commerce.color')" :disabled="unavailable" :error="missing === 'color' ? t('commerce.chooseColor') : undefined" />
+            <StreetSizeSelector v-model="color" appearance="product" swatches :options="colorOptions" :label="t('commerce.color')" :disabled="unavailable" :error="missing === 'color' ? t('commerce.chooseColor') : undefined" />
           </div>
-          <StreetQuantityStepper v-model="quantity" :label="t('foundation.fields.quantity')" :disabled="unavailable" />
-          <div ref="primary" class="product-primary">
-            <StreetButton type="submit" icon="ph:shopping-bag" :disabled="unavailable">{{ t('shop.addToCart') }}</StreetButton>
+          <div class="product-purchase-row">
+            <StreetQuantityStepper v-model="quantity" :label="t('foundation.fields.quantity')" :disabled="unavailable" />
+            <div ref="primary" class="product-primary">
+              <StreetButton type="submit" variant="accent" :icon="feedback ? 'ph:check-bold' : 'ph:shopping-bag-bold'" :disabled="unavailable">{{ t('shop.addToCart') }}</StreetButton>
+            </div>
           </div>
           <a v-if="orderUrl" :href="orderUrl" class="product-whatsapp" target="_blank" rel="noopener noreferrer" @click="!validateSelection() && $event.preventDefault()">
-            <WhatsAppLogo /> {{ t('commerce.orderWhatsApp') }}
+            <WhatsAppLogo /> {{ t('productInformation.whatsapp') }}
           </a>
-          <button v-else type="button" class="product-whatsapp" disabled><WhatsAppLogo /> {{ t('commerce.orderWhatsApp') }}</button>
+          <button v-else type="button" class="product-whatsapp" :aria-describedby="unavailableOrderId" disabled><WhatsAppLogo /> {{ t('productInformation.whatsapp') }}</button>
+          <span v-if="!orderUrl" :id="unavailableOrderId" class="sr-only">{{ t('whatsapp.unavailable') }}</span>
           <div class="product-feedback" role="status">
             <div v-if="feedback" ref="notice">{{ t('commerce.added') }} <StreetButton type="button" size="small" variant="quiet" @click="openCart">{{ t('commerce.viewCart') }}</StreetButton></div>
           </div>
         </form>
-
-        <details class="product-info">
-          <summary>{{ t('footer.shipping') }}<Icon name="ph:plus" aria-hidden="true" /></summary>
-          <p>{{ t('shop.confirmation') }}</p>
-          <StreetTextLink :to="storefront.shipping">{{ t('footer.shipping') }}</StreetTextLink>
+        <details v-if="!hasDetails" class="product-delivery">
+          <summary>{{ t('footer.shipping') }}<Icon name="ph:caret-down-bold" aria-hidden="true" /></summary>
+          <p v-for="paragraph in piece.details?.delivery?.length ? piece.details.delivery : [t('shop.confirmation')]" :key="paragraph">{{ paragraph }}</p>
+          <StreetTextLink :to="storefront.shipping">{{ t('productInformation.deliveryLink') }}</StreetTextLink>
         </details>
       </div>
     </div>
 
-    <section v-if="related.length" class="product-related">
-      <h2>{{ t('shop.related') }}</h2>
-      <div><CatalogCard v-for="entry in related" :key="entry.id" :piece="entry" /></div>
-    </section>
+    <ProductInformation v-if="hasDetails" :details="piece.details" />
+
+    <ProductRail v-if="related.length" :pieces="related" :title="t('shop.related')" class="product-related" />
     <StreetTextLink v-else :to="category.path" class="shop-return">{{ t('shop.backCategory') }}</StreetTextLink>
 
     <Transition name="product-sticky">
       <div v-if="sticky && !footerVisible && !unavailable" class="product-bottom">
         <StreetPriceDisplay :amount="piece.price" />
-        <StreetButton type="button" icon="ph:shopping-bag" @click="order">{{ t('shop.addToCart') }}</StreetButton>
+        <StreetButton type="button" variant="accent" icon="ph:shopping-bag" @click="order">{{ t('shop.addToCart') }}</StreetButton>
       </div>
     </Transition>
   </main>
 </template>
 
 <style scoped>
-:global(.shop-shell:has(.product-page)) { background:white; }
-.product-page { padding-block:1.3rem clamp(3rem,7vw,6rem); }
-.product-crumb { display:flex; flex-wrap:wrap; gap:.42rem; align-items:center; margin-bottom:1.2rem; color:var(--street-text-muted); font-size:.83rem; }
-.product-crumb a:hover { text-decoration:underline; }
-.product-layout { display:grid; grid-template-columns:minmax(0,1.18fr) minmax(0,.82fr); gap:clamp(1.4rem,5.5vw,5rem); }
+:global(.shop-shell:has(.product-page)) { background:var(--street-cream); }
+.product-page { padding-block:clamp(.8rem,1.7vw,1.45rem) clamp(1.9rem,4vw,3.6rem); }
+.product-crumb { display:flex; flex-wrap:nowrap; align-items:center; overflow:clip; white-space:nowrap; gap:.3rem .52rem; margin-bottom:clamp(.9rem,2.05vw,1.55rem); color:var(--street-text-muted); font-size:.76rem; }
+.product-crumb > * { flex:none; }
+.product-crumb a:focus-visible { outline-offset:-1px; }
+.product-crumb [aria-current] { flex:0 1 auto; min-width:0; overflow:hidden; text-overflow:ellipsis; }
+.product-crumb .iconify { font-size:.66rem; }
+.product-crumb a:hover { text-decoration:underline; text-underline-offset:.2em; }
+.product-layout { display:grid; grid-template-columns:minmax(0,1.4fr) minmax(0,1fr); align-items:start; gap:clamp(1.3rem,3.8vw,3.9rem); }
 .product-details { min-width:0; }
-.product-category { display:inline-flex; min-height:32px; align-items:center; gap:.35rem; color:var(--street-accent-ink); font-size:.86rem; font-weight:740; }
-.product-details h1 { font:650 clamp(2.25rem,5vw,4.65rem)/1.1 var(--street-font-body); letter-spacing:normal; margin:.35rem 0 1rem; overflow-wrap:anywhere; }
-.product-price { font-size:clamp(1.42rem,2.5vw,2rem); }
-.product-reference { color:var(--street-text-muted); font-size:.77rem; margin-top:.35rem; }
-.product-description { max-width:50ch; margin:1.1rem 0 .8rem; line-height:1.6; }
-.product-options { display:grid; gap:1rem; margin-top:1rem; padding-top:1rem; border-top:1px solid #ded6d1; }
-.product-size-guide { display:inline-flex; align-items:center; min-height:44px; font-size:.85rem; }
-.product-primary button,.product-whatsapp { width:100%; min-height:48px; }
-.product-whatsapp { display:flex; align-items:center; justify-content:center; gap:.55rem; padding:.5rem; border:1px solid #d9d1cc; border-radius:8px; font-size:.88rem; font-weight:680; }
-.product-whatsapp:not(:disabled):hover { background:#f5f5f5; }
+.product-identity-row { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:.25rem .65rem; }
+.product-category { display:inline-flex; align-items:center; gap:.38rem; min-height:32px; color:var(--street-accent-ink); font:800 .8rem/1.2 var(--street-font-body); }
+.product-category::before { content:''; width:1.5rem; height:2px; background:var(--street-accent); transform:skewX(-26deg); }
+.product-category:hover { text-decoration:underline; text-underline-offset:.2em; }
+.product-reference { color:var(--street-text-muted); font:650 .75rem/1.25 var(--street-font-body); }
+.product-details h1 { font:600 clamp(1.9rem,3.65vw,3.7rem)/1.02 var(--street-font-display); margin:.35rem 0 .63rem; overflow-wrap:break-word; text-wrap:balance; }
+.product-price-row { display:flex; flex-wrap:wrap; align-items:center; gap:.35rem .7rem; }
+.product-price { font:800 clamp(1.4rem,2.35vw,2.12rem)/1.12 var(--street-font-body); }
+.product-availability { display:inline-flex; align-items:center; gap:.35rem; color:var(--street-text-muted); font:550 .75rem/1.25 var(--street-font-body); }
+.product-descriptive-color { margin:-.35rem 0 .9rem; color:var(--street-text); font:750 .82rem/1.3 var(--street-font-body); }
+.product-descriptive-color span { margin-inline-start:.36rem; color:var(--street-text-muted); font-weight:550; }
+.product-description { max-width:49ch; margin:.7rem 0 .95rem; color:var(--street-text-muted); font-size:.93rem; line-height:1.58; }
+.product-options { display:grid; gap:.82rem; padding-block:.72rem 0; border-top:1px solid var(--street-border); }
+.product-options [data-variant] { min-width:0; }
+.product-size-guide { display:inline-flex; align-items:center; gap:.35rem; min-height:44px; color:var(--street-text-muted); font:650 .76rem/1.25 var(--street-font-body); text-transform:none; letter-spacing:normal; }
+.product-size-guide:hover { color:var(--street-accent-ink); text-decoration:underline; text-underline-offset:.2em; }
+.product-size-guide .iconify { font-size:.96rem; }
+.product-purchase-row { display:grid; grid-template-columns:auto minmax(0,1fr); align-items:end; gap:.48rem .65rem; }
+.product-primary { min-width:0; }
+.product-primary :deep(.street-action),.product-whatsapp { display:flex; align-items:center; justify-content:center; gap:.48rem; width:100%; min-height:50px; padding:.45rem .62rem; border:0; border-radius:12px; font:750 .84rem/1.25 var(--street-font-body); }
+.product-primary :deep(.street-action:enabled),.product-bottom :deep(button) { color:var(--street-black); }
+.product-whatsapp { background:var(--street-surface-subtle); color:var(--street-text); transition:background-color .16s ease,scale .16s ease; }
+.product-whatsapp:not(:disabled):hover { background:var(--street-action-quiet-hover); }
+.product-whatsapp:not(:disabled):active { background:var(--street-sand); scale:.985; }
+.product-whatsapp:focus-visible { outline:2px solid var(--street-focus); outline-offset:2px; }
 .product-whatsapp:disabled { color:var(--street-text-muted); }
-.product-feedback { font-size:.86rem; }
-.product-feedback > div { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; padding:.3rem .65rem; background:#f4f6f2; border-radius:8px; }
-.product-info { margin-top:.75rem; border-block:1px solid #eaeaea; }
-.product-info summary { min-height:48px; display:flex; align-items:center; justify-content:space-between; cursor:pointer; font-weight:690; list-style:none; }
-.product-info summary::-webkit-details-marker { display:none; }
-.product-info[open] summary .iconify { rotate:45deg; }
-.product-info p { margin-bottom:.65rem; }
-.product-info a { display:inline-block; padding-bottom:.8rem; }
-.product-related { margin-top:clamp(2.6rem,6vw,5rem); }
-.product-related h2 { font:600 clamp(1.55rem,3vw,2.55rem)/1.13 var(--street-font-display); letter-spacing:normal; margin-bottom:1rem; }
-.product-related > div { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:clamp(.6rem,1.7vw,1.35rem); }
+.product-delivery { margin-top:.95rem; border-block:1px solid var(--street-border); }
+.product-delivery summary { min-height:47px; display:flex; align-items:center; justify-content:space-between; gap:.55rem; list-style:none; cursor:pointer; font:750 .86rem/1.25 var(--street-font-body); }
+.product-delivery summary::-webkit-details-marker { display:none; }
+.product-delivery[open] summary .iconify { rotate:180deg; }
+.product-delivery p { color:var(--street-text-muted); font-size:.87rem; }
+.product-delivery p + p { margin-top:.5rem; }
+.product-delivery a { display:inline-flex; align-items:center; min-height:44px; }
+.product-feedback:empty { display:none; }
+.product-feedback > div { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; padding:.3rem .65rem; background:var(--street-surface-subtle); border-radius:.55rem; color:var(--street-text); font-size:.82rem; }
+.product-related { margin-top:clamp(1.6rem,3.5vw,3.1rem); padding-top:clamp(.9rem,2vw,1.65rem); border-top:1px solid var(--street-border); }
 .product-bottom { display:none; }
+@media(max-width:920px) and (min-width:761px) { .product-purchase-row { grid-template-columns:minmax(0,1fr); } }
 @media(max-width:760px) {
-  .product-page { padding-bottom:6rem; }
-  .product-layout { grid-template-columns:1fr; }
-  .product-related > div { grid-template-columns:repeat(2,minmax(0,1fr)); }
-  .product-bottom { position:fixed; z-index:var(--street-layer-sticky); bottom:0; inset-inline:0; display:flex; justify-content:space-between; align-items:center; gap:.45rem; padding:.55rem max(.8rem,env(safe-area-inset-right)) calc(.55rem + env(safe-area-inset-bottom)) max(.8rem,env(safe-area-inset-left)); background:white; border-top:1px solid #eaeaea; }
+  .product-page { padding-bottom:2.5rem; }
+  .product-layout { grid-template-columns:minmax(0,1fr); gap:.75rem; }
+  .product-purchase-row { grid-template-columns:minmax(0,1fr); }
+  .product-crumb { gap:.35rem; }
+  .product-details h1 { font-size:clamp(1.75rem,7vw,2.7rem); }
+  .product-bottom { position:fixed; z-index:var(--street-layer-sticky); bottom:0; inset-inline:0; display:flex; justify-content:space-between; align-items:center; gap:.45rem; padding:.55rem max(.8rem,env(safe-area-inset-right)) calc(.55rem + env(safe-area-inset-bottom)) max(.8rem,env(safe-area-inset-left)); background:var(--street-cream); border-top:1px solid var(--street-border); }
   .product-sticky-enter-active,.product-sticky-leave-active { transition:transform .18s ease; }
   .product-sticky-enter-from,.product-sticky-leave-to { transform:translateY(100%); }
   :global(html:has(dialog[open])) .product-bottom { visibility:hidden; }
 }
-@media(prefers-reduced-motion:reduce) { .product-sticky-enter-active,.product-sticky-leave-active { transition:none; } }
+@media(prefers-reduced-motion:reduce) { .product-sticky-enter-active,.product-sticky-leave-active,.product-whatsapp { transition:none; } .product-whatsapp:not(:disabled):active { scale:1; } }
 </style>

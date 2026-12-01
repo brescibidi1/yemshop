@@ -1,5 +1,15 @@
 import { developmentPieces } from './development-catalog'
 
+export interface ProductDetails {
+  description?: string[]
+  specifications?: { label: string; value: string }[]
+  highlights?: string[]
+  care?: string[]
+  delivery?: string[]
+}
+
+export type ProductImagePresentation = 'photo' | 'cutout' | 'detail'
+
 export interface Piece {
   id: string
   reference: string
@@ -8,12 +18,16 @@ export interface Piece {
   price: number
   sizes: string[]
   images: string[]
+  imagePresentation?: Record<string, ProductImagePresentation>
   addedAt?: string
   colors?: string[]
+  displayColor?: string
+  details?: ProductDetails
   unavailableSizes?: string[]
   unavailableColors?: string[]
   availability?: 'available' | 'unavailable'
 }
 
-// The storefront has no verified catalogue source yet.
-export const pieces: Piece[] = import.meta.dev ? developmentPieces : []
+// Available in preview builds for physical-device testing. Replace with the verified source at launch.
+export const catalogIsTemporary = true
+export const pieces: Piece[] = developmentPieces

@@ -19,6 +19,7 @@ const props = defineProps<{
   disabled?: boolean
   searchable?: boolean
   name?: string
+  appearance?: 'catalog'
 }>()
 const value = defineModel<string>()
 const { t } = useI18n()
@@ -39,7 +40,7 @@ const enabled = computed(() => filtered.value.filter(option => !option.disabled)
 const optionId = (option: string) => id + '-option-' + encodeURIComponent(option)
 const activeId = computed(() => open.value && active.value !== undefined ? optionId(active.value) : undefined)
 let context: gsap.Context | undefined
-let transition: gsap.core.Tween | undefined
+let transition: gsap.core.Timeline | undefined
 
 function positionPanel() {
   const button = trigger.value
@@ -53,15 +54,20 @@ function positionPanel() {
   const gap = 8
   const below = viewportBottom - Math.max(bounds.bottom, viewportTop) - gap * 2
   const above = Math.min(bounds.top, viewportBottom) - viewportTop - gap * 2
+  let preferredWidth = Math.max(bounds.width, 224)
+  if (props.appearance === 'catalog') {
+    element.style.width = 'max-content'
+    preferredWidth = Math.max(bounds.width, Math.min(element.offsetWidth, bounds.width + 32))
+  }
+  const width = Math.min(preferredWidth, document.documentElement.clientWidth - gap * 2)
+
+  element.style.width = width + 'px'
   const listHeight = element.querySelector('.select-options')?.scrollHeight ?? 0
   const contentHeight = element.querySelector('.select-search')?.clientHeight ?? 0
   const emptyHeight = element.querySelector('.select-empty')?.clientHeight ?? 0
   const desired = Math.min(320, listHeight + contentHeight + emptyHeight + 10)
   const flip = below < desired && above > below
-  const width = Math.min(Math.max(bounds.width, 224), document.documentElement.clientWidth - gap * 2)
-
-  element.style.width = width + 'px'
-  element.style.left = Math.max(gap, Math.min(bounds.left, document.documentElement.clientWidth - width - gap)) + 'px'
+  element.style.left = Math.max(gap, Math.min(props.appearance === 'catalog' ? bounds.right - width : bounds.left, document.documentElement.clientWidth - width - gap)) + 'px'
   element.style.maxHeight = Math.max(0, Math.min(320, flip ? above : below)) + 'px'
   const top = flip ? bounds.top - gap - element.offsetHeight : bounds.bottom + gap
   element.style.top = Math.max(viewportTop + gap, Math.min(top, viewportBottom - element.offsetHeight - gap)) + 'px'
@@ -180,11 +186,18 @@ onMounted(() => {
   context = $gsap.context(() => {
     const media = $gsap.matchMedia(container)
     media.add('(prefers-reduced-motion: no-preference)', () => {
-      transition = $gsap.fromTo(element, { opacity: 0, scale: .98 }, {
-        opacity: 1, scale: 1, duration: streetMotion.duration.micro,
-        ease: streetMotion.ease.standard, paused: true, immediateRender: false,
+      transition = $gsap.timeline({
+        paused: true,
         onReverseComplete: () => { if (!open.value) element.hidePopover() },
+      }).fromTo(element, { opacity: 0, scale: .98, ...(props.appearance === 'catalog' ? { y: -4 } : {}) }, {
+        opacity: 1, scale: 1, duration: props.appearance === 'catalog' ? .17 : streetMotion.duration.micro,
+        ...(props.appearance === 'catalog' ? { y: 0 } : {}),
+        ease: streetMotion.ease.standard, immediateRender: false,
       })
+      const chevron = container.querySelector('.select-chevron')
+      if (props.appearance === 'catalog' && chevron) {
+        transition.fromTo(chevron, { rotation: 0 }, { rotation: 180, duration: .17, immediateRender: false }, 0)
+      }
       if (open.value) transition.progress(1)
       return () => {
         transition = undefined
@@ -202,7 +215,7 @@ onUnmounted(() => context?.revert())
 </script>
 
 <template>
-  <div ref="root" class="street-field" @keydown="onKeydown" @focusout="onFocusOut">
+  <div ref="root" class="street-field" :data-appearance="appearance" @keydown="onKeydown" @focusout="onFocusOut">
     <label :id="id + '-label'" class="street-label" :for="id">{{ label }}</label>
     <input v-if="name" type="hidden" :name="name" :value="value" :disabled="disabled">
     <button
@@ -225,7 +238,7 @@ onUnmounted(() => context?.revert())
     >
       <Icon v-if="selected?.icon" :name="selected.icon" class="street-icon" aria-hidden="true" />
       <span :class="{ 'street-muted': !selected && !disabled }">{{ selected?.label ?? placeholder ?? t('foundation.select.placeholder') }}</span>
-      <Icon :name="open ? 'ph:caret-up' : 'ph:caret-down'" class="street-icon select-chevron" aria-hidden="true" />
+      <Icon :name="open && appearance !== 'catalog' ? 'ph:caret-up' : 'ph:caret-down'" class="street-icon select-chevron" aria-hidden="true" />
     </button>
     <p v-if="description" :id="id + '-message'" class="street-field-message" :data-invalid="error ? '' : undefined">{{ description }}</p>
 
@@ -310,5 +323,21 @@ onUnmounted(() => context?.revert())
 .option-copy > span, .select-empty { color: var(--street-text-muted); font-size: var(--street-type-small); }
 .selected-check { margin-inline-start: auto; }
 .select-empty { padding: var(--street-space-3); }
+[data-appearance=catalog] > label { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
+[data-appearance=catalog] .select-trigger { min-height:44px; padding:.32rem .65rem; gap:.4rem; border:0; border-radius:.6rem; background:var(--street-surface-subtle); font:750 .8rem/1.2 var(--street-font-body); }
+[data-appearance=catalog] .select-trigger:focus-within { box-shadow:none; }
+[data-appearance=catalog] .select-trigger:focus-visible { outline:2px solid var(--street-focus); outline-offset:2px; }
+@media (min-width:740px) { [data-appearance=catalog] .select-trigger { width:12rem; padding-inline:.8rem; } }
+[data-appearance=catalog] .select-trigger:is(:hover,[aria-expanded=true]) { background:var(--street-accent-soft); }
+[data-appearance=catalog] .select-chevron { width:.85rem; height:.85rem; color:var(--street-accent-ink); }
+[data-appearance=catalog] .select-panel { padding:.34rem; border:1px solid #464046; border-radius:.75rem; background:var(--street-black); color:var(--street-cream); box-shadow:0 8px 24px #0c0c0d26; }
+[data-appearance=catalog] .select-options { scrollbar-width:thin; scrollbar-color:#716763 transparent; }
+[data-appearance=catalog] .select-options li { min-height:40px; padding-inline:.65rem; border-radius:.4rem; }
+[data-appearance=catalog] .select-options li[data-active] { background:#2a2a2e; }
+[data-appearance=catalog] .select-options li[aria-selected=true] { background:#452318; color:#ff9b65; }
+[data-appearance=catalog] .select-options li[aria-disabled=true] { color:#b1a8a1; }
+[data-appearance=catalog] .select-options li:active:not([aria-disabled=true]) { background:var(--street-accent); color:var(--street-black); }
+@media(pointer:coarse) { [data-appearance=catalog] .select-options li { min-height:44px; } }
+@media(prefers-reduced-motion:reduce) { [data-appearance=catalog] [aria-expanded=true] .select-chevron { rotate:180deg; } }
 </style>
 

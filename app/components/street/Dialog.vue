@@ -16,7 +16,13 @@ let animate: ((opening: boolean) => void) | undefined
 function sync(opening: boolean) {
   const element = dialog.value
   if (!element?.isConnected) return
-  if (opening && !element.open) element.showModal()
+  if (opening && !element.open) {
+    element.showModal()
+    if (props.sequence) {
+      const content = panel.value?.querySelector('.overlay-content')
+      if (content) content.scrollTop = 0
+    }
+  }
   if (animate) animate(opening)
   else if (!opening && element.open) element.close()
 }
@@ -34,36 +40,50 @@ onMounted(() => {
   context = $gsap.context(() => {
     const media = $gsap.matchMedia(element)
     media.add('(prefers-reduced-motion: no-preference)', () => {
-      const start = props.placement === 'bottom' ? { yPercent: 100 } : props.sequence ? { xPercent: 100, scale: .985 } : props.placement === 'end' ? { xPercent: 100 } : { y: streetMotion.distance.entrance, opacity: 0 }
       const animation = $gsap.timeline({
         paused: true,
         onReverseComplete: () => { if (!open.value && element.open) element.close() },
-      }).fromTo(surface, start, {
-        xPercent: 0,
-        y: 0,
-        ...(props.placement === 'bottom' ? { yPercent: 0 } : {}),
-        ...(props.sequence ? { scale: 1 } : {}),
-        opacity: 1,
-        duration: streetMotion.duration.overlay,
-        ease: streetMotion.ease.entrance,
-        immediateRender: false,
       })
 
       if (props.sequence) {
-        const steps = surface.querySelectorAll('[data-dialog-enter]')
-        const close = surface.querySelector('.commerce-overlay-control .street-icon')
-        animation.fromTo(steps, { opacity: .55, x: 14 }, {
-          opacity: 1, x: 0, duration: .19, stagger: { amount: .12 }, ease: 'power3.out', immediateRender: false,
-        }, .04)
-        if (close) animation.fromTo(close, { rotation: -40 }, {
-          rotation: 0, duration: .24, ease: 'power3.out', immediateRender: false,
-        }, .08)
+        const logo = surface.querySelector('.overlay-heading h2')
+        const close = surface.querySelector('.overlay-heading .street-icon')
+        animation
+          .fromTo(surface, { clipPath: 'inset(0 0 0 100%)' }, {
+            clipPath: 'inset(0 0 0 0%)', duration: .34, ease: 'power3.out', immediateRender: false,
+          })
+          .fromTo(surface.querySelectorAll('[data-menu-label]'), { yPercent: 112 }, {
+            yPercent: 0, duration: .25, stagger: .024, ease: 'power3.out', immediateRender: false,
+          }, .105)
+          .fromTo(surface.querySelectorAll('[data-menu-image]'), { x: 22, opacity: .25 }, {
+            x: 0, opacity: 1, duration: .28, stagger: .023, ease: 'power3.out', immediateRender: false,
+          }, .09)
+          .fromTo(surface.querySelectorAll('[data-dialog-enter]'), { y: 9, opacity: .4 }, {
+            y: 0, opacity: 1, duration: .21, stagger: .06, ease: 'power2.out', immediateRender: false,
+          }, .08)
+        if (logo) animation.fromTo(logo, { x: 14, opacity: .35 }, {
+          x: 0, opacity: 1, duration: .22, ease: 'power2.out', immediateRender: false,
+        }, .055)
+        if (close) animation.fromTo(close, { rotation: -45, scale: .72 }, {
+          rotation: 0, scale: 1, duration: .22, ease: 'power2.out', immediateRender: false,
+        }, .09)
+      } else {
+        const start = props.placement === 'bottom' ? { yPercent: 100 } : props.placement === 'end' ? { xPercent: 100 } : { y: streetMotion.distance.entrance, opacity: 0 }
+        animation.fromTo(surface, start, {
+          xPercent: 0,
+          y: 0,
+          ...(props.placement === 'bottom' ? { yPercent: 0 } : {}),
+          opacity: 1,
+          duration: streetMotion.duration.overlay,
+          ease: streetMotion.ease.entrance,
+          immediateRender: false,
+        })
       }
 
       if (element.open && open.value) animation.progress(1)
       animate = (opening) => {
         if (opening) animation.timeScale(1).play()
-        else if (animation.progress() > 0) animation.timeScale(streetMotion.duration.overlay / streetMotion.duration.exit).reverse()
+        else if (animation.progress() > 0) animation.timeScale(animation.duration() / (props.sequence ? .27 : streetMotion.duration.exit)).reverse()
         else if (element.open) element.close()
       }
       return () => {
@@ -93,8 +113,8 @@ onUnmounted(() => context?.revert())
   >
     <div ref="panel" class="overlay-panel">
       <header class="overlay-heading">
-        <h2 :id="id" class="street-h3" :class="{ 'commerce-overlay-title': focusTitle }" :tabindex="focusTitle ? -1 : undefined" :autofocus="focusTitle" :data-dialog-enter="sequence || undefined"><slot name="title">{{ title }}</slot></h2>
-        <StreetIconButton :class="focusTitle ? 'commerce-overlay-control' : undefined" :data-dialog-enter="sequence || undefined" icon="ph:x-bold" :label="t('foundation.controls.close')" :autofocus="!focusTitle" @click="open = false" />
+        <h2 :id="id" class="street-h3" :class="{ 'commerce-overlay-title': focusTitle }" :tabindex="focusTitle ? -1 : undefined" :autofocus="focusTitle"><slot name="title">{{ title }}</slot></h2>
+        <StreetIconButton :class="focusTitle ? 'commerce-overlay-control' : undefined" icon="ph:x-bold" :label="t('foundation.controls.close')" :autofocus="!focusTitle" @click="open = false" />
       </header>
       <div class="overlay-content">
         <p v-if="description" :id="id + '-description'">{{ description }}</p>

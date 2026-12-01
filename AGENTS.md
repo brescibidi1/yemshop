@@ -2,7 +2,7 @@
 
 - Concevoir chaque interface comme une interface finale de production, y compris lorsque le catalogue ou la configuration commerciale sont incomplets.
 - Distinguer l’interface, les données réalistes de développement, la configuration commerciale et les prérequis de mise en production.
-- Centraliser les données de développement pour permettre leur remplacement. Les réserver au développement et empêcher leur publication ou leur envoi dans un parcours de commande réel.
+- Centraliser les données de développement pour permettre leur remplacement. Les autoriser dans les déploiements de pré-lancement non indexables pour les essais sur appareil. Bloquer leur envoi dans un parcours de commande réel.
 - Documenter les informations manquantes dans la configuration ou la checklist de mise en production. Garder les pages clientes libres de mentions de démonstration, de diagnostics techniques et de textes de remplissage. Conserver les états fonctionnels et les informations commerciales vérifiées.
 
 # Règles UI / DA obligatoires

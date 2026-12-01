@@ -1,8 +1,23 @@
 {
   "brand": "YEM/SHOP",
   "currency": "{amount} FCFA",
+  "productInformation": {
+    "title": "Informations produit",
+    "deliveryLink": "Consulter les modalités",
+    "previousProducts": "Produits précédents",
+    "nextProducts": "Produits suivants",
+    "description": "Description",
+    "specifications": "Caractéristiques",
+    "highlights": "Points forts",
+    "care": "Entretien",
+    "availability": "Disponibilité à confirmer",
+    "whatsapp": "Commander sur WhatsApp"
+  },
   "commerce": {
     "home": "Accueil",
+    "previousImage": "Photo précédente de {name}",
+    "nextImage": "Photo suivante de {name}",
+    "showImage": "Afficher la photo {index} sur {total}",
     "imageMissing": "Photo indisponible",
     "viewItem": "Voir {name}",
     "added": "Article ajouté au panier.",
@@ -17,6 +32,9 @@
     "pagination": "Pages du catalogue",
     "applyFilters": "Appliquer les filtres",
     "zoom": "Agrandir la photo",
+    "fullscreenPhoto": "Ouvrir les photos en plein écran",
+    "zoomIn": "Agrandir la photo",
+    "zoomOut": "Réduire la photo",
     "previousPhoto": "Photo précédente",
     "nextPhoto": "Photo suivante",
     "chooseColor": "Choisissez une couleur.",
@@ -29,8 +47,7 @@
   "modern": {
     "communityTitle": "Le style continue ailleurs.",
     "communityCopy": "Retrouve YEM/SHOP sur les réseaux pour découvrir nos sélections et échanger avec la boutique.",
-    "menuIntro": "Trouve ton prochain look.",
-    "menuExplore": "Explorer toute la boutique",
+    "menuIntro": "Le style commence ici.",
     "footerInformation": "Informations",
     "footerTerms": "Conditions de vente",
     "socialHeading": "Retrouve-nous",
@@ -341,6 +358,14 @@
     "empty": "Essayez un autre nom ou une catégorie."
   },
   "collections": {
+    "filters": "Filtres",
+    "categoryFilter": "Catégories",
+    "minPrice": "Prix min.",
+    "maxPrice": "Prix max.",
+    "previousPage": "Page précédente",
+    "nextPage": "Page suivante",
+    "pageNumber": "Page {page}",
+    "showResults": "Afficher 0 article | Afficher 1 article | Afficher {count} articles",
     "title": "Toutes les pièces",
     "description": "Des baskets rétro, des escarpins vernis et de quoi composer la suite de la tenue. Retrouvez les T-shirts, casquettes et sacoches de YEM/SHOP.",
     "navigation": "Catégories de la boutique",
