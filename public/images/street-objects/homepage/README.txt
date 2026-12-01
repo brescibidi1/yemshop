@@ -1,0 +1,1 @@
+Visuels illustratifs, non contractuels. Categories : WebP 1000 x 1000 avec alpha. Campagnes : photos opaques, accessoires en paysage (adapter le cadrage). Etapes : extraites de la planche, fond clair opaque et resolution limitee ; utiliser sur surface blanche ou claire, sans etirement. Nom YEM/SHOP provisoire. Ne pas utiliser comme photos de references commerciales reelles.

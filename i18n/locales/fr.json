@@ -1,12 +1,298 @@
 {
   "brand": "YEM/SHOP",
   "currency": "{amount} FCFA",
+  "modern": {
+    "menuIntro": "Trouve ton prochain look.",
+    "menuExplore": "Explorer toute la boutique",
+    "footerInformation": "Informations",
+    "footerTerms": "Conditions de vente",
+    "socialHeading": "Retrouve-nous",
+    "menuCollections": "Découvrir toutes les collections",
+    "service": "Service client",
+    "delivery": "Livraison",
+    "returns": "Retours et échanges",
+    "contactUs": "Nous contacter",
+    "whatsappContact": "Écrire sur WhatsApp",
+    "legalInformation": "Informations légales",
+    "cookiePreferences": "Préférences de cookies",
+    "searchCategories": "Explorer par catégorie",
+    "country": "Bénin",
+    "footerExplore": "Explorer",
+    "footerHelp": "Besoin d’aide ?",
+    "footerContact": "Restons en contact",
+    "howToOrder": "Comment commander",
+    "copyright": "© {year} {brand}. Tous droits réservés.",
+    "emptyCartCopy": "Retrouvez ici les pièces que vous ajoutez pendant vos achats.",
+    "discoverShop": "Découvrir la boutique",
+    "cartSize": "Taille {size}",
+    "cartQuantity": "Quantité de {name}",
+    "removeLine": "Retirer du panier — {name}",
+    "cartTerms": "La livraison et les modalités de commande sont à confirmer avec la boutique.",
+    "orderWhatsApp": "Commander sur WhatsApp",
+    "continueShopping": "Poursuivre mes achats",
+    "reassurance": "À propos de votre commande",
+    "assurances": {
+      "whatsapp": "Commande simplifiée via WhatsApp",
+      "help": "Assistance personnalisée auprès de la boutique",
+      "stock": "Disponibilité confirmée avec la boutique"
+    },
+    "whatsapp": "Boutique en ligne · commande via WhatsApp",
+    "discover": "Découvrir",
+    "side": "Les accessoires qui font la différence.",
+    "categories": "Explorer par catégorie",
+    "allCategories": "Voir toutes les catégories",
+    "essentials": "Les incontournables",
+    "accessories": "Accessoires",
+    "fullSelection": "Voir toute la sélection",
+    "chooseOptions": "Choisir les options — {name}",
+    "complete": "Complète",
+    "yourLook": "ton look.",
+    "lifestyleCopy": "Associe baskets, T-shirts et accessoires pour un style qui te ressemble.",
+    "exploreLooks": "Explorer les looks",
+    "orderTitle": "Ton prochain look, à quelques clics.",
+    "steps": {
+      "explore": {
+        "title": "Explore",
+        "copy": "Découvre les pièces qui te plaisent."
+      },
+      "compose": {
+        "title": "Compose",
+        "copy": "Choisis tes tailles et ajoute tes articles."
+      },
+      "order": {
+        "title": "Commande",
+        "copy": "Finalise ta demande directement avec la boutique sur WhatsApp."
+      }
+    }
+  },
+  "shop": {
+    "breadcrumb": "Fil d’Ariane",
+    "gallery": "Galerie du produit",
+    "detailPhoto": "Détail de {name}",
+    "photo": "Photo {number}",
+    "chooseSize": "Choisissez une taille ou une pointure.",
+    "addToCart": "Ajouter au panier",
+    "confirmation": "La boutique confirme la disponibilité et les modalités sur WhatsApp.",
+    "related": "Dans le même univers",
+    "backCategory": "Revenir à la catégorie",
+    "sneakerEdit": "La sélection baskets",
+    "allSneakers": "Toutes les baskets",
+    "lifestyle": "Complète ton look.",
+    "exploreLifestyle": "Explorer les T-shirts",
+    "newArrivals": "Nouveautés",
+    "otherWorlds": "D’autres façons de composer ta tenue",
+    "howToOrder": "Comment commander",
+    "orderSteps": {
+      "1": "Choisis tes articles.",
+      "2": "Sélectionne les tailles ou pointures proposées.",
+      "3": "Ajoute tes articles au panier.",
+      "4": "Envoie ton récapitulatif sur WhatsApp.",
+      "5": "Confirme la commande et ses modalités avec la boutique."
+    },
+    "community": "Retrouve YEM/SHOP",
+    "menu": "Menu de la boutique",
+    "priceFilter": "Prix",
+    "sizeFilter": "Taille ou pointure",
+    "allPrices": "Tous les prix",
+    "allSizes": "Toutes les tailles",
+    "sort": "Trier par",
+    "priceOptions": {
+      "under": "Moins de 15 000 FCFA",
+      "over": "15 000 FCFA et plus"
+    },
+    "sortOptions": {
+      "default": "La sélection",
+      "asc": "Prix croissant",
+      "desc": "Prix décroissant"
+    },
+    "filters": "Filtres et tri",
+    "showResults": "Voir les résultats",
+    "reset": "Effacer les filtres",
+    "emptyFilters": "Essayez un autre prix ou une autre taille.",
+    "emptyShop": "Explorer les collections",
+    "searchSuggestions": "Quelques pièces à découvrir"
+  },
+  "sculpturalHero": {
+    "eyebrow": "Sneakers & Lifestyle Store",
+    "titleStart": "Baskets &",
+    "titleAccent": "style",
+    "titleMiddle": "du",
+    "titleEnd": "quotidien.",
+    "description": "Baskets, t-shirts et accessoires pour affirmer ton style.",
+    "primary": "Voir la collection",
+    "secondary": "Explorer les catégories",
+    "sneakerAlt": "Basket crème, noire et orange utilisée comme visuel de campagne",
+    "preview": {
+      "title": "Aperçu du hero",
+      "controls": "Contrôles de l’aperçu",
+      "note": "Visuel de campagne. Disponibilité du modèle à confirmer.",
+      "hint": "Déplace le pointeur sur la scène ou fais défiler la page pour voir les calques bouger à des vitesses différentes.",
+      "replay": "Rejouer l’introduction",
+      "reduce": "Simuler le mouvement réduit",
+      "active": "Animations actives.",
+      "static": "Scène fixe.",
+      "assets": "Calques de la scène",
+      "layers": {
+        "arch": "Arche orange",
+        "sculpture": "Volume secondaire",
+        "platform": "Podium",
+        "sneaker": "Basket détourée",
+        "ring": "Anneau",
+        "sphere": "Sphère"
+      }
+    }
+  },
+  "foundation": {
+    "title": "Street Objects",
+    "eyebrow": "Vitrine de développement",
+    "intro": "Les fondations visuelles de YEM/SHOP, mises en situation avec des exemples de produits, de formulaires et d’interactions.",
+    "navigation": "Navigation de la vitrine",
+    "sections": {
+      "foundations": "Fondations",
+      "commerce": "Commerce",
+      "controls": "Interface",
+      "motion": "Mouvement"
+    },
+    "palette": "Palette",
+    "colors": {
+      "cream": "Crème chaude",
+      "black": "Noir chaud",
+      "orange": "Orange signature",
+      "burnt": "Orange brûlé",
+      "sand": "Sable doux",
+      "white": "Blanc pur",
+      "stone": "Pierre",
+      "soft-border": "Bordure douce"
+    },
+    "type": "Échelle typographique",
+    "typeNames": {
+      "display": "Display",
+      "h1": "Titre 1",
+      "h2": "Titre 2",
+      "h3": "Titre 3",
+      "h4": "Titre 4",
+      "body-large": "Corps large",
+      "body": "Corps",
+      "body-small": "Corps petit",
+      "caption": "Légende",
+      "label": "Libellé"
+    },
+    "typeSample": "Le détail fait la pièce.",
+    "spacing": "Échelle d’espacement",
+    "explore": "Voir les exemples produits",
+    "productAction": "Voir le produit",
+    "categoryCards": "Cartes catégories",
+    "badgesTitle": "Badges",
+    "badges": {
+      "classic": "Classique",
+      "selection": "Dans la sélection"
+    },
+    "availabilityTitle": "Disponibilité",
+    "availability": {
+      "available": "Disponible",
+      "limited": "Quantité limitée",
+      "unavailable": "Indisponible",
+      "confirm": "À confirmer"
+    },
+    "actions": "Actions",
+    "actionsDemo": {
+      "save": "Enregistrer l’exemple",
+      "loading": "Enregistrement…",
+      "details": "Voir les détails",
+      "selection": "Ouvrir la sélection",
+      "disabled": "Désactivé",
+      "saved": "L’exemple a été enregistré pour cet aperçu."
+    },
+    "controls": {
+      "clear": "Effacer la recherche",
+      "close": "Fermer",
+      "decrease": "Diminuer la quantité",
+      "increase": "Augmenter la quantité"
+    },
+    "inputs": "Champs de formulaire",
+    "fields": {
+      "search": "Rechercher une pièce",
+      "email": "Adresse e-mail",
+      "emailHint": "Exemple pour vérifier le rendu du champ.",
+      "invalid": "Adresse à corriger",
+      "emailError": "Saisissez une adresse e-mail valide.",
+      "disabled": "Champ désactivé",
+      "category": "Catégorie",
+      "categoryPlaceholder": "Choisir une catégorie",
+      "checkbox": "Afficher les pièces disponibles",
+      "preferred": "Catégorie préférée",
+      "quantity": "Quantité"
+    },
+    "selection": "Sélecteurs et quantité",
+    "select": {
+      "placeholder": "Choisir une option",
+      "search": "Filtrer les options",
+      "empty": "Aucune option ne correspond."
+    },
+    "refinement": {
+      "products": {
+        "standard": "Standard · catalogue",
+        "compact": "Compact · recherche",
+        "featured": "Featured · sélection",
+        "editorial": "Editorial · mise en scène"
+      },
+      "categoryStandard": "Standard · navigation",
+      "categoryExpressive": "Expressive · mise en avant",
+      "categoryAction": "Voir la catégorie",
+      "categoryCopy": "Des baskets rétro à porter au quotidien.",
+      "transparentPlaceholder": "Emplacement pour un produit détouré",
+      "illustrationPlaceholder": "Emplacement pour une illustration 3D",
+      "emptyCopy": "Retrouvez les pièces de la sélection et ajoutez celles qui vous plaisent.",
+      "phone": "Numéro de téléphone",
+      "price": "Prix",
+      "selects": "Champs de sélection",
+      "selectHint": "Ouvrez la liste pour voir les icônes, les descriptions et les options désactivées.",
+      "searchable": "Catégorie filtrable",
+      "searchableHint": "Ouvrez la liste puis saisissez un nom ou un mot de la description.",
+      "disabledSelect": "Sélection désactivée",
+      "requiredSelect": "Catégorie requise",
+      "selectError": "Choisissez une catégorie pour continuer.",
+      "requiredSize": "Pointure obligatoire",
+      "sizeError": "Choisissez une pointure pour continuer.",
+      "quantityMin": "Quantité · minimum",
+      "quantityMax": "Quantité · maximum",
+      "quantityDisabled": "Quantité · désactivée",
+      "buttons": {
+        "outline": "Ouvrir le tiroir",
+        "accent": "Voir la sélection",
+        "destructive": "Retirer l’exemple"
+      }
+    },
+    "feedback": "Retours et états",
+    "feedbackDemo": {
+      "success": "Votre sélection a été mise à jour.",
+      "error": "Vérifiez le champ indiqué.",
+      "warning": "Il reste peu de pièces dans cette taille.",
+      "info": "La disponibilité peut être confirmée sur WhatsApp."
+    },
+    "emptyTitle": "Aucune pièce trouvée",
+    "skeleton": "Aperçu du chargement",
+    "motion": {
+      "copy": "Rejouez le déplacement du visuel ou faites défiler la page pour observer le parallaxe. Les deux effets suivent la préférence de mouvement de l’appareil.",
+      "replay": "Rejouer l’apparition",
+      "dialog": "Ouvrir la modale",
+      "drawer": "Ouvrir le tiroir",
+      "imageAlt": "Détail des matières et de la semelle de la basket Transit"
+    },
+    "overlay": {
+      "dialogTitle": "Détail de la sélection",
+      "dialogCopy": "Un exemple de modale courte. Échap et le bouton Fermer ramènent le focus sur le contrôle d’ouverture.",
+      "drawerTitle": "Votre sélection",
+      "drawerCopy": "Ajustez la quantité pour voir le sélecteur dans un tiroir latéral."
+    }
+  },
   "navigation": {
     "home": "Yem Shop, accueil",
     "collections": "Explorer la collection",
     "allPieces": "Toutes les pièces",
     "cart": "Panier",
     "collectionDescriptions": {
+      "wallets": "Retrouvez ici les portefeuilles lorsqu’ils rejoindront la sélection.",
       "sneakers": "Des baskets rétro à porter avec un jean droit ou un pantalon large.",
       "heels": "Talons fins et cuir verni pour habiller une tenue simple.",
       "all": "Retrouvez toute la sélection au même endroit.",
@@ -82,7 +368,7 @@
     }
   },
   "categories": {
-    "sneakers": "Baskets", "heels": "Escarpins", "shirts": "T-shirts", "caps": "Casquettes", "bags": "Sacoches"
+    "sneakers": "Baskets", "heels": "Escarpins", "shirts": "T-shirts", "caps": "Casquettes", "bags": "Sacoches", "wallets": "Portefeuilles"
   },
   "product": {
     "reference": "{name} · Réf. {reference}",
@@ -93,6 +379,21 @@
     "addLabel": "Ajouter au panier — {name}"
   },
   "pieces": {
+    "COM-06": {
+      "name": "Baskets Comète",
+      "description": "Une basket crème et orange à lacets, avec une semelle contrastante.",
+      "imageAlt": "Basket Comète crème et orange de profil"
+    },
+    "NTE-07": {
+      "name": "Escarpins Nuit",
+      "description": "Un escarpin noir à bout pointu et talon fin.",
+      "imageAlt": "Escarpin Nuit noir à talon fin"
+    },
+    "PLT-08": {
+      "name": "Portefeuille Pli",
+      "description": "Un portefeuille brun pliant au format compact.",
+      "imageAlt": "Portefeuille Pli brun"
+    },
     "TRK-01": {
       "name": "Baskets Transit",
       "description": "Une basket rétro en cuir écru et mesh noir, avec une semelle épaisse et crantée.",
@@ -120,7 +421,7 @@
     }
   },
   "cart": {
-    "title": "Panier.",
+    "title": "Mon panier",
     "close": "Fermer le panier",
     "empty": "Votre panier est vide.",
     "openLabel": "Panier, {quantity}",
@@ -139,6 +440,39 @@
     "lineWithSize": "• {name} ({size}) × {quantity} — {total}",
     "subtotal": "Sous-total : {total}",
     "question": "Est-ce que ces articles sont disponibles ? Merci de m’indiquer comment se passe la livraison."
+  },
+  "institutional": {
+    "conditions-de-vente": {
+      "title": "Conditions générales de vente",
+      "intro": "Les conditions de vente de YEM/SHOP sont en cours de préparation. Retrouvez les informations actuellement disponibles sur la page Livraison et retours."
+    },
+    "confidentialite": {
+      "title": "Politique de confidentialité",
+      "intro": "La politique de confidentialité de YEM/SHOP est en cours de préparation. Les informations sur la gestion des données et les modalités de contact seront précisées ici."
+    },
+    "cookies": {
+      "title": "Politique de cookies",
+      "intro": "La version actuelle de la boutique n’utilise aucun traceur facultatif.",
+      "preferences": "Il n’y a actuellement aucune préférence de cookies à enregistrer.",
+      "storageTitle": "Panier et services externes",
+      "storage": "Le panier est conservé en mémoire pendant la navigation. Un rechargement de la page le réinitialise. Les services externes comme WhatsApp ou Snapchat s’ouvrent lorsque vous suivez leurs liens."
+    },
+    "mentions-legales": {
+      "title": "Mentions légales",
+      "intro": "Les informations relatives à l’éditeur et à l’hébergement de YEM/SHOP sont en cours de préparation."
+    },
+    "contact": {
+      "title": "Nous contacter",
+      "intro": "Une question sur une taille, une pièce ou votre commande ? La boutique est basée au Bénin.",
+      "pending": "Le canal de contact de la boutique sera indiqué ici dès sa mise en service."
+    },
+    "faq": {
+      "title": "Questions fréquentes",
+      "intro": "Retrouvez les informations utiles pour choisir vos articles et préparer votre commande.",
+      "orderTitle": "Comment passer commande ?",
+      "order": "Ajoutez les pièces de votre choix au panier, puis ouvrez WhatsApp depuis le panier lorsque l’option est disponible. La boutique vous confirme la disponibilité et les modalités.",
+      "helpTitle": "Où trouver les informations sur les tailles, la livraison et les retours ?"
+    }
   },
   "footer": {
     "tickerLabel": "Baskets, escarpins, T-shirts, casquettes et sacoches.",

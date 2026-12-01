@@ -24,7 +24,7 @@ useSeoMeta({
           <h2>{{ t('information.sizing.shirtsTitle') }}</h2>
           <p>{{ t('information.sizing.shirts') }}</p>
         </section>
-        <section class="shop-info-section">
+        <section v-if="sizeRows.length" class="shop-info-section">
           <h2>{{ t('information.sizing.selectionTitle') }}</h2>
           <dl class="shop-info-sizes">
             <div v-for="piece in sizeRows" :key="piece.id">

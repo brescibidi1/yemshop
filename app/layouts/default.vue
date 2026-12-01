@@ -5,7 +5,7 @@ const { count, openCart } = useShopCart()
 </script>
 
 <template>
-  <div id="top" tabindex="-1">
+  <div id="top" class="street-objects shop-shell" tabindex="-1">
     <AppHeader :cart-count="count" @open-cart="openCart" />
     <slot />
     <AppFooter />

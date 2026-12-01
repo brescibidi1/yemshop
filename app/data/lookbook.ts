@@ -1,14 +1,15 @@
+import { developmentPieces } from './development-catalog'
+
 export interface Piece {
   id: string
-  category: 'sneakers' | 'heels' | 'shirts' | 'caps' | 'bags'
+  reference: string
+  slug: string
+  category: 'sneakers' | 'heels' | 'shirts' | 'caps' | 'bags' | 'wallets'
   price: number
   sizes: string[]
+  images: string[]
+  addedAt?: string
 }
 
-export const pieces: Piece[] = [
-  { id: 'TRK-01', category: 'sneakers', price: 24500, sizes: ['39', '40', '41', '42', '43', '44'] },
-  { id: 'ANG-02', category: 'heels', price: 19500, sizes: ['36', '37', '38', '39', '40'] },
-  { id: 'BLK-03', category: 'shirts', price: 8500, sizes: ['S', 'M', 'L', 'XL'] },
-  { id: 'VIS-04', category: 'caps', price: 6500, sizes: [] },
-  { id: 'UTL-05', category: 'bags', price: 12500, sizes: [] },
-]
+// The storefront has no verified catalogue source yet.
+export const pieces: Piece[] = import.meta.dev ? developmentPieces : []

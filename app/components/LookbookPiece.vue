@@ -36,12 +36,12 @@ const size = ref('')
               <option disabled value="">{{ sizeLabel }}</option>
               <option v-for="option in piece.sizes" :key="option" :value="option">{{ option }}</option>
             </select>
-            <Icon name="lucide:chevron-down" class="piece-size-icon" aria-hidden="true" />
+            <Icon name="ph:caret-down" class="piece-size-icon" aria-hidden="true" />
           </div>
           <div data-magnet class="magnet">
             <button type="submit" class="buy" data-buy :disabled="piece.sizes.length > 0 && !size" :aria-label="t('product.addLabel', { name })">
               <span data-buy-flash aria-hidden="true" />
-              <span class="buy-label">{{ t('product.add') }} <Icon name="lucide:plus" aria-hidden="true" /></span>
+              <span class="buy-label">{{ t('product.add') }} <Icon name="ph:plus" aria-hidden="true" /></span>
             </button>
           </div>
         </form>
