@@ -1,18 +1,18 @@
 @import "tailwindcss";
 
 @theme {
-  --color-ink: #0A0A0B;
+  --color-ink: #0C0C0D;
   --color-concrete: #EAE8E3;
-  --color-chalk: #F4F3EF;
-  --color-volt: #D9FF00;
+  --color-chalk: #F7F4EE;
+  --color-volt: #FF5A00;
   --color-rule-dark: rgba(255, 255, 255, 0.18);
   --color-rule-light: rgba(10, 10, 11, 0.25);
-  --font-display: "Archivo Black", "Arial Black", sans-serif;
+  --font-display: "Clash Display", system-ui, sans-serif;
   --font-mono: "Space Mono", ui-monospace, monospace;
 }
 
 html { color-scheme: dark; background: var(--color-ink); }
-body { color: var(--color-chalk); font-family: Arial, sans-serif; }
+body { color: var(--color-chalk); font-family: "Manrope", system-ui, sans-serif; }
 
 @media (forced-colors: none) {
   @supports selector(::-webkit-scrollbar) {
@@ -72,7 +72,7 @@ button:focus-visible, a:focus-visible, select:focus-visible { outline: 2px solid
 .hero-plate { position: relative; isolation: isolate; display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); min-height: min(760px, 88svh); padding-block: clamp(5rem, 12vh, 10rem) 2rem; }
 .hero-image { position: absolute; z-index: -1; inset: 1.25rem 0 1.25rem 32%; overflow: hidden; border: 1px solid var(--color-rule-dark); background: var(--color-ink); }
 .hero-image img { position: relative; top: -7%; width: 100%; height: 114%; max-width: none; object-fit: cover; object-position: 63% center; }
-.hero-title { z-index: 1; grid-column: 1 / -1; align-self: center; color: var(--color-chalk); font-family: "Archivo Black", "Arial Black", sans-serif; font-size: clamp(3rem, 9vw, 9rem); line-height: .88; letter-spacing: -.085em; text-transform: uppercase; }
+.hero-title { z-index: 1; grid-column: 1 / -1; align-self: center; color: var(--color-chalk); font-family: "Clash Display", system-ui, sans-serif; font-size: clamp(3rem, 9vw, 9rem); line-height: .88; letter-spacing: -.085em; text-transform: uppercase; }
 .reveal-mask { display: block; overflow: hidden; overflow: clip; padding: .07em .1em .1em 0; margin-bottom: -.08em; }
 .reveal-mask span { display: block; }
 .hero-copy { z-index: 2; grid-column: 1 / span 4; align-self: end; width: min(100%, 24ch); padding-block: 1rem 1.5rem; }
@@ -83,7 +83,7 @@ button:focus-visible, a:focus-visible, select:focus-visible { outline: 2px solid
 .footwear { --rule: var(--color-rule-light); color-scheme: light; background: var(--color-concrete); color: var(--color-ink); }
 .accessories { --rule: var(--color-rule-dark); background: var(--color-ink); color: var(--color-chalk); }
 .editorial-heading { display: flex; align-items: end; justify-content: space-between; gap: 1rem; margin-bottom: clamp(2rem, 5vw, 5rem); padding-bottom: 1.1rem; border-bottom: 1px solid var(--rule); }
-.editorial-heading h2 { font-family: "Archivo Black", "Arial Black", sans-serif; font-size: clamp(2.55rem, 7.1vw, 7rem); line-height: .88; letter-spacing: -.085em; text-transform: uppercase; }
+.editorial-heading h2 { font-family: "Clash Display", system-ui, sans-serif; font-size: clamp(2.55rem, 7.1vw, 7rem); line-height: .88; letter-spacing: -.085em; text-transform: uppercase; }
 .editorial-heading p { max-width: 29ch; line-height: 1.45; }
 .footwear-grid, .accessories-grid { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: clamp(1rem, 3.2vw, 3.8rem); }
 .piece { min-width: 0; }
@@ -109,7 +109,7 @@ button:focus-visible, a:focus-visible, select:focus-visible { outline: 2px solid
 .ticker-track span { padding: .3rem 1.5rem .3rem 0; }
 .piece-price { position: absolute; z-index: 3; top: 0; right: 0; padding: .35rem .55rem; color: var(--color-ink); background: var(--color-volt); font: .875rem/1.4 "Space Mono", ui-monospace, monospace; }
 .piece-caption { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: .8rem; padding-block: 1rem; border-bottom: 1px solid var(--rule); }
-.piece-title { font-family: "Archivo Black", "Arial Black", sans-serif; font-size: clamp(1.4rem, 3vw, 2.9rem); line-height: 1; letter-spacing: -.075em; text-transform: uppercase; margin-top: .4rem; }
+.piece-title { font-family: "Clash Display", system-ui, sans-serif; font-size: clamp(1.4rem, 3vw, 2.9rem); line-height: 1; letter-spacing: -.075em; text-transform: uppercase; margin-top: .4rem; }
 .piece-description { max-width: 34ch; margin-top: .55rem; font-size: .95rem; line-height: 1.45; }
 .piece-order { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem; }
 .piece-size { position: relative; }
@@ -125,7 +125,7 @@ button:focus-visible, a:focus-visible, select:focus-visible { outline: 2px solid
 .footwear .buy-label { mix-blend-mode: normal; color: var(--color-ink); }
 .order-strip { color-scheme: light; color: var(--color-ink); background: var(--color-concrete); }
 .order-strip-grid { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); align-items: end; gap: clamp(1rem, 3vw, 3.5rem); padding-block: clamp(2.5rem, 6vw, 5.5rem); }
-.order-strip h2 { grid-column: span 7; font-family: "Archivo Black", "Arial Black", sans-serif; font-size: clamp(2rem, 5.4vw, 6rem); line-height: .88; letter-spacing: -.085em; text-transform: uppercase; }
+.order-strip h2 { grid-column: span 7; font-family: "Clash Display", system-ui, sans-serif; font-size: clamp(2rem, 5.4vw, 6rem); line-height: .88; letter-spacing: -.085em; text-transform: uppercase; }
 .order-strip-copy { grid-column: span 5; max-width: 37ch; padding-block: .85rem .15rem; border-top: 1px solid var(--color-rule-light); }
 .order-strip-copy > p:first-child { font-size: clamp(1rem, 1.55vw, 1.25rem); line-height: 1.45; }
 .order-strip-button { display: inline-flex; align-items: center; gap: .55rem; min-height: 44px; padding: .65rem .9rem; font-weight: 700; }

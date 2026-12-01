@@ -270,7 +270,7 @@ onUnmounted(() => context?.revert())
 </template>
 
 <style scoped>
-.select-trigger { width: 100%; text-align: start; font-weight: 600; }
+.select-trigger { width:100%; text-align:start; font-weight:650; background:var(--street-page); border-radius:12px; }
 .select-trigger > span { min-width: 0; overflow-wrap: anywhere; }
 .select-chevron { margin-inline-start: auto; }
 .select-panel {
@@ -297,13 +297,13 @@ onUnmounted(() => context?.revert())
   display: flex;
   align-items: center;
   gap: var(--street-space-2);
-  min-height: var(--street-control-height);
-  padding: var(--street-space-2) var(--street-space-3);
+  min-height: 44px;
+  padding: var(--street-space-1) var(--street-space-3);
   border-radius: var(--street-radius);
   cursor: pointer;
 }
-.select-options li[data-active] { background: var(--street-page); box-shadow: inset 2px 0 var(--street-focus); }
-.select-options li[aria-selected="true"] { color: var(--street-accent-ink); }
+.select-options li[data-active] { background: var(--street-surface-subtle); }
+.select-options li[aria-selected="true"] { color:var(--street-accent-ink); background:var(--street-accent-soft); }
 .select-options li[aria-disabled="true"] { color: var(--street-text-muted); cursor: not-allowed; }
 .option-copy { display: grid; min-width: 0; overflow-wrap: anywhere; }
 .option-copy strong { font-size: var(--street-type-label); font-weight: 700; }

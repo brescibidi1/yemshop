@@ -2,7 +2,8 @@
 import type { gsap } from 'gsap'
 import { streetMotion } from '~/data/street-motion'
 
-const props = withDefaults(defineProps<{ title: string; description?: string; sequence?: boolean; placement?: 'center' | 'end' }>(), { placement: 'center' })
+const props = withDefaults(defineProps<{ title: string; description?: string; sequence?: boolean; placement?: 'center' | 'end' | 'bottom' }>(), { placement: 'center' })
+const focusTitle = computed(() => props.sequence || props.placement === 'bottom')
 const open = defineModel<boolean>({ required: true })
 const { t } = useI18n()
 const { $gsap } = useNuxtApp()
@@ -28,18 +29,20 @@ watch(open, sync, { flush: 'post' })
 onMounted(() => {
   const element = dialog.value
   const surface = panel.value
-  if (!element || !surface) return
+  if (!element || !surface || !$gsap) { sync(open.value); return }
 
   context = $gsap.context(() => {
     const media = $gsap.matchMedia(element)
     media.add('(prefers-reduced-motion: no-preference)', () => {
-      const start = props.placement === 'end' ? { xPercent: 100 } : { y: streetMotion.distance.entrance, opacity: 0 }
+      const start = props.placement === 'bottom' ? { yPercent: 100 } : props.sequence ? { xPercent: 100, scale: .985 } : props.placement === 'end' ? { xPercent: 100 } : { y: streetMotion.distance.entrance, opacity: 0 }
       const animation = $gsap.timeline({
         paused: true,
         onReverseComplete: () => { if (!open.value && element.open) element.close() },
       }).fromTo(surface, start, {
         xPercent: 0,
         y: 0,
+        ...(props.placement === 'bottom' ? { yPercent: 0 } : {}),
+        ...(props.sequence ? { scale: 1 } : {}),
         opacity: 1,
         duration: streetMotion.duration.overlay,
         ease: streetMotion.ease.entrance,
@@ -48,9 +51,13 @@ onMounted(() => {
 
       if (props.sequence) {
         const steps = surface.querySelectorAll('[data-dialog-enter]')
-        animation.fromTo(steps, { opacity: 0, y: 8 }, {
-          opacity: 1, y: 0, duration: .19, stagger: { amount: .12 }, immediateRender: false,
+        const close = surface.querySelector('.commerce-overlay-control .street-icon')
+        animation.fromTo(steps, { opacity: .55, x: 14 }, {
+          opacity: 1, x: 0, duration: .19, stagger: { amount: .12 }, ease: 'power3.out', immediateRender: false,
         }, .04)
+        if (close) animation.fromTo(close, { rotation: -40 }, {
+          rotation: 0, duration: .24, ease: 'power3.out', immediateRender: false,
+        }, .08)
       }
 
       if (element.open && open.value) animation.progress(1)
@@ -85,9 +92,9 @@ onUnmounted(() => context?.revert())
     @close="restoreState"
   >
     <div ref="panel" class="overlay-panel">
-      <header class="overlay-heading" data-dialog-enter>
-        <h2 :id="id" class="street-h3">{{ title }}</h2>
-        <StreetIconButton icon="ph:x-bold" :label="t('foundation.controls.close')" autofocus @click="open = false" />
+      <header class="overlay-heading">
+        <h2 :id="id" class="street-h3" :class="{ 'commerce-overlay-title': focusTitle }" :tabindex="focusTitle ? -1 : undefined" :autofocus="focusTitle" :data-dialog-enter="sequence || undefined"><slot name="title">{{ title }}</slot></h2>
+        <StreetIconButton :class="focusTitle ? 'commerce-overlay-control' : undefined" :data-dialog-enter="sequence || undefined" icon="ph:x-bold" :label="t('foundation.controls.close')" :autofocus="!focusTitle" @click="open = false" />
       </header>
       <div class="overlay-content">
         <p v-if="description" :id="id + '-description'">{{ description }}</p>
@@ -120,4 +127,7 @@ onUnmounted(() => context?.revert())
 .street-overlay[data-placement="end"] { padding: 0; overflow: hidden; }
 .street-overlay[data-placement="end"][open] { place-items: stretch end; }
 [data-placement="end"] .overlay-panel { width: min(100%, 29rem); height: 100%; border-radius: 0; border-inline-start: var(--street-line) solid var(--street-border); }
+.street-overlay[data-placement="bottom"] { padding:0; overflow:hidden; }
+.street-overlay[data-placement="bottom"][open] { place-items:end center; }
+[data-placement="bottom"] .overlay-panel { max-height: min(85dvh, 42rem); width:min(100%,36rem); border-radius:16px 16px 0 0; padding-bottom:max(1rem,env(safe-area-inset-bottom)); background:white; }
 </style>

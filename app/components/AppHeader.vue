@@ -5,6 +5,7 @@ defineProps<{ cartCount: number }>()
 const emit = defineEmits<{ openCart: [] }>()
 const { t } = useI18n()
 const route = useRoute()
+const logoFailed = ref(false)
 const whatsapp = useShopWhatsApp()
 const mobile = ref(false)
 const categoryRows = [shopCategories.slice(0, 2), shopCategories.slice(2, 4), shopCategories.slice(4)]
@@ -24,20 +25,22 @@ watch(() => route.fullPath, () => { mobile.value = false })
       </div>
     </div>
     <div class="street-container commerce-header-main">
-      <div class="commerce-menu"><StreetIconButton icon="ph:list-bold" :label="t('shop.menu')" aria-haspopup="dialog" aria-controls="shop-mobile-menu" @click="mobile = true" /></div>
-      <NuxtLink to="/" class="shop-wordmark" :aria-label="t('navigation.home')">{{ t('brand') }}</NuxtLink>
+      <div class="commerce-menu"><StreetIconButton class="commerce-overlay-control" icon="ph:list-bold" :label="t('shop.menu')" aria-haspopup="dialog" aria-controls="shop-mobile-menu" @click="mobile = true" /></div>
+      <NuxtLink to="/" class="shop-wordmark" :aria-label="t('navigation.home')"><img v-if="!logoFailed" src="/images/yem-shop-logo.png" alt="" width="2172" height="724" @error="logoFailed = true"><span v-else>{{ t('brand') }}</span></NuxtLink>
+      <nav class="commerce-nav" :aria-label="t('collections.navigation')">
+        <NuxtLink to="/">{{ t('modern.discover') }}</NuxtLink>
+        <NuxtLink v-for="category in shopCategories" :key="category.id" :to="category.path">{{ t(category.label) }}</NuxtLink>
+      </nav>
       <div class="commerce-search"><AppSearch /></div>
       <button type="button" class="commerce-bag" :aria-label="t('cart.openLabel', { quantity: t('cart.itemCount', cartCount) })" aria-haspopup="dialog" aria-controls="lookbook-cart" @click="emit('openCart')">
         <Icon name="ph:shopping-cart-bold" mode="svg" aria-hidden="true" /><span class="commerce-bag-count">{{ cartCount }}</span>
       </button>
     </div>
-    <div class="commerce-nav-shell">
-      <nav class="street-container commerce-nav" :aria-label="t('collections.navigation')">
-        <NuxtLink to="/">{{ t('modern.discover') }}</NuxtLink>
-        <NuxtLink v-for="category in shopCategories" :key="category.id" :to="category.path">{{ t(category.label) }}</NuxtLink>
-      </nav>
-    </div>
     <StreetDialog v-model="mobile" id="shop-mobile-menu" placement="end" class="commerce-mobile-menu" :title="t('brand')" sequence>
+      <template #title>
+        <img v-if="!logoFailed" class="mobile-brand-art" src="/images/yem-shop-logo.png" alt="" width="2172" height="724" @error="logoFailed = true">
+        <span :class="{ 'sr-only': !logoFailed }">{{ t('brand') }}</span>
+      </template>
       <div class="mobile-shopping-intro" data-dialog-enter>
         <h3>{{ t('modern.menuIntro') }}</h3>
         <NuxtLink :to="storefront.collections" class="mobile-shopping-feature" @click="mobile = false">
@@ -62,11 +65,17 @@ watch(() => route.fullPath, () => { mobile.value = false })
 </template>
 
 <style scoped>
+.commerce-header-main .shop-wordmark { display:flex; align-items:center; min-height:44px; color:var(--street-cream); font:700 clamp(1.15rem,2.4vw,1.85rem)/1.15 var(--street-font-body); letter-spacing:normal; }
+.commerce-header-main .shop-wordmark img,.mobile-brand-art { display:block; width:clamp(6.8rem,13vw,10rem); }
+.commerce-header-main .shop-wordmark img,.mobile-brand-art { height:auto; aspect-ratio:3; object-fit:contain; }
+
 .commerce-mobile-menu:deep(.overlay-panel) { width:100%; border:0; padding:0; gap:0; color:#181818; background:#fff; }
-.commerce-mobile-menu:deep(.overlay-heading) { min-height:4rem; padding:env(safe-area-inset-top) max(1.2rem,env(safe-area-inset-right)) 0 max(1.2rem,env(safe-area-inset-left)); border-bottom:1px solid #eaeaea; }
-.commerce-mobile-menu:deep(.overlay-heading h2) { font:800 1.55rem/1 var(--street-font-display); letter-spacing:-.07em; }
+.commerce-mobile-menu:deep(.overlay-heading) { min-height:4rem; padding:env(safe-area-inset-top) max(1.2rem,env(safe-area-inset-right)) 0 max(1.2rem,env(safe-area-inset-left)); border-bottom:1px solid #424242; background:var(--street-black); color:white; }
+.commerce-header-main .commerce-menu :deep(button) { color:inherit; }
+.commerce-mobile-menu:deep(.overlay-heading button) { color:var(--street-cream); }
+.commerce-mobile-menu:deep(.overlay-heading h2) { font:600 1.55rem/1.15 var(--street-font-display); letter-spacing:normal; }
 .commerce-mobile-menu:deep(.overlay-content) { padding:1rem max(1.2rem,env(safe-area-inset-right)) max(1.5rem,env(safe-area-inset-bottom)) max(1.2rem,env(safe-area-inset-left)); }
-.mobile-shopping-intro h3 { font:760 clamp(1.65rem,7vw,2.3rem)/1.05 var(--street-font-display); letter-spacing:-.045em; }
+.mobile-shopping-intro h3 { font:600 clamp(1.65rem,7vw,2.3rem)/1.14 var(--street-font-display); letter-spacing:normal; }
 .mobile-shopping-feature { display:inline-flex; align-items:center; gap:.45rem; min-height:44px; color:var(--street-accent-ink); font-weight:720; }
 .mobile-shopping-feature:hover,.mobile-shopping-help a:hover { text-decoration:underline; }
 .mobile-shopping { display:grid; gap:.55rem; margin-top:.4rem; }

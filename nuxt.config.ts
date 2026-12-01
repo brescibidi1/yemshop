@@ -29,7 +29,7 @@ export default defineNuxtConfig({
   runtimeConfig: {
     supabaseUrl: '',
     supabaseSecretKey: '',
-    public: { whatsappNumber: '', instagramUsername: '', snapchatUsername: '' },
+    public: { lightLogoUrl: '', whatsappNumber: '', instagramUsername: '', snapchatUsername: '' },
   },
   i18n: {
     defaultLocale: 'fr',
@@ -54,8 +54,8 @@ export default defineNuxtConfig({
   fonts: {
     providers: { google: false, googleicons: false, fontshare: false, bunny: false, fontsource: false },
     families: [
-      { name: 'Bricolage Grotesque', src: '/fonts/bricolage-grotesque-latin-wght-normal.woff2', weight: '200 800', style: 'normal', global: true },
-      { name: 'Onest', src: '/fonts/onest-latin-wght-normal.woff2', weight: '100 900', style: 'normal', global: true },
+      { name: 'Clash Display', src: '/fonts/clash-display-variable.woff2', weight: '200 700', style: 'normal', global: true },
+      { name: 'Manrope', src: '/fonts/manrope-latin.woff2', weight: '200 800', style: 'normal', global: true },
       { name: 'Syne', src: '/fonts/syne-latin-800-normal.woff2', weight: 800, style: 'normal' },
       { name: 'Archivo Black', src: '/fonts/archivo-black-latin-400-normal.woff2', weight: 400, style: 'normal' },
       { name: 'Space Mono', src: '/fonts/space-mono-latin-400-normal.woff2', weight: 400, style: 'normal' },

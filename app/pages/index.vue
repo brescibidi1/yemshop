@@ -4,8 +4,7 @@ import { pieces } from '~/data/lookbook'
 import { shopCategories, storefront } from '~/data/storefront'
 import { homeCampaigns } from '~/data/home-campaigns'
 
-const { t, pieceName } = useShopText()
-const { add, openCart } = useShopCart()
+const { t } = useShopText()
 const { $gsap } = useNuxtApp()
 const root = useTemplateRef<HTMLElement>('root')
 const route = useRoute()
@@ -31,12 +30,22 @@ onMounted(() => {
   context = $gsap.context(() => {
     const media = $gsap.matchMedia()
     media.add('(prefers-reduced-motion: no-preference)', () => {
-      root.value?.querySelectorAll('[data-order-art]').forEach((art, index) => {
-        $gsap.fromTo(art, { scale: .94 }, {
-          scale: 1, delay: index * .06, duration: .45, ease: 'power2.out',
-          scrollTrigger: { trigger: art, start: 'top 88%', once: true },
+      const journey = root.value?.querySelector('[data-order-scene]')
+      if (journey) {
+        const sequence = $gsap.timeline({
+          defaults: { duration: .38, ease: 'power2.out' },
+          scrollTrigger: { trigger: journey, start: 'top 86%', once: true },
         })
-      })
+        sequence.from(journey.querySelector('[data-order-heading]'), { y: 12, opacity: .45 })
+        journey.querySelectorAll('[data-order-step]').forEach((step, index) => {
+          const start = .15 + index * .18
+          sequence
+            .from(step.querySelector('[data-order-art]'), { y: 14, opacity: .55 }, start)
+            .from(step.querySelector('[data-order-number]'), { scale: .77, opacity: .55 }, start + .09)
+          const connector = step.querySelector('[data-order-connector]')
+          if (connector) sequence.from(connector, { scale: 0, duration: .28, transformOrigin: 'left top' }, start + .13)
+        })
+      }
       $gsap.fromTo('[data-lifestyle-art]', { scale: 1.025 }, {
         scale: 1, duration: .65, ease: 'power2.out',
         scrollTrigger: { trigger: '[data-lifestyle-art]', start: 'top 88%', once: true },
@@ -51,16 +60,8 @@ useSeoMeta({ title: () => t('seo.title'), description: () => t('seo.description'
 
 <template>
   <main ref="root" class="modern-home">
+    <RetailCampaign />
     <div class="street-container modern-stack">
-      <div class="modern-double">
-        <StreetSculpturalHero compact />
-        <NuxtLink :to="shopCategories[4].path" class="modern-side">
-          <h2>{{ t('modern.side') }}</h2>
-          <img class="modern-side-art" :src="homeCampaigns.accessories" alt="" width="1536" height="1024">
-          <span class="modern-round"><Icon name="ph:arrow-up-right" aria-hidden="true" /></span>
-        </NuxtLink>
-      </div>
-
       <section id="home-categories">
         <div class="modern-heading">
           <h2>{{ t('modern.categories') }}</h2>
@@ -69,7 +70,7 @@ useSeoMeta({ title: () => t('seo.title'), description: () => t('seo.description'
         <div class="modern-categories">
           <NuxtLink v-for="category in shopCategories" :key="category.id" :to="category.path">
             <img :src="homeCampaigns[category.id]" alt="" width="1000" height="1000" loading="lazy">
-            <strong>{{ t(category.label) }}</strong>
+            <span><strong>{{ t(category.label) }}</strong><Icon name="ph:arrow-up-right" aria-hidden="true" /></span>
           </NuxtLink>
         </div>
       </section>
@@ -83,26 +84,12 @@ useSeoMeta({ title: () => t('seo.title'), description: () => t('seo.description'
           <StreetTextLink :to="selectionLink" variant="quiet">{{ t('modern.fullSelection') }} <Icon name="ph:arrow-up-right" aria-hidden="true" /></StreetTextLink>
         </div>
         <div v-if="selection.length" class="modern-products">
-          <article v-for="piece in selection" :key="piece.id" class="modern-product">
-            <NuxtLink :to="storefront.products + '/' + piece.slug" class="modern-product-link">
-              <img :src="piece.images[0]" :alt="t(`pieces.${piece.id}.imageAlt`)" width="512" height="512" loading="lazy">
-              <div><span>{{ t(`categories.${piece.category}`) }}</span><h3>{{ pieceName(piece) }}</h3></div>
-            </NuxtLink>
-            <div class="modern-product-bottom">
-              <StreetPriceDisplay :amount="piece.price" />
-              <NuxtLink v-if="piece.sizes.length" :to="storefront.products + '/' + piece.slug" class="modern-product-action" :aria-label="t('modern.chooseOptions', { name: pieceName(piece) })">
-                <Icon name="ph:shopping-cart-bold" aria-hidden="true" />
-              </NuxtLink>
-              <button v-else type="button" class="modern-product-action" :aria-label="t('product.addLabel', { name: pieceName(piece) })" @click="add(piece, ''); openCart()">
-                <Icon name="ph:shopping-cart-bold" aria-hidden="true" />
-              </button>
-            </div>
-          </article>
+          <CatalogCard v-for="piece in selection" :key="piece.id" :piece="piece" show-cart />
         </div>
         <StreetEmptyState v-else icon="ph:shopping-bag" :title="t('collections.empty')" />
       </section>
 
-      <section class="modern-lifestyle">
+      <section class="modern-lifestyle" data-retail-surface="dark">
         <div class="modern-lifestyle-copy">
           <h2>{{ t('modern.complete') }}<br><em>{{ t('modern.yourLook') }}</em></h2>
           <p>{{ t('modern.lifestyleCopy') }}</p>
@@ -113,22 +100,29 @@ useSeoMeta({ title: () => t('seo.title'), description: () => t('seo.description'
         </div>
       </section>
 
-      <section id="comment-commander" class="modern-order" data-order-scene>
-        <h2>{{ t('modern.orderTitle') }}</h2>
+      <section id="comment-commander" class="modern-order" data-order-scene aria-labelledby="ordering-title">
+        <div class="modern-order-heading" data-order-heading>
+          <p>{{ t('modern.orderEyebrow') }}</p>
+          <h2 id="ordering-title">{{ t('modern.orderTitle') }}</h2>
+        </div>
         <ol>
-          <li v-for="(step, index) in steps" :key="step">
-            <div class="modern-step-art" :data-step="step" data-order-art aria-hidden="true">
+          <li v-for="(step, index) in steps" :key="step" data-order-step>
+            <div class="modern-step-art" data-order-art aria-hidden="true">
               <img :src="homeCampaigns[step].src" alt="" :width="homeCampaigns[step].width" :height="homeCampaigns[step].height" loading="lazy">
             </div>
-            <div class="modern-step-text"><span aria-hidden="true">{{ String(index + 1).padStart(2, '0') }}</span><div><h3>{{ t('modern.steps.' + step + '.title') }}</h3><p>{{ t('modern.steps.' + step + '.copy') }}</p></div></div>
+            <div class="modern-step-text">
+              <span data-order-number aria-hidden="true">{{ String(index + 1).padStart(2, '0') }}</span>
+              <div><h3>{{ t('modern.steps.' + step + '.title') }}</h3><p>{{ t('modern.steps.' + step + '.copy') }}</p></div>
+            </div>
+            <span v-if="index < steps.length - 1" class="modern-step-connector" data-order-connector aria-hidden="true"><Icon name="ph:arrow-right-bold" /></span>
           </li>
         </ol>
       </section>
       <section class="modern-reassurance" :aria-label="t('modern.reassurance')">
         <ul>
-          <li><WhatsAppLogo /><span>{{ t('modern.assurances.whatsapp') }}</span></li>
-          <li><Icon name="ph:headphones-duotone" aria-hidden="true" /><span>{{ t('modern.assurances.help') }}</span></li>
-          <li><Icon name="ph:package-duotone" aria-hidden="true" /><span>{{ t('modern.assurances.stock') }}</span></li>
+          <li><span class="reassurance-symbol"><WhatsAppLogo /></span><span>{{ t('modern.assurances.whatsapp') }}</span></li>
+          <li><span class="reassurance-symbol"><Icon name="ph:headphones-duotone" aria-hidden="true" /></span><span>{{ t('modern.assurances.help') }}</span></li>
+          <li><span class="reassurance-symbol"><Icon name="ph:package-duotone" aria-hidden="true" /></span><span>{{ t('modern.assurances.stock') }}</span></li>
         </ul>
       </section>
     </div>

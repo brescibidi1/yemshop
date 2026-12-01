@@ -116,9 +116,10 @@ defineExpose({ replay, animationAvailable })
   font-size: clamp(3.45rem, 6.15vw, 6.4rem);
   font-weight: 685;
   line-height: .94;
-  letter-spacing: -.071em;
+  letter-spacing: normal;
 }
 .sculptural-title span { display: block; }
+.sculptural-title-tail > span:first-child { white-space:nowrap; }
 .sculptural-title em { color: var(--street-accent-ink); font-style: normal; }
 .sculptural-description { max-width: 24rem; }
 .sculptural-actions {
@@ -200,7 +201,7 @@ defineExpose({ replay, animationAvailable })
   .stage-layer[data-sculptural-layer="ring"] { --layer-x: 5%; --layer-y: 77%; --layer-w: 19%; }
 }
 @media (375px <= width <= 879px) {
-  .sculptural-title .sculptural-title-tail { display: flex; gap: .17em; }
+  .sculptural-title .sculptural-title-tail { display: flex; flex-wrap: wrap; column-gap: .17em; }
 }
 @media (375px <= width <= 409px) {
   .sculptural-title { font-size: 2.65rem; }

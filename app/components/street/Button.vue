@@ -2,7 +2,7 @@
 import type { gsap } from 'gsap'
 
 const props = withDefaults(defineProps<{
-  variant?: 'primary' | 'secondary' | 'outline' | 'ghost' | 'accent' | 'destructive' | 'quiet'
+  variant?: 'primary' | 'dark' | 'secondary' | 'outline' | 'ghost' | 'accent' | 'destructive' | 'quiet'
   size?: 'small' | 'medium' | 'large'
   type?: 'button' | 'submit' | 'reset'
   disabled?: boolean
@@ -24,7 +24,7 @@ watch(() => props.loading, loading => {
 onMounted(() => {
   const element = button.value
   const indicator = spinner.value
-  if (!element || !indicator) return
+  if (!$gsap || !element || !indicator) return
 
   context = $gsap.context(() => {
     const media = $gsap.matchMedia(element)

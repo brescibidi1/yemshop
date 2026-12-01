@@ -11,7 +11,7 @@ export const developmentPieces: Piece[] = [
   sample('BLK-03', 't-shirt-bitume', 'shirts', 8500, ['S', 'M', 'L', 'XL']),
   sample('VIS-04', 'casquette-visiere-basse', 'caps', 6500),
   sample('UTL-05', 'sacoche-utilitaire', 'bags', 12500),
-  sample('COM-06', 'baskets-comete', 'sneakers', 27000, ['39', '40', '41', '42', '43'], homeCampaigns.sneakers),
-  sample('NTE-07', 'escarpins-nuit', 'heels', 22000, ['36', '37', '38', '39', '40'], homeCampaigns.heels),
+  { ...sample('COM-06', 'baskets-comete', 'sneakers', 27000, ['39', '40', '41', '42', '43'], homeCampaigns.sneakers), colors: ['Crème et orange'] },
+  { ...sample('NTE-07', 'escarpins-nuit', 'heels', 22000, ['36', '37', '38', '39', '40'], homeCampaigns.heels), colors: ['Noir'] },
   sample('PLT-08', 'portefeuille-pli', 'wallets', 7500, [], homeCampaigns.wallets),
 ]

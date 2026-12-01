@@ -55,14 +55,13 @@ async function subscribe() {
 </script>
 
 <template>
-  <footer class="commerce-footer shop-end">
+  <footer class="commerce-footer shop-end" data-retail-surface="dark">
     <div class="street-container">
       <div class="shop-end-grid">
         <div class="shop-end-brand">
-          <NuxtLink to="/" class="shop-wordmark">{{ t('brand') }}</NuxtLink>
+          <NuxtLink to="/" class="shop-wordmark"><img src="/images/yem-shop-logo.png" :alt="t('brand')" width="2172" height="724" loading="lazy"></NuxtLink>
           <p>{{ t('sculpturalHero.description') }}</p>
           <p class="shop-end-location"><Icon name="ph:map-pin" aria-hidden="true" />{{ t('modern.country') }}</p>
-          <ShopSocialLinks class="shop-end-contact" />
           <form v-if="newsletter?.enabled" class="shop-end-newsletter" @submit.prevent="subscribe">
             <StreetTextInput v-model="email" type="email" required autocomplete="email" maxlength="254" :label="t('footer.newsletter.email')" />
             <StreetButton type="submit" :loading="loading">{{ t('footer.newsletter.submit') }}</StreetButton>
@@ -79,8 +78,19 @@ async function subscribe() {
         </details>
       </div>
 
+      <div class="shop-end-community">
+        <div class="shop-end-community-copy">
+          <span class="shop-end-community-mark" aria-hidden="true"><Icon name="ph:arrow-up-right-bold" /></span>
+          <div>
+            <h2>{{ t('modern.communityTitle') }}</h2>
+            <p>{{ t('modern.communityCopy') }}</p>
+          </div>
+        </div>
+        <ShopSocialLinks featured />
+      </div>
+
       <div class="shop-end-bottom">
-        <small>{{ t('modern.copyright', { year, brand: t('brand') }) }}</small>
+        <small><span class="shop-end-stitch" aria-hidden="true" />{{ t('modern.copyright', { year, brand: t('brand') }) }}</small>
         <nav :aria-label="t('modern.legalInformation')">
           <NuxtLink v-for="link in legalLinks" :key="link.path" :to="link.path">{{ t(link.label) }}</NuxtLink>
         </nav>
@@ -90,12 +100,18 @@ async function subscribe() {
 </template>
 
 <style scoped>
-.shop-end { background:#181818; color:white; padding-block:clamp(2.25rem,5vw,4.5rem) 1rem; }
-.shop-end-grid { display:grid; grid-template-columns:minmax(0,1.5fr) repeat(2,minmax(0,1fr)); gap:clamp(1.5rem,6vw,5.5rem); }
-.shop-end-contact { margin-top:1.1rem; }
+.shop-end-brand .shop-wordmark img { width:clamp(7.5rem,16vw,11rem); height:auto; }
+.shop-end { background:var(--street-black); color:var(--street-text); padding-block:clamp(1.75rem,4vw,3.75rem) .9rem; }
+.shop-end-grid { display:grid; grid-template-columns:minmax(0,1fr) repeat(2,minmax(0,1fr)); gap:clamp(1rem,4vw,3rem); padding-block:0 clamp(1.9rem,4vw,3.25rem); }
+.shop-end-community { display:grid; grid-template-columns:minmax(0,.83fr) minmax(0,1.17fr); gap:clamp(1rem,3.5vw,3rem); align-items:center; padding:clamp(1rem,2vw,1.7rem); margin-block-end:clamp(1.4rem,2.7vw,2.4rem); border-inline-start:3px solid var(--street-accent); background:var(--street-surface); }
+.shop-end-community-copy { display:flex; align-items:start; gap:clamp(.65rem,2vw,1.15rem); }
+.shop-end .shop-end-community-copy h2 { max-width:22ch; font:600 clamp(1.5rem,2.9vw,2.7rem)/1.07 var(--street-font-display); letter-spacing:normal; margin-bottom:.65rem; text-wrap:balance; }
+.shop-end-community-copy p { color:#ddd3cd; max-width:34ch; font-size:.94rem; }
+.shop-end-community-mark { display:grid; flex:none; place-items:center; width:clamp(2.2rem,4vw,3.1rem); aspect-ratio:1; border-radius:50%; color:#181818; background:var(--street-accent); font-size:clamp(1rem,2vw,1.35rem); }
+.shop-end-stitch { display:inline-block; margin-inline-end:.65rem; width:1.45rem; height:.45rem; transform:skewX(-24deg); background:var(--street-accent); border-radius:1px; }
 .shop-end-brand > p { color:#d0d0d0; max-width:29ch; margin-top:.8rem; font-size:.93rem; }
 .shop-end-location,.shop-end-bottom a { display:flex; gap:.5rem; align-items:center; }
-.shop-end h2,.shop-end summary { font:740 1.12rem/1.15 var(--street-font-display); margin-bottom:.65rem; }
+.shop-end h2,.shop-end summary { font:700 1rem/1.2 var(--street-font-body); margin-bottom:.65rem; }
 .shop-end summary { display:none; }
 .shop-end-group nav { display:grid; }
 .shop-end .shop-end-group nav { border:0; padding:0; }
@@ -103,13 +119,15 @@ async function subscribe() {
 .shop-end-newsletter { display:grid; gap:.55rem; margin-top:.85rem; }
 .shop-end-newsletter :deep(input) { color:#181818; }
 .shop-end-newsletter :deep(.street-action) { background:white; color:#181818; }
-.shop-end-bottom { border-top:1px solid #505050; margin-top:1.25rem; padding-top:.55rem; display:flex; align-items:center; justify-content:space-between; gap:.35rem 1rem; flex-wrap:wrap; font-size:.85rem; }
+.shop-end-bottom { border-top:1px solid #505050; padding-top:.65rem; display:flex; align-items:center; justify-content:space-between; gap:.35rem 1rem; flex-wrap:wrap; font-size:.85rem; }
 .shop-end-bottom nav { display:flex; flex-wrap:wrap; gap:0 clamp(.8rem,2vw,1.6rem); }
 .shop-end-bottom a { color:#e2e2e2; min-height:44px; }
 .shop-end-bottom small { color:#c6c6c6; }
 .shop-end :focus-visible { outline-color:white; }
 @media(max-width:700px) {
-  .shop-end .shop-end-grid { display:flex; flex-direction:column; gap:0; }
+  .shop-end-community { grid-template-columns:1fr; gap:1.15rem; }
+  .shop-end .shop-end-community-copy h2 { max-width:16ch; }
+  .shop-end .shop-end-grid { display:flex; flex-direction:column; gap:0; padding-bottom:.4rem; }
   .shop-end-brand { padding-bottom:1.5rem; }
   .shop-end-bottom { margin-top:1rem; align-items:start; flex-direction:column; }
 

@@ -1,7 +1,34 @@
 {
   "brand": "YEM/SHOP",
   "currency": "{amount} FCFA",
+  "commerce": {
+    "home": "Accueil",
+    "imageMissing": "Photo indisponible",
+    "viewItem": "Voir {name}",
+    "added": "Article ajouté au panier.",
+    "viewCart": "Voir le panier",
+    "allOptions": "Tout",
+    "color": "Couleur",
+    "availability": "Disponibilité",
+    "available": "Disponible",
+    "unavailable": "Indisponible",
+    "recent": "Nouveautés",
+    "removeFilter": "Retirer le filtre {label}",
+    "pagination": "Pages du catalogue",
+    "applyFilters": "Appliquer les filtres",
+    "zoom": "Agrandir la photo",
+    "previousPhoto": "Photo précédente",
+    "nextPhoto": "Photo suivante",
+    "chooseColor": "Choisissez une couleur.",
+    "orderWhatsApp": "Commander cet article sur WhatsApp",
+    "orderProduct": "{name} — réf. {reference}",
+    "orderVariant": "Variante {variant}",
+    "orderQuantity": "Quantité {quantity}",
+    "orderPrice": "Prix indicatif {price}"
+  },
   "modern": {
+    "communityTitle": "Le style continue ailleurs.",
+    "communityCopy": "Retrouve YEM/SHOP sur les réseaux pour découvrir nos sélections et échanger avec la boutique.",
     "menuIntro": "Trouve ton prochain look.",
     "menuExplore": "Explorer toute la boutique",
     "footerInformation": "Informations",
@@ -49,6 +76,7 @@
     "yourLook": "ton look.",
     "lifestyleCopy": "Associe baskets, T-shirts et accessoires pour un style qui te ressemble.",
     "exploreLooks": "Explorer les looks",
+    "orderEyebrow": "Comment ça marche",
     "orderTitle": "Ton prochain look, à quelques clics.",
     "steps": {
       "explore": {

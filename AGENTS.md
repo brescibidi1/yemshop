@@ -8,7 +8,7 @@
 # Règles UI / DA obligatoires
 
 - Avant d’écrire ou de modifier tout composant Vue dans `app/components/` ou `app/pages/`, lire impérativement `DESIGN.md` à la racine du projet.
-- Appliquer la direction Street Objects et les tokens sémantiques de `app/assets/css/street-objects.css` aux nouvelles interfaces. Placer les composants sous `.street-objects` pour isoler ces styles.
+- Appliquer la direction Urban Retail et les tokens sémantiques de `app/assets/css/street-objects.css` aux nouvelles interfaces. Placer les composants sous `.street-objects` pour isoler ces styles.
 - Réutiliser les composants de `app/components/street/` quand ils répondent au besoin. Privilégier des grilles alignées pour le commerce et réserver les compositions asymétriques aux campagnes.
 - Respecter les tokens historiques de `app/assets/css/main.css` pour les pages publiques qui n’ont pas encore été migrées.
 - Maintenir les interactions accessibles au clavier et respecter `prefers-reduced-motion`. Le contenu essentiel doit être visible au repos si une animation ne se lance pas.

@@ -1,8 +1,17 @@
 <script setup lang="ts">
+import type { gsap } from 'gsap'
 import { pieces } from '~/data/lookbook'
+import { homeCampaigns } from '~/data/home-campaigns'
 import { shopCategories, storefront } from '~/data/storefront'
 
 const { t, pieceName, formatPrice } = useShopText()
+const { $gsap } = useNuxtApp()
+const trigger = useTemplateRef<HTMLButtonElement>('trigger')
+const resultsBody = useTemplateRef<HTMLElement>('resultsBody')
+const discovery = shopCategories.filter(category => ['sneakers', 'heels', 'shirts', 'bags'].includes(category.id))
+let motion: gsap.Context | undefined
+let reducedMotion: MediaQueryList | undefined
+let closing = false
 const dialog = useTemplateRef<HTMLDialogElement>('dialog')
 const field = useTemplateRef<HTMLInputElement>('field')
 const query = ref('')
@@ -38,15 +47,67 @@ const catalog = computed(() => pieces.map(piece => {
 const results = computed(() => catalog.value.filter(entry => terms.value.every(term => entry.searchText.includes(term))))
 
 
-function openMobile() {
-  expanded.value = true
-  dialog.value?.showModal()
-  field.value?.focus()
+function animate(element: Element, from: gsap.TweenVars | undefined, to: gsap.TweenVars, done?: () => void) {
+  if (!motion || !$gsap || reducedMotion?.matches) {
+    done?.()
+    return
+  }
+
+  motion.add(() => {
+    const options = { ...to, overwrite: true, clearProps: 'opacity,transform,clipPath', onComplete: done }
+    if (from) $gsap.fromTo(element, from, options)
+    else $gsap.to(element, options)
+  })
 }
 
-function close() {
-  expanded.value = false
-  dialog.value?.close()
+function showPanel(element: Element, done: () => void) {
+  animate(element, { opacity: 0, y: -5, clipPath: 'inset(0 0 12% 0 round 16px)' }, {
+    opacity: 1, y: 0, clipPath: 'inset(0 0 0% 0 round 16px)', duration: .22, ease: 'power2.out',
+  }, done)
+}
+
+function hidePanel(element: Element, done: () => void) {
+  animate(element, undefined, { opacity: 0, y: -4, duration: .13, ease: 'power1.in' }, done)
+}
+
+function resetPanel(element: Element) {
+  $gsap?.killTweensOf(element)
+  if (element instanceof HTMLElement) {
+    element.style.removeProperty('opacity')
+    element.style.removeProperty('transform')
+    element.style.removeProperty('clip-path')
+  }
+}
+
+function openMobile() {
+  if (!dialog.value || dialog.value.open) return
+  expanded.value = true
+  dialog.value.showModal()
+  field.value?.focus({ preventScroll: true })
+  if (sheet.value) showPanel(sheet.value, () => {})
+}
+
+function close(immediate = false) {
+  if (!dialog.value?.open) {
+    expanded.value = false
+    return
+  }
+  if (closing && !immediate) return
+
+  const finish = () => {
+    expanded.value = false
+    dialog.value?.close()
+    closing = false
+    if (!immediate) trigger.value?.focus({ preventScroll: true })
+  }
+
+  if (immediate || !sheet.value) {
+    if (sheet.value) resetPanel(sheet.value)
+    finish()
+  } else {
+    closing = true
+    hidePanel(sheet.value, finish)
+  }
 }
 
 function clearQuery() {
@@ -83,79 +144,101 @@ function onFocusOut(event: FocusEvent) {
 
 function syncViewport() {
   const mobile = media?.matches ?? false
-  if (mobile !== isMobile.value) close()
+  if (mobile !== isMobile.value) close(true)
   isMobile.value = mobile
 }
 
 function syncKeyboard() {
   const viewport = window.visualViewport
-  if (viewport) dialog.value?.style.setProperty('--search-height', `${viewport.height}px`)
+  if (viewport && dialog.value) {
+    dialog.value.style.setProperty('--search-height', `${viewport.height}px`)
+    dialog.value.style.setProperty('--search-top', `${viewport.offsetTop}px`)
+  }
 }
 
 onMounted(() => {
+  if ($gsap && root.value) motion = $gsap.context(() => {}, root.value)
+  reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)')
   media = window.matchMedia('(max-width: 700px)')
   syncViewport()
   syncKeyboard()
   media.addEventListener('change', syncViewport)
   document.addEventListener('pointerdown', onOutside)
   window.visualViewport?.addEventListener('resize', syncKeyboard)
+  window.visualViewport?.addEventListener('scroll', syncKeyboard)
 })
 onUnmounted(() => {
-  close()
+  close(true)
+  motion?.revert()
   media?.removeEventListener('change', syncViewport)
   document.removeEventListener('pointerdown', onOutside)
   window.visualViewport?.removeEventListener('resize', syncKeyboard)
+  window.visualViewport?.removeEventListener('scroll', syncKeyboard)
 })
-watch(() => route.fullPath, close)
+watch(() => route.fullPath, () => close(true))
+watch(() => terms.value.length > 0, () => {
+  if (expanded.value && resultsBody.value) animate(resultsBody.value, { opacity: .48, y: 4 }, {
+    opacity: 1, y: 0, duration: .16, ease: 'power2.out',
+  })
+}, { flush: 'post' })
 </script>
 
 <template>
   <div ref="root" class="commerce-lookup" @focusout="onFocusOut">
-    <button v-if="isMobile" class="search-mobile-trigger search-control" type="button" aria-haspopup="dialog" aria-controls="shop-search" :aria-label="t('search.open')" @click="openMobile">
+    <button v-if="isMobile" ref="trigger" class="search-mobile-trigger" type="button" aria-haspopup="dialog" aria-controls="shop-search" :aria-label="t('search.open')" @click="openMobile">
       <Icon name="ph:magnifying-glass" aria-hidden="true" />
-      <span>{{ t('search.placeholder') }}</span>
     </button>
-    <dialog id="shop-search" ref="dialog" class="search-mobile" :aria-label="t('search.title')" @close="expanded = false" @cancel.prevent="close" />
+    <dialog id="shop-search" ref="dialog" class="search-mobile" data-retail-surface="dark" :aria-label="t('search.title')" @cancel.prevent="close()" />
     <Teleport to="#shop-search" :disabled="!isMobile">
-      <div ref="sheet" class="search-sheet-modern" @keydown="moveFocus">
+      <div ref="sheet" class="search-sheet-modern" data-retail-surface="dark" @keydown="moveFocus">
         <div class="search-input-row">
-          <button v-if="isMobile" type="button" class="search-icon-button search-return" :aria-label="t('search.close')" @click="close">
+          <button v-if="isMobile" type="button" class="search-icon-button search-return" :aria-label="t('search.close')" @click="close()">
             <Icon name="ph:arrow-left" aria-hidden="true" />
           </button>
-          <div class="search-control">
+          <div class="search-control" role="search">
             <label class="sr-only" for="shop-search-query">{{ t('search.label') }}</label>
             <Icon name="ph:magnifying-glass" aria-hidden="true" />
-            <input id="shop-search-query" ref="field" v-model="query" type="search" :placeholder="t('search.placeholder')" autocomplete="off" aria-controls="shop-search-content" @focus="expanded = true" @click="expanded = true" @input="expanded = true">
+            <input id="shop-search-query" ref="field" v-model="query" type="search" :placeholder="t('search.placeholder')" autocomplete="off" enterkeyhint="search" aria-controls="shop-search-content" @focus="expanded = true" @click="expanded = true" @input="expanded = true">
             <button v-if="query" type="button" class="search-icon-button search-clear" :aria-label="t('search.clear')" @click="clearQuery">
-              <Icon name="ph:x-bold" aria-hidden="true" />
+              <Icon name="ph:x" aria-hidden="true" />
             </button>
           </div>
         </div>
-        <Transition name="search-panel">
-          <div v-show="expanded" id="shop-search-content" class="search-content" :aria-label="t('search.title')" role="region">
+        <Transition :css="false" @enter="showPanel" @leave="hidePanel" @enter-cancelled="resetPanel" @leave-cancelled="resetPanel">
+          <div v-show="isMobile || expanded" id="shop-search-content" class="search-content" :aria-label="t('search.title')" role="region">
             <div v-if="!terms.length" class="search-categories">
-              <p>{{ t('modern.searchCategories') }}</p>
+              <div class="search-section-heading">
+                <p>{{ t('modern.searchCategories') }}</p>
+                <NuxtLink :to="storefront.collections" @click="close(true)">{{ t('navigation.allPieces') }} <Icon name="ph:arrow-up-right" aria-hidden="true" /></NuxtLink>
+              </div>
               <ul>
-                <li v-for="category in shopCategories" :key="category.id">
-                  <NuxtLink :to="category.path" @click="close">{{ t(category.label) }}</NuxtLink>
+                <li v-for="category in discovery" :key="category.id">
+                  <NuxtLink :to="category.path" @click="close(true)">
+                    <img v-if="isMobile" :src="homeCampaigns[category.id]" alt="" width="30" height="25">
+                    {{ t(category.label) }}
+                  </NuxtLink>
                 </li>
               </ul>
             </div>
-            <p class="search-status" :role="terms.length ? 'status' : undefined">
-              {{ terms.length ? t('search.count', results.length) : t('shop.searchSuggestions') }}
-            </p>
-            <ul v-if="results.length">
-              <li v-for="{ piece, name, category } in (terms.length ? results : results.slice(0, 3))" :key="piece.id">
-                <NuxtLink class="search-result" :to="`${storefront.products}/${piece.slug}`" @click="close">
-                  <img :src="piece.images[0]" alt="" width="56" height="56" loading="lazy">
-                  <span class="search-result-name"><strong>{{ name }}</strong><span>{{ category }}</span></span>
-                  <span class="search-price">{{ formatPrice(piece.price) }}</span>
-                </NuxtLink>
-              </li>
-            </ul>
-            <div v-else class="search-empty">
-              <Icon name="ph:magnifying-glass-minus" aria-hidden="true" />
-              <p>{{ t('search.empty') }}</p>
+            <div ref="resultsBody">
+              <p class="search-status" role="status">{{ terms.length ? t('search.count', results.length) : results.length ? t('shop.searchSuggestions') : '' }}</p>
+              <ul v-if="results.length" class="search-results">
+                <li v-for="{ piece, name, category } in (terms.length ? results : results.slice(0, 3))" :key="piece.id">
+                  <NuxtLink class="search-result" :to="`${storefront.products}/${piece.slug}`" @click="close(true)">
+                    <img :src="piece.images[0]" alt="" width="52" height="52" loading="lazy">
+                    <span class="search-result-name">
+                      <strong>{{ name }}</strong>
+                      <span>{{ category }} <span class="search-price">{{ formatPrice(piece.price) }}</span></span>
+                    </span>
+                    <Icon name="ph:arrow-up-right" class="search-result-arrow" aria-hidden="true" />
+                  </NuxtLink>
+                </li>
+              </ul>
+              <div v-else-if="terms.length" class="search-empty">
+                <span><Icon name="ph:magnifying-glass-minus" aria-hidden="true" /></span>
+                <p>{{ t('search.empty') }}</p>
+                <button type="button" @click="clearQuery">{{ t('search.clear') }} <Icon name="ph:arrow-counter-clockwise" aria-hidden="true" /></button>
+              </div>
             </div>
           </div>
         </Transition>
@@ -167,39 +250,50 @@ watch(() => route.fullPath, close)
 <style scoped>
 .commerce-lookup,.search-sheet-modern { position:relative; }
 .search-mobile:not([open]) { display:none; }
-.search-control { display:flex; align-items:center; gap:.65rem; width:100%; min-height:48px; padding-inline:.9rem; background:#f9f9f9; border:1px solid #aaa; border-radius:1.5rem; text-align:start; }
-.search-control:focus-within { border-color:var(--street-focus); box-shadow:0 0 0 1px var(--street-focus); }
+.search-control { display:flex; align-items:center; gap:.55rem; width:100%; min-height:48px; padding-inline:.85rem; background:var(--street-surface); border:1px solid var(--street-border); border-radius:1.5rem; color:var(--street-text); }
+.search-control:focus-within { border-color:var(--street-focus); }
 .search-control > .iconify { flex:none; font-size:1.2rem; }
-.search-control input,.search-control > span:not(.iconify) { min-width:0; flex:1; font:inherit; font-size:.94rem; }
-.search-control input { min-height:46px; outline:none; }
+.search-control input { width:100%; min-width:0; min-height:46px; outline:none; font:inherit; font-size:.88rem; }
+.search-control input::placeholder { color:var(--street-text-muted); }
 .search-control input::-webkit-search-cancel-button { display:none; }
-.search-control > span:not(.iconify) { overflow:hidden; white-space:nowrap; text-overflow:ellipsis; color:#6b6b6b; }
-.search-icon-button { display:grid; place-items:center; flex:none; width:44px; height:44px; border-radius:50%; font-size:1.25rem; }
-.search-icon-button:hover { background:#eee; }
+.search-mobile-trigger,.search-icon-button { display:grid; place-items:center; flex:none; width:44px; height:44px; border-radius:50%; font-size:1.25rem; }
+.search-mobile-trigger:hover,.search-icon-button:hover { background:var(--street-surface-subtle,#2a2a2e); }
 .search-clear { margin-inline-end:-.65rem; }
-.search-content { position:absolute; z-index:2; inset:calc(100% + .5rem) 0 auto; max-height:min(62dvh,32rem); overflow:auto; overscroll-behavior:contain; border:1px solid #eaeaea; border-radius:12px; padding:1rem; background:white; color:#181818; box-shadow:0 12px 32px #18181820; }
-.search-status,.search-categories p { color:#555; font-size:.85rem; font-weight:680; margin-block:0 .55rem; }
-.search-categories { margin-bottom:1.15rem; }
+.search-content { position:absolute; z-index:2; inset:calc(100% + .6rem) 0 auto auto; width:min(31rem,calc(100vw - 2rem)); max-height:min(31rem,calc(100dvh - 8rem)); overflow:auto; overscroll-behavior:contain; border:1px solid var(--street-border); border-radius:1rem; padding:.9rem; background:var(--street-surface); color:var(--street-text); box-shadow:0 8px 24px #0003; scrollbar-width:thin; scrollbar-color:#696361 transparent; }
+.search-section-heading { display:flex; align-items:center; justify-content:space-between; gap:.6rem; }
+.search-section-heading p,.search-status { color:var(--street-text-muted); font:700 .78rem/1.4 var(--street-font-body); }
+.search-status { margin:.2rem .15rem .45rem; }
+.search-status:empty { display:none; }
+.search-section-heading a { display:inline-flex; align-items:center; min-height:44px; gap:.3rem; color:var(--street-accent-ink); font-size:.76rem; font-weight:700; }
+.search-section-heading a:hover { text-decoration:underline; }
+.search-categories { margin:-.2rem 0 .95rem; }
 .search-categories ul { display:flex; flex-wrap:wrap; gap:.35rem; }
-.search-categories a { display:flex; align-items:center; min-height:44px; border-radius:8px; padding-inline:.65rem; background:#f5f5f5; font-size:.85rem; }
-.search-categories a:hover,.search-result:hover { background:#eee; }
-.search-result { display:grid; grid-template-columns:auto minmax(0,1fr) auto; gap:.65rem; align-items:center; padding:.45rem .25rem; border-top:1px solid #eaeaea; border-radius:4px; }
-.search-result img { width:clamp(2.5rem,8vw,3.5rem); aspect-ratio:1; object-fit:cover; border-radius:6px; }
-.search-result-name { display:grid; gap:.15rem; font-size:.9rem; overflow-wrap:anywhere; line-height:1.2; }
-.search-result-name > span,.search-price { font-size:.8rem; }
-.search-result-name > span { color:#6b6b6b; }
-.search-price { font-weight:680; font-variant-numeric:tabular-nums; white-space:nowrap; }
-.search-empty { padding:2rem .5rem; display:grid; justify-items:center; gap:.6rem; text-align:center; }
-.search-empty .iconify { font-size:1.6rem; }
-.search-panel-enter-active,.search-panel-leave-active { transition:opacity .16s ease, transform .16s ease; }
-.search-panel-enter-from,.search-panel-leave-to { opacity:0; transform:translateY(-4px); }
-.search-mobile { position:fixed; inset:0; margin:0; width:100%; max-width:none; height:var(--search-height,100dvh); max-height:none; padding:0; background:white; color:#181818; }
+.search-categories li > a { display:flex; align-items:center; gap:.4rem; min-height:44px; border-radius:.55rem; padding-inline:.65rem; background:var(--street-surface-subtle); font:650 .8rem/1.2 var(--street-font-body); }
+.search-categories li > a img { width:30px; height:25px; object-fit:contain; }
+.search-result { display:grid; grid-template-columns:auto minmax(0,1fr) auto; align-items:center; gap:.75rem; min-height:62px; padding:.3rem .6rem .3rem .25rem; border-radius:.65rem; transition:background-color .15s ease; }
+.search-result img { width:clamp(2.55rem,10vw,3.25rem); height:auto; aspect-ratio:1; object-fit:cover; border-radius:.45rem; }
+.search-result-name { min-width:0; display:grid; gap:.24rem; font:.78rem/1.35 var(--street-font-body); color:var(--street-text-muted); }
+.search-result-name strong { font-size:.94rem; font-weight:700; color:var(--street-text); overflow-wrap:break-word; }
+.search-result-name > span { display:flex; align-items:baseline; flex-wrap:wrap; gap:.15rem .44rem; }
+.search-price { color:var(--street-text); font-weight:750; font-variant-numeric:tabular-nums; white-space:nowrap; }
+.search-price::before { content:''; display:inline-block; width:3px; height:3px; margin:0 .44rem .17rem 0; border-radius:50%; background:var(--street-accent); }
+.search-result-arrow { color:var(--street-text-muted); transition:translate .15s ease; }
+.search-result:is(:hover,:focus-visible),.search-categories li > a:is(:hover,:focus-visible) { background:var(--street-surface-subtle); color:var(--street-accent-ink); }
+.search-result:is(:hover,:focus-visible) .search-result-arrow { translate:2px -2px; color:var(--street-accent-ink); }
+.search-result:active,.search-categories li > a:active { background:var(--street-accent-soft); }
+.search-content :focus-visible,.search-icon-button:focus-visible { outline:2px solid var(--street-focus); outline-offset:-2px; }
+.search-empty { min-height:9rem; padding:1.1rem .5rem; display:grid; justify-items:center; align-content:center; gap:.4rem; text-align:center; font-size:.9rem; }
+.search-empty > span { display:grid; place-items:center; width:44px; height:44px; border-radius:50%; color:var(--street-accent-ink); background:var(--street-surface-subtle); font-size:1.35rem; }
+.search-empty button { display:flex; align-items:center; justify-content:center; gap:.4rem; min-height:44px; padding-inline:.55rem; color:var(--street-accent-ink); font-size:.8rem; font-weight:700; }
+.search-mobile { position:fixed; inset:var(--search-top,0px) 0 auto; margin:0; width:100%; max-width:none; height:var(--search-height,100dvh); max-height:none; padding:0; background:var(--street-black); color:var(--street-text); }
 .search-mobile[open] { display:block; }
-.search-mobile .search-sheet-modern { display:grid; grid-template-rows:auto minmax(0,1fr); height:100%; }
-.search-mobile .search-input-row { display:flex; align-items:center; gap:.35rem; padding:calc(.6rem + env(safe-area-inset-top)) max(.75rem,env(safe-area-inset-right)) .65rem max(.35rem,env(safe-area-inset-left)); border-bottom:1px solid #eaeaea; }
+.search-mobile::backdrop { background:var(--street-black); }
+.search-mobile .search-sheet-modern { display:grid; grid-template-rows:auto minmax(0,1fr); height:100%; background:var(--street-black); }
+.search-mobile .search-input-row { display:flex; align-items:center; gap:.35rem; padding:calc(.65rem + env(safe-area-inset-top)) max(.75rem,env(safe-area-inset-right)) .75rem max(.4rem,env(safe-area-inset-left)); border-bottom:1px solid var(--street-border); }
+.search-mobile .search-input-row .search-control { min-height:50px; }
 .search-mobile .search-control input { font-size:16px; }
-.search-mobile .search-content { position:static; max-height:none; border:0; border-radius:0; box-shadow:none; padding-bottom:calc(1rem + env(safe-area-inset-bottom)); }
-@media(prefers-reduced-motion:reduce) {
-  .search-panel-enter-active,.search-panel-leave-active { transition:none; }
-}
+.search-mobile .search-content { position:static; width:auto; max-height:none; overflow-y:auto; border:0; border-radius:0; box-shadow:none; background:transparent; padding:1rem max(.85rem,env(safe-area-inset-right)) calc(1rem + env(safe-area-inset-bottom)) max(.85rem,env(safe-area-inset-left)); }
+.search-mobile .search-categories ul { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); }
+.search-mobile .search-result { gap:.6rem; }
+@media(prefers-reduced-motion:reduce) { .search-result,.search-result-arrow { transition:none; } .search-result:is(:hover,:focus-visible) .search-result-arrow { translate:none; } }
 </style>
