@@ -153,7 +153,7 @@ onUnmounted(() => { stop(); observer?.disconnect(); context?.revert() })
 }
 @media(max-width:365px) {
   .product-rail-track { grid-auto-columns:calc((100% - 2 * var(--rail-gap)) / 2.1); }
-  .product-rail-track :deep(.catalog-card-caption) { padding-inline:.35rem; }
+  .product-rail-track :deep(.catalog-card-caption) { padding-inline:.24rem; }
 }
 @media(prefers-reduced-motion:reduce) { .product-rail-controls :deep(button) { transition:none; scale:1; } }
 </style>
