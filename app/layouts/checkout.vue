@@ -11,7 +11,7 @@ useHead(() => ({ htmlAttrs: { lang: localeProperties.value.language } }))
       <div class="street-container">
         <NuxtLink :to="storefront.cart" class="checkout-back"><Icon name="ph:arrow-left-bold" aria-hidden="true" /> {{ t('checkout.back') }}</NuxtLink>
         <NuxtLink :to="storefront.home" :aria-label="t('navigation.home')" class="checkout-brand">
-          <img src="/images/yem-shop-logo.png" alt="" width="2172" height="724">
+          <img src="/images/sneaklab-logo.webp" alt="" width="1086" height="362">
         </NuxtLink>
       </div>
     </header>

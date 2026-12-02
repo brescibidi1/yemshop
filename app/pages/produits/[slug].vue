@@ -66,7 +66,7 @@ onUnmounted(() => {
 })
 
 useSeoMeta({
-  title: name + ' — YEM/SHOP', description, ogTitle: name, ogDescription: description,
+  title: name + ' — SneakLab', description, ogTitle: name, ogDescription: description,
   ogImage: piece.images[0] ? new URL(piece.images[0], origin).href : undefined,
 })
 useHead({ link: [{ rel: 'canonical', href: canonical }] })

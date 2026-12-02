@@ -9,7 +9,7 @@ export const homeCampaigns = {
   caps: homepage + '/category-caps.webp',
   bags: homepage + '/category-bags.webp',
   wallets: homepage + '/category-wallets.webp',
-  explore: { src: homepage + '/order-explore.webp', width: 388, height: 235 },
-  compose: { src: homepage + '/order-compose.webp', width: 312, height: 235 },
+  explore: { src: homepage + '/category-sneakers.webp', width: 1000, height: 1000 },
+  compose: { src: homepage + '/category-tshirts.webp', width: 1000, height: 1000 },
   order: { src: homepage + '/order-whatsapp.webp', width: 275, height: 238 },
 } as const

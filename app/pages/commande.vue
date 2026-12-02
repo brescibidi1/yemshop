@@ -304,7 +304,7 @@ onUnmounted(() => {
             <div><dt>{{ t(customer.reception ? 'checkout.' + customer.reception : 'checkout.reception') }}</dt><dd>{{ t('cart.deliveryPending') }}</dd></div>
             <div class="selection-total"><dt>{{ t('cart.merchandiseTotal') }}</dt><dd><StreetPriceDisplay :amount="totals.subtotal" /></dd></div>
           </dl>
-          <button ref="submitButton" class="checkout-submit" type="submit" :disabled="handingOff"><WhatsAppLogo />{{ t('checkout.send') }}<Icon name="ph:arrow-up-right" aria-hidden="true" /></button>
+          <button ref="submitButton" class="checkout-submit" type="submit" :disabled="handingOff"><WhatsAppLogo /><span class="checkout-submit-desktop">{{ t('checkout.send') }}</span><span class="checkout-submit-mobile">{{ t('checkout.sendMobile') }}</span><Icon name="ph:arrow-up-right" aria-hidden="true" /></button>
           <p class="selection-help">{{ t('checkout.handoff') }}</p>
           <p v-if="result" class="selection-error" role="alert">{{ result }}</p>
         </aside>
@@ -387,6 +387,11 @@ onUnmounted(() => {
 .selection-total { border-top:1px solid var(--street-border); padding-top:.65rem; font-size:.92rem; font-weight:750; }
 .checkout-submit { display:inline-flex; align-items:center; justify-content:center; gap:.47rem; min-height:48px; padding:.55rem .75rem; text-align:center; border-radius:.62rem; background:var(--street-action); color:var(--street-on-action); font-size:.84rem; font-weight:800; transition:background .14s ease,scale .14s ease; }
 .checkout-submit > .iconify { flex:none; }
+.checkout-submit-mobile { display:none; }
+@media(max-width:767px) {
+  .checkout-submit-desktop { display:none; }
+  .checkout-submit-mobile { display:inline; white-space:nowrap; }
+}
 .checkout-submit:hover { background:var(--street-action-hover); }
 .checkout-submit:active { scale:.98; }
 .checkout-submit:disabled { opacity:.65; }

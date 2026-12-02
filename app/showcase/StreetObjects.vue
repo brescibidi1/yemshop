@@ -7,7 +7,7 @@ import { streetMotion } from '~/data/street-motion'
 definePageMeta({ layout: false })
 
 const { t, pieceName } = useShopText()
-useHead({ title: t('foundation.title') + ' — YEM/SHOP', htmlAttrs: { lang: 'fr-BJ' } })
+useHead({ title: t('foundation.title') + ' — SneakLab', htmlAttrs: { lang: 'fr-BJ' } })
 useSeoMeta({ robots: 'noindex, nofollow' })
 
 const root = useTemplateRef<HTMLElement>('root')

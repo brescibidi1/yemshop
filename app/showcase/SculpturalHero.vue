@@ -5,7 +5,7 @@ definePageMeta({ layout: false })
 
 const { t } = useI18n()
 useHead({
-  title: () => t('sculpturalHero.preview.title') + ' — YEM/SHOP',
+  title: () => t('sculpturalHero.preview.title') + ' — SneakLab',
   htmlAttrs: { lang: 'fr-BJ' },
   link: [
     { rel: 'preload', href: '/fonts/bricolage-grotesque-latin-wght-normal.woff2', as: 'font', type: 'font/woff2', crossorigin: 'anonymous' },

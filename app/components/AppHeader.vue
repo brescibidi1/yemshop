@@ -35,7 +35,7 @@ onUnmounted(() => mobileViewport?.removeEventListener('change', closeOnDesktop))
     </div>
     <div class="street-container commerce-header-main">
       <div class="commerce-menu"><StreetIconButton class="commerce-overlay-control" icon="ph:list-bold" :label="t('shop.menu')" aria-haspopup="dialog" aria-controls="shop-mobile-menu" @click="mobile = true" /></div>
-      <NuxtLink to="/" class="shop-wordmark" :aria-label="t('navigation.home')"><img v-if="!logoFailed" src="/images/yem-shop-logo.png" alt="" width="2172" height="724" @error="logoFailed = true"><span v-else>{{ t('brand') }}</span></NuxtLink>
+      <NuxtLink to="/" class="shop-wordmark" :aria-label="t('navigation.home')"><img v-if="!logoFailed" src="/images/sneaklab-logo.webp" alt="" width="1086" height="362" @error="logoFailed = true"><span v-else>{{ t('brand') }}</span></NuxtLink>
       <nav class="commerce-nav" :aria-label="t('collections.navigation')">
         <NuxtLink to="/">{{ t('modern.discover') }}</NuxtLink>
         <NuxtLink v-for="category in shopCategories" :key="category.id" :to="category.path">{{ t(category.label) }}</NuxtLink>
@@ -47,7 +47,7 @@ onUnmounted(() => mobileViewport?.removeEventListener('change', closeOnDesktop))
     </div>
     <StreetDialog v-model="mobile" id="shop-mobile-menu" placement="end" class="commerce-mobile-menu" data-retail-surface="dark" :title="t('shop.menu')" sequence>
       <template #title>
-        <img v-if="!logoFailed" class="mobile-brand-art" src="/images/yem-shop-logo.png" alt="" width="2172" height="724" @error="logoFailed = true">
+        <img v-if="!logoFailed" class="mobile-brand-art" src="/images/sneaklab-logo.webp" alt="" width="1086" height="362" @error="logoFailed = true">
         <span :class="{ 'sr-only': !logoFailed }">{{ logoFailed ? t('brand') : t('shop.menu') }}</span>
       </template>
       <div class="mobile-shopping-intro" data-dialog-enter>

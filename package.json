@@ -4,6 +4,8 @@
   "type": "module",
   "scripts": {
     "build": "nuxt build",
+    "admin:invite": "node --env-file-if-exists=.env scripts/admin-invite.mjs",
+    "test:admin:smoke": "node scripts/test-admin-auth.mjs",
     "dev": "nuxt dev --host 127.0.0.1",
     "preview": "nuxt preview"
   },
@@ -13,6 +15,8 @@
     "@nuxt/fonts": "0.14.0",
     "@nuxt/icon": "2.5.0",
     "@nuxtjs/i18n": "10.6.0",
+    "@supabase/ssr": "0.12.7",
+    "@supabase/supabase-js": "2.120.0",
     "@tailwindcss/vite": "4.3.3",
     "gsap": "^3.15.1",
     "nuxt": "4.5.2",

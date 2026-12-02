@@ -59,7 +59,7 @@ async function subscribe() {
     <div class="street-container">
       <div class="shop-end-grid">
         <div class="shop-end-brand">
-          <NuxtLink to="/" class="shop-wordmark"><img src="/images/yem-shop-logo.png" :alt="t('brand')" width="2172" height="724" loading="lazy"></NuxtLink>
+          <NuxtLink to="/" class="shop-wordmark"><img src="/images/sneaklab-logo.webp" :alt="t('brand')" width="1086" height="362" loading="lazy"></NuxtLink>
           <p>{{ t('sculpturalHero.description') }}</p>
           <p class="shop-end-location"><Icon name="ph:map-pin" aria-hidden="true" />{{ t('modern.country') }}</p>
           <form v-if="newsletter?.enabled" class="shop-end-newsletter" @submit.prevent="subscribe">

@@ -1,5 +1,94 @@
 {
-  "brand": "YEM/SHOP",
+  "admin": {
+    "brand": "Espace de gestion",
+    "editorialLogin": "Ta boutique.\nTon rythme.\nTes règles.",
+    "editorialActivation": "Gère ton catalogue,\nvalorise tes pièces\net développe ta boutique.",
+    "name": "Prénom et nom",
+    "email": "Adresse e-mail",
+    "password": "Mot de passe",
+    "newPassword": "Nouveau mot de passe",
+    "confirmPassword": "Confirmer le mot de passe",
+    "show": "Afficher le mot de passe",
+    "hide": "Masquer le mot de passe",
+    "passwordHint": "Au moins {min} caractères. Une phrase longue est plus facile à retenir.",
+    "requiredPassword": "Saisis ton mot de passe.",
+    "forgotLink": "Mot de passe oublié ?",
+    "firstTime": "Première connexion ?",
+    "activateLink": "Activer mon espace",
+    "back": "Retour à la connexion",
+    "newLink": "Demander un nouveau lien",
+    "resend": "Renvoyer le lien",
+    "resendWait": "Renvoyer dans {seconds} s",
+    "dashboardCopy": "Tu es connecté à l’espace de gestion SneakLab.",
+    "logout": "Se déconnecter",
+    "actions": {
+      "login": "Se connecter",
+      "loginPending": "Connexion…",
+      "activate": "Activer mon espace",
+      "activatePending": "Activation…",
+      "forgot": "Envoyer le lien",
+      "forgotPending": "Envoi…",
+      "reset": "Mettre à jour le mot de passe",
+      "resetPending": "Mise à jour…",
+      "verify": "Vérifier mon lien",
+      "verifyPending": "Vérification…"
+    },
+    "states": {
+      "login": {
+        "title": "Content de te revoir.",
+        "copy": "Connecte-toi pour retrouver ton espace de gestion."
+      },
+      "activate": {
+        "title": "Ton espace.\nTon business.",
+        "copy": "Configure ton accès à l’espace de gestion SneakLab."
+      },
+      "forgot": {
+        "title": "Ça arrive.",
+        "copy": "Renseigne ton adresse e-mail pour recevoir un lien de réinitialisation."
+      },
+      "reset": {
+        "title": "Un nouveau départ.",
+        "copy": "Choisis un nouveau mot de passe pour sécuriser ton accès."
+      },
+      "verify": {
+        "title": "Vérifie ton accès.",
+        "copy": "Confirme que tu veux utiliser ce lien pour poursuivre."
+      },
+      "noInvite": {
+        "title": "Ton accès commence par une invitation.",
+        "copy": "L’espace de gestion SneakLab est réservé aux personnes autorisées."
+      },
+      "invalidInvite": {
+        "title": "Cette invitation n’est plus valide.",
+        "copy": "Si ton accès est déjà activé, connecte-toi. Sinon, demande une nouvelle invitation à la boutique."
+      },
+      "noReset": {
+        "title": "Ce lien n’est plus valide.",
+        "copy": "Demande un nouveau lien pour choisir ton mot de passe."
+      },
+      "sent": {
+        "title": "Vérifie ta boîte mail.",
+        "copy": "Si un compte est associé à cette adresse, tu recevras un lien pour réinitialiser ton mot de passe."
+      },
+      "updated": {
+        "title": "Mot de passe mis à jour.",
+        "copy": "Reconnecte-toi avec ton nouveau mot de passe."
+      }
+    },
+    "errors": {
+      "auth_unavailable": "L’espace de gestion est temporairement indisponible. Réessaie dans un instant.",
+      "rate_limit": "Trop de tentatives. Patiente un peu avant de réessayer.",
+      "invalid_credentials": "L’adresse e-mail ou le mot de passe est incorrect.",
+      "access_denied": "Ce compte n’a pas accès à l’espace de gestion.",
+      "invalid_email": "Saisis une adresse e-mail valide.",
+      "invalid_name": "Indique ton prénom et ton nom.",
+      "weak_password": "Choisis un mot de passe de 12 à 128 caractères.",
+      "password_mismatch": "Les deux mots de passe doivent être identiques.",
+      "same_password": "Choisis un mot de passe différent du précédent.",
+      "password_changed_revocation_failed": "Ton mot de passe a changé, mais la déconnexion sur les autres appareils n’a pas pu être confirmée. Reconnecte-toi avec ton nouveau mot de passe."
+    }
+  },
+  "brand": "SneakLab",
   "currency": "{amount} FCFA",
   "productInformation": {
     "title": "Informations produit",
@@ -53,7 +142,7 @@
   },
   "modern": {
     "communityTitle": "Le style continue ailleurs.",
-    "communityCopy": "Retrouve YEM/SHOP sur les réseaux pour découvrir nos sélections et échanger avec la boutique.",
+    "communityCopy": "Retrouve SneakLab sur les réseaux pour découvrir nos sélections et échanger avec la boutique.",
     "menuIntro": "Le style commence ici.",
     "footerInformation": "Informations",
     "footerTerms": "Conditions de vente",
@@ -141,7 +230,7 @@
       "4": "Envoie ton récapitulatif sur WhatsApp.",
       "5": "Confirme la commande et ses modalités avec la boutique."
     },
-    "community": "Retrouve YEM/SHOP",
+    "community": "Retrouve SneakLab",
     "menu": "Menu de la boutique",
     "priceFilter": "Prix",
     "sizeFilter": "Taille ou pointure",
@@ -197,7 +286,7 @@
   "foundation": {
     "title": "Street Objects",
     "eyebrow": "Vitrine de développement",
-    "intro": "Les fondations visuelles de YEM/SHOP, mises en situation avec des exemples de produits, de formulaires et d’interactions.",
+    "intro": "Les fondations visuelles de SneakLab, mises en situation avec des exemples de produits, de formulaires et d’interactions.",
     "navigation": "Navigation de la vitrine",
     "sections": {
       "foundations": "Fondations",
@@ -339,7 +428,7 @@
     }
   },
   "navigation": {
-    "home": "Yem Shop, accueil",
+    "home": "SneakLab, accueil",
     "collections": "Explorer la collection",
     "allPieces": "Toutes les pièces",
     "cart": "Panier",
@@ -374,17 +463,17 @@
     "pageNumber": "Page {page}",
     "showResults": "Afficher 0 article | Afficher 1 article | Afficher {count} articles",
     "title": "Toutes les pièces",
-    "description": "Des baskets rétro, des escarpins vernis et de quoi composer la suite de la tenue. Retrouvez les T-shirts, casquettes et sacoches de YEM/SHOP.",
+    "description": "Des baskets rétro, des escarpins vernis et de quoi composer la suite de la tenue. Retrouvez les T-shirts, casquettes et sacoches de SneakLab.",
     "navigation": "Catégories de la boutique",
-    "seoTitle": "{category} — YEM/SHOP",
+    "seoTitle": "{category} — SneakLab",
     "count": "Aucune pièce | {count} pièce | {count} pièces",
     "empty": "Cette catégorie est vide pour le moment."
   },
   "information": {
     "shipping": {
       "title": "Livraison et retours.",
-      "seoTitle": "Livraison et retours — YEM/SHOP",
-      "intro": "Retrouvez comment organiser la livraison de votre commande YEM/SHOP ou nous écrire au sujet d’un retour.",
+      "seoTitle": "Livraison et retours — SneakLab",
+      "intro": "Retrouvez comment organiser la livraison de votre commande SneakLab ou nous écrire au sujet d’un retour.",
       "deliveryTitle": "Recevoir votre commande",
       "delivery": "Envoyez votre panier sur WhatsApp et indiquez votre lieu de livraison. La boutique vous confirme les pièces disponibles, les frais et le délai avant de finaliser la commande.",
       "returnsTitle": "Demander un retour",
@@ -393,7 +482,7 @@
     },
     "sizing": {
       "title": "Guide des tailles.",
-      "seoTitle": "Guide des tailles et pointures — YEM/SHOP",
+      "seoTitle": "Guide des tailles et pointures — SneakLab",
       "intro": "Retrouvez les tailles de la sélection et les mesures à prendre si vous hésitez entre deux pointures ou deux tailles de T-shirt.",
       "shoesTitle": "Baskets et escarpins",
       "shoes": "Debout, posez le talon contre un mur et mesurez jusqu’à l’orteil le plus long. Mesurez les deux pieds et gardez la plus grande valeur. En cas de doute, indiquez cette longueur et le modèle à la boutique sur WhatsApp.",
@@ -403,8 +492,8 @@
     }
   },
   "seo": {
-    "title": "Baskets, escarpins et vêtements streetwear — YEM/SHOP",
-    "description": "Découvrez les baskets rétro, escarpins vernis, T-shirts amples, casquettes et sacoches de YEM/SHOP. Parcourez le lookbook et composez votre panier."
+    "title": "Baskets, escarpins et vêtements streetwear — SneakLab",
+    "description": "Découvrez les baskets rétro, escarpins vernis, T-shirts amples, casquettes et sacoches de SneakLab. Parcourez le lookbook et composez votre panier."
   },
   "home": {
     "hero": {
@@ -511,6 +600,7 @@
     "collapse": "Voir moins d’articles",
     "review": "Vérifier ma sélection",
     "send": "Envoyer ma demande sur WhatsApp",
+    "sendMobile": "Commander via WhatsApp",
     "handoff": "Tu seras redirigé vers WhatsApp pour confirmer ta commande avec la boutique.",
     "requiredName": "Renseigne ton nom et ton prénom.",
     "invalidPhone": "Saisis un numéro béninois à 10 chiffres qui commence par 01.",
@@ -576,11 +666,11 @@
   "institutional": {
     "conditions-de-vente": {
       "title": "Conditions générales de vente",
-      "intro": "Les conditions de vente de YEM/SHOP sont en cours de préparation. Retrouvez les informations actuellement disponibles sur la page Livraison et retours."
+      "intro": "Les conditions de vente de SneakLab sont en cours de préparation. Retrouvez les informations actuellement disponibles sur la page Livraison et retours."
     },
     "confidentialite": {
       "title": "Politique de confidentialité",
-      "intro": "La politique de confidentialité de YEM/SHOP est en cours de préparation. Les informations sur la gestion des données et les modalités de contact seront précisées ici."
+      "intro": "La politique de confidentialité de SneakLab est en cours de préparation. Les informations sur la gestion des données et les modalités de contact seront précisées ici."
     },
     "cookies": {
       "title": "Politique de cookies",
@@ -591,7 +681,7 @@
     },
     "mentions-legales": {
       "title": "Mentions légales",
-      "intro": "Les informations relatives à l’éditeur et à l’hébergement de YEM/SHOP sont en cours de préparation."
+      "intro": "Les informations relatives à l’éditeur et à l’hébergement de SneakLab sont en cours de préparation."
     },
     "contact": {
       "title": "Nous contacter",
@@ -629,7 +719,7 @@
     "newsletter": {
       "firstLine": "Au prochain",
       "secondLine": "drop.",
-      "description": "Un e-mail quand de nouvelles pièces arrivent chez YEM/SHOP.",
+      "description": "Un e-mail quand de nouvelles pièces arrivent chez SneakLab.",
       "email": "Votre adresse e-mail",
       "placeholder": "nom{'@'}exemple.com",
       "submit": "M’avertir",

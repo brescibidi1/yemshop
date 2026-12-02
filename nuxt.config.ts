@@ -5,8 +5,20 @@ import { fileURLToPath } from 'node:url'
 export default defineNuxtConfig({
   compatibilityDate: '2025-07-15',
   devtools: { enabled: false },
+  app: { head: {
+    link: [
+      { rel: 'icon', type: 'image/webp', href: '/images/sneaklab-logo.webp' },
+      { rel: 'manifest', href: '/site.webmanifest' },
+    ],
+    meta: [{ property: 'og:site_name', content: 'SneakLab' }],
+  } },
   // Pre-launch previews remain non-indexable until the verified catalogue is published.
-  routeRules: { '/**': { headers: { 'X-Robots-Tag': 'noindex, nofollow' } } },
+  routeRules: {
+    '/**': { headers: { 'X-Robots-Tag': 'noindex, nofollow' } },
+    '/admin': { headers: { 'Cache-Control': 'private, no-store', 'Referrer-Policy': 'no-referrer', 'X-Robots-Tag': 'noindex, nofollow' } },
+    '/admin/**': { headers: { 'Cache-Control': 'private, no-store', 'Referrer-Policy': 'no-referrer', 'X-Robots-Tag': 'noindex, nofollow' } },
+    '/api/admin/**': { headers: { 'Cache-Control': 'private, no-store' } },
+  },
   modules: [
     '@nuxtjs/i18n',
     '@nuxt/icon',
@@ -31,6 +43,8 @@ export default defineNuxtConfig({
   runtimeConfig: {
     supabaseUrl: '',
     supabaseSecretKey: '',
+    supabasePublishableKey: '',
+    adminSiteUrl: '',
     public: { lightLogoUrl: '', whatsappNumber: '', checkoutReception: 'delivery', instagramUsername: '', snapchatUsername: '' },
   },
   i18n: {
