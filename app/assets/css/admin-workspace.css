@@ -119,12 +119,6 @@
 .workspace-transition { display:grid; justify-items:start; gap:14px; }
 .workspace-transition dl { display:grid; grid-template-columns:auto minmax(0,1fr); gap:8px 14px; overflow-wrap:anywhere; }
 .workspace-transition dt { font-weight:750; }
-.workspace-dialog[open] { overscroll-behavior:contain; }
-html:has(.workspace-dialog[open]) { overflow:hidden; }
-.workspace-dialog-identity { display:grid; gap:3px; font-size:13px; overflow-wrap:anywhere; }
-.workspace-dialog-links { display:grid; margin-top:8px; }
-.workspace-dialog-links :is(a,button) { display:flex; text-align:left; align-items:center; gap:10px; min-height:44px; border-bottom:1px solid var(--street-border); }
-.workspace-dialog-links :is(a,button):hover { color:var(--street-accent-ink); }
 @media(max-width:1170px) {
   .workspace { --rail:205px; --inset:19px; }
   .workspace-columns { grid-template-columns:minmax(185px,1fr) minmax(0,1.7fr); gap:12px; }

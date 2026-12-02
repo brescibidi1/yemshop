@@ -6,13 +6,11 @@ definePageMeta({
   middleware:'admin',
   validate: route => /^\/admin\/(?:categories|promotions|parametres|compte|produits(?:\/(?:nouveau|[0-9a-f-]{36}(?:\/modifier)?))?)\/?$/i.test(route.path),
 })
-const route = useRoute()
 const { t } = useI18n()
 const account = useState<AdminSession['account']>('workspace-account')
 const groups = useWorkspaceNavigation()
-const isAccount = computed(() => route.path === '/admin/compte')
-const title = computed(() => route.path === '/admin/produits/nouveau' ? t('workspace.addProduct')
-  : groups.value.flatMap(group=>group.items).find(item=>route.path === item.to || route.path.startsWith(item.to+'/'))?.label || t('workspace.home'))
+const { path, title } = useWorkspaceRoute(groups)
+const isAccount = computed(() => path.value === '/admin/compte')
 useSeoMeta({title,robots:'noindex, nofollow'})
 </script>
 

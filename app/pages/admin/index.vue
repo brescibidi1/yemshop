@@ -12,7 +12,8 @@ const { data, error, pending, refresh } = await useAsyncData('workspace-dashboar
   }
   return $fetch<WorkspaceDashboard>('/api/admin/dashboard')
 }, {lazy:true})
-const title = computed(() => account.value?.name ? t('workspace.greeting',{name:account.value.name}) : t('workspace.welcome'))
+const firstName = computed(() => account.value?.name.trim().split(/\s+/,1)[0])
+const title = computed(() => firstName.value ? t('workspace.greeting',{name:firstName.value}) : t('workspace.welcome'))
 const date = new Intl.DateTimeFormat('fr-BJ',{dateStyle:'full',timeZone:'Africa/Porto-Novo'}).format(new Date())
 const number = new Intl.NumberFormat('fr-BJ')
 const metrics = [
