@@ -2,54 +2,65 @@
 import type { gsap } from 'gsap'
 import { storefront } from '~/data/storefront'
 
-defineProps<{ quick?: boolean }>()
+const props = withDefaults(defineProps<{ quick?: boolean; active?: boolean }>(), { active: true })
 const { t } = useI18n()
-const emit = defineEmits<{ navigate: [] }>()
+const emit = defineEmits<{ navigate: [event: MouseEvent] }>()
 const { $gsap } = useNuxtApp()
 const root = useTemplateRef<HTMLElement>('root')
-const art = useTemplateRef<HTMLElement>('art')
-// Set this path when the transparent YEM/SHOP bag artwork is supplied.
-const bagIllustration = ref<string>()
-let context: gsap.Context | undefined
-onMounted(() => {
-  if (!root.value || !art.value || !$gsap) return
-  context = $gsap.context(() => {
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
-    $gsap.from(art.value, { y:10, rotation:-3, opacity:.5, duration:.33, ease:'power2.out', clearProps:'transform,opacity' })
-  }, root.value)
+const illustrations = import.meta.glob<string>('/app/assets/images/empty-cart-bag.webp', {
+  eager: true, query: '?url', import: 'default',
 })
+const bag = ref(illustrations['/app/assets/images/empty-cart-bag.webp'])
+let context: gsap.Context | undefined
+let entrance: gsap.core.Timeline | undefined
+
+function reveal() {
+  const element = root.value
+  if (!element || !context || !props.active || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
+  entrance?.revert()
+  context.add(() => {
+    entrance = $gsap.timeline({ defaults: { ease:'power2.out', clearProps:'transform,opacity' } })
+    const art = element.querySelector('.empty-art')
+    if (art) entrance.from(art, { y:9, scale:.96, rotation:-2, opacity:.7, duration:.32 }, 0)
+    entrance.from('.empty-heading', { y:7, opacity:.65, duration:.24 }, .04)
+      .from('.empty-description', { y:5, opacity:.65, duration:.24 }, .09)
+      .from('.empty-action', { y:5, opacity:.65, duration:.22 }, .15)
+  })
+}
+
+onMounted(() => {
+  if (!root.value || !$gsap) return
+  context = $gsap.context(() => {}, root.value)
+  reveal()
+})
+watch(() => props.active, reveal, { flush:'post' })
 onUnmounted(() => context?.revert())
 </script>
 
 <template>
   <div ref="root" class="cart-empty-state" :data-quick="quick || undefined">
-    <div class="empty-copy">
-      <h2>{{ t('cart.emptyTitle') }}</h2>
-      <p>{{ t('cart.emptyCopy') }}</p>
-      <NuxtLink :to="storefront.collections" @click="emit('navigate')">{{ t('cart.explore') }} <Icon name="ph:arrow-up-right-bold" aria-hidden="true" /></NuxtLink>
-    </div>
-    <div ref="art" class="empty-art" aria-hidden="true">
-      <img v-if="bagIllustration" :src="bagIllustration" alt="" @error="bagIllustration = undefined">
-      <img v-else src="/images/yem-shop-logo.png" alt="" class="empty-brand">
-    </div>
+    <img v-if="bag" class="empty-art" :src="bag" alt="" width="280" height="280" @error="bag = undefined">
+    <component :is="quick ? 'h3' : 'h1'" class="empty-heading">{{ t(quick ? 'cart.emptyTitle' : 'cart.emptyPageTitle') }}</component>
+    <p class="empty-description">{{ t(quick ? 'cart.emptyCopy' : 'cart.emptyPageCopy') }}</p>
+    <NuxtLink v-slot="{ href, navigate }" :to="storefront.collections" custom>
+      <a :href="href" class="empty-action" @click="emit('navigate', $event); navigate($event)">
+        {{ t('cart.explore') }} <Icon name="ph:arrow-up-right-bold" aria-hidden="true" />
+      </a>
+    </NuxtLink>
   </div>
 </template>
 
 <style scoped>
-.cart-empty-state { display:grid; grid-template-columns:1fr .85fr; gap:clamp(1rem,6vw,5rem); align-items:center; padding-block:clamp(1rem,4vw,3rem); }
-.empty-copy { display:grid; justify-items:start; gap:.8rem; }
-.empty-copy h2 { font:600 clamp(2rem,5vw,4.6rem)/1.02 var(--street-font-display); max-width:13ch; }
-.empty-copy p { color:var(--street-text-muted); max-width:34ch; }
-.empty-copy a { display:flex; align-items:center; justify-content:center; gap:.6rem; min-height:44px; padding:.5rem 1rem; border-radius:.55rem; background:var(--street-action); color:var(--street-on-action); font-weight:750; font-size:.84rem; }
-.empty-copy a:hover { background:var(--street-action-hover); }
-.empty-art { display:grid; place-items:center; background:var(--street-black); border-radius:.9rem; min-height:clamp(6rem,21vw,17rem); padding:1rem; }
-.empty-art img { max-height:17rem; object-fit:contain; }
-.empty-art .empty-brand { width:min(80%,17rem); }
-[data-quick] { grid-template-columns:1fr; margin:auto; padding:1rem; max-width:26rem; }
-[data-quick] .empty-copy { grid-row:2; text-align:center; justify-items:center; }
-[data-quick] .empty-copy h2 { font-size:clamp(1.9rem,6vw,2.65rem); }
-[data-quick], [data-quick] .empty-art { min-height:0; }
-[data-quick] .empty-art { background:transparent; padding:0; }
-[data-quick] .empty-art img { max-height:8rem; }
-@media(max-width:620px) { .cart-empty-state { grid-template-columns:1fr; } }
+.cart-empty-state { display:grid; justify-items:center; gap:.78rem; text-align:center; padding-block:clamp(1.45rem,5vw,3.25rem); }
+.empty-art { width:clamp(10rem,23vw,16rem); height:auto; object-fit:contain; }
+.empty-heading { font:600 clamp(1.75rem,3.4vw,2.65rem)/1.08 var(--street-font-display); text-wrap:balance; }
+.empty-heading::after { content:''; display:block; width:1.85rem; height:3px; margin:.65rem auto 0; transform:skewX(-24deg); background:var(--street-accent); }
+.empty-description { max-width:48ch; color:var(--street-text-muted); font-size:clamp(.875rem,1.4vw,1rem); line-height:1.5; text-wrap:pretty; }
+.empty-action { display:inline-flex; align-items:center; justify-content:center; gap:.55rem; min-height:47px; margin-top:.22rem; padding:.5rem 1rem; border-radius:.6rem; background:var(--street-action); color:var(--street-on-action); font-weight:750; font-size:.86rem; }
+.empty-action:hover { background:var(--street-action-hover); }
+[data-quick] { margin:auto; padding:1.25rem .25rem; }
+[data-quick] .empty-art { width:clamp(8.5rem,42vw,11rem); }
+[data-quick] .empty-heading { max-width:19ch; font-size:clamp(1.45rem,6vw,1.9rem); }
+[data-quick] .empty-heading::after { display:none; }
+[data-quick] .empty-description { max-width:33ch; font-size:.875rem; }
 </style>

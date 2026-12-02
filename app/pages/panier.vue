@@ -157,7 +157,7 @@ onUnmounted(() => {
         <Icon name="ph:caret-right" aria-hidden="true" />
         <span aria-current="page">{{ t('cart.title') }}</span>
       </nav>
-      <div class="cart-page-heading">
+      <div v-if="lines.length" class="cart-page-heading">
         <h1>{{ t('cart.title') }}</h1>
         <p v-if="ready">{{ t('cart.itemCount', count) }}</p>
       </div>

@@ -1,6 +1,7 @@
 export const storefront = {
   home: '/',
   cart: '/panier',
+  checkout: '/commande',
   collections: '/collections',
   archives: '/archives',
   sizing: '/guide-des-tailles',

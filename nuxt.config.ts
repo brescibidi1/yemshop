@@ -31,7 +31,7 @@ export default defineNuxtConfig({
   runtimeConfig: {
     supabaseUrl: '',
     supabaseSecretKey: '',
-    public: { lightLogoUrl: '', whatsappNumber: '', instagramUsername: '', snapchatUsername: '' },
+    public: { lightLogoUrl: '', whatsappNumber: '', checkoutReception: 'delivery', instagramUsername: '', snapchatUsername: '' },
   },
   i18n: {
     defaultLocale: 'fr',

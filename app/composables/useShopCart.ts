@@ -17,17 +17,25 @@ export function cartLineTotal({ piece, quantity }: CartLine) {
   return validPrice(piece.price) ? piece.price * quantity : 0
 }
 
+export function cartTotals(lines: readonly CartLine[]) {
+  return lines.reduce((totals, line) => {
+    const discount = productDiscount(line.piece)
+    totals.count += line.quantity
+    totals.subtotal += cartLineTotal(line)
+    if (discount) totals.savings += (discount.previousPrice - line.piece.price) * line.quantity
+    return totals
+  }, { count: 0, subtotal: 0, savings: 0 })
+}
+
 export function useShopCart() {
   const lines = useState<CartLine[]>('shop-cart-lines', () => [])
   const isOpen = useState('shop-cart-open', () => false)
   const hasChanged = useState('shop-cart-changed', () => false)
   const ready = useState('shop-cart-ready', () => false)
-  const count = computed(() => lines.value.reduce((sum, line) => sum + line.quantity, 0))
-  const subtotal = computed(() => lines.value.reduce((sum, line) => sum + cartLineTotal(line), 0))
-  const savings = computed(() => lines.value.reduce((sum, { piece, quantity }) => {
-    const discount = productDiscount(piece)
-    return sum + (discount ? (discount.previousPrice - piece.price) * quantity : 0)
-  }, 0))
+  const totals = computed(() => cartTotals(lines.value))
+  const count = computed(() => totals.value.count)
+  const subtotal = computed(() => totals.value.subtotal)
+  const savings = computed(() => totals.value.savings)
 
   function add(piece: Piece, size: string, quantity = 1, color = '') {
     if (!isCartVariantAvailable(piece, size, color) || !validPrice(piece.price)) return

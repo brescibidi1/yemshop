@@ -19,6 +19,12 @@ function settle() {
   if (!isOpen.value) dialog.value?.close()
 }
 
+function leaveEmptyCart(event: MouseEvent) {
+  if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
+  isOpen.value = false
+  settle()
+}
+
 function updateDrawer(opening: boolean) {
   if (!dialog.value || !panel.value || !backdrop.value) return
   if (opening && !dialog.value.open) dialog.value.showModal()
@@ -76,7 +82,7 @@ onUnmounted(() => {
           <CartLineItem v-for="line in lines" :key="cartLineKey(line)" :line="line" quick @navigate="isOpen = false" />
         </TransitionGroup>
         <Transition name="cart-empty">
-          <CartEmptyState v-if="!lines.length" quick @navigate="isOpen = false" />
+          <CartEmptyState v-if="!lines.length" :active="isOpen" quick @navigate="leaveEmptyCart" />
         </Transition>
       </div>
       <CartTotals v-if="lines.length" drawer class="commerce-cart-summary">

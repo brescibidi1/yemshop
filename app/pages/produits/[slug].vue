@@ -7,11 +7,10 @@ definePageMeta({ key: route => route.path, validate: route => pieces.some(piece 
 
 const route = useRoute()
 const { origin } = useRequestURL()
-const { t, pieceName, formatPrice } = useShopText()
+const { t, pieceName } = useShopText()
 const piece = pieces.find(entry => entry.slug === route.params.slug)!
 const category = shopCategories.find(entry => entry.id === piece.category)!
 const hasDetails = Object.entries(piece.details ?? {}).some(([section, content]) => section !== 'delivery' && Boolean(content?.length))
-const unavailableOrderId = useId()
 const description = t(`pieces.${piece.id}.description`)
 const name = pieceName(piece)
 const canonical = origin + storefront.products + '/' + piece.slug
@@ -39,21 +38,10 @@ const primary = useTemplateRef<HTMLElement>('primary')
 const notice = useTemplateRef<HTMLElement>('notice')
 const { add, openCart } = useShopCart()
 const { $gsap } = useNuxtApp()
-const makeWhatsAppOrder = useWhatsAppOrder()
+const directCheckout = useDirectCheckout()
 const unavailable = piece.availability === 'unavailable'
 const sizeOptions = piece.sizes.map(value => ({ value, disabled: piece.unavailableSizes?.includes(value) }))
 const colorOptions = (piece.colors ?? []).map(value => ({ value, disabled: piece.unavailableColors?.includes(value) }))
-const variant = computed(() => [size.value, color.value].filter(Boolean).join(' / '))
-const orderUrl = computed(() => unavailable ? '' : makeWhatsAppOrder([
-  t('whatsapp.greeting', { shop: t('brand') }),
-  t('commerce.orderProduct', { name, reference: piece.reference }),
-  ...(variant.value ? [t('commerce.orderVariant', { variant: variant.value })] : []),
-  t('commerce.orderQuantity', { quantity: quantity.value }),
-  t('commerce.orderPrice', { price: formatPrice(piece.price * quantity.value) }),
-  canonical,
-  t('whatsapp.question'),
-]))
-
 let context: gsap.Context | undefined
 let observer: IntersectionObserver | undefined
 let feedbackTimer: ReturnType<typeof setTimeout> | undefined
@@ -90,6 +78,12 @@ function validateSelection() {
   if (!missing.value) return true
   root.value?.querySelector<HTMLElement>(`[data-variant="${missing.value}"] input:enabled`)?.focus()
   return false
+}
+
+function orderDirect() {
+  if (!validateSelection()) return
+  directCheckout.value = { piece, size: size.value, color: color.value, quantity: quantity.value }
+  return navigateTo({ path: storefront.checkout, query: { mode:'produit' } })
 }
 
 async function order() {
@@ -153,11 +147,9 @@ watch([size, color], () => { missing.value = '' })
               <StreetButton type="submit" variant="accent" :icon="feedback ? 'ph:check-bold' : 'ph:shopping-bag-bold'" :disabled="unavailable">{{ t('shop.addToCart') }}</StreetButton>
             </div>
           </div>
-          <a v-if="orderUrl" :href="orderUrl" class="product-whatsapp" target="_blank" rel="noopener noreferrer" @click="!validateSelection() && $event.preventDefault()">
-            <WhatsAppLogo /> {{ t('productInformation.whatsapp') }}
-          </a>
-          <button v-else type="button" class="product-whatsapp" :aria-describedby="unavailableOrderId" disabled><WhatsAppLogo /> {{ t('productInformation.whatsapp') }}</button>
-          <span v-if="!orderUrl" :id="unavailableOrderId" class="sr-only">{{ t('whatsapp.unavailable') }}</span>
+          <button type="button" class="product-whatsapp" :disabled="unavailable" @click="orderDirect">
+            <Icon name="ph:arrow-right-bold" aria-hidden="true" /> {{ t('checkout.direct') }}
+          </button>
           <div class="product-feedback" role="status">
             <div v-if="feedback" ref="notice">{{ t('commerce.added') }} <StreetButton type="button" size="small" variant="quiet" @click="openCart">{{ t('commerce.viewCart') }}</StreetButton></div>
           </div>

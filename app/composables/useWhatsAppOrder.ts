@@ -5,6 +5,6 @@ export function useWhatsAppOrder() {
 
   return (lines: string[]) => {
     if (catalogIsTemporary || import.meta.dev || !destination || !lines.length) return ''
-    return destination + '?text=' + encodeURIComponent(lines.join('\n'))
+    return destination + '?text=' + encodeURIComponent(lines.join('\n').toWellFormed())
   }
 }
