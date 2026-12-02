@@ -8,4 +8,5 @@ export interface AdminSession {
   flow: 'invite' | 'recovery' | null
   email: string | null
   pending: 'invite' | 'recovery' | null
+  account?: { name: string; email: string }
 }

@@ -4,6 +4,7 @@ import { ADMIN_PASSWORD_MIN, validAdminEmail } from '~~/shared/admin-validation'
 
 definePageMeta({
   layout:'admin-access',
+  path:'/admin/:screen(connexion|inscription|mot-de-passe-oublie|nouveau-mot-de-passe|verification)',
   key: route => route.path,
   validate: route => ['connexion','inscription','mot-de-passe-oublie','nouveau-mot-de-passe','verification'].includes(String(route.params.screen)),
 })

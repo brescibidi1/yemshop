@@ -38,7 +38,7 @@ export function adminClient(event: H3Event) {
   })
 }
 
-function privilegedClient(event: H3Event) {
+export function privilegedClient(event: H3Event) {
   const config = authConfig(event)
   return createClient(config.supabaseUrl, config.supabaseSecretKey, {
     auth: { autoRefreshToken:false, persistSession:false, detectSessionInUrl:false },
@@ -189,7 +189,9 @@ export async function readAdminSession(event: H3Event): Promise<AdminSession> {
   const access = marker ? await adminAccess(event,identity.user.id) : null
   const flow = (marker === 'invite' && access === 'pending') || (marker === 'recovery' && access === 'active') ? marker : null
   const authorized = marker !== 'recovery' && await hasAdminSession(event,identity.user.id,identity.sessionId)
-  return { authorized, flow, email:flow === 'invite' ? identity.user.email ?? null : null, pending }
+  const name = identity.user.user_metadata.display_name
+  const account = authorized ? { name:typeof name === 'string' ? name.trim().slice(0,100) : '', email:identity.user.email ?? '' } : undefined
+  return { authorized, flow, email:flow === 'invite' ? identity.user.email ?? null : null, pending, account }
 }
 
 export function adminOrigin(event: H3Event) {
