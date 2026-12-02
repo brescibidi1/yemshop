@@ -16,6 +16,9 @@ let recoveryRequests = 0
 let recoveryBudget = true
 let activationFails = false
 let existingPassword = false
+let proofUnavailable = false
+let proofConsumed = false
+let otpCalls = 0
 const user = {id,email:'admin@example.test',aud:'authenticated',app_metadata:{},user_metadata:{},created_at:new Date().toISOString()}
 const backend = createServer(async (req,res) => {
   res.setHeader('Content-Type','application/json')
@@ -38,6 +41,18 @@ const backend = createServer(async (req,res) => {
     return res.end('{}')
   }
   if (req.url === '/auth/v1/.well-known/jwks.json') return res.end('{"keys":[]}')
+  if (req.url === '/auth/v1/verify') {
+    otpCalls++
+    proofConsumed = true
+    return res.end(JSON.stringify(authSession(active)))
+  }
+  if (req.url === '/rest/v1/rpc/admin_activation_link_owner') {
+    if (proofUnavailable) {
+      res.statusCode = 503
+      return res.end('{"message":"simulated"}')
+    }
+    return res.end(JSON.stringify(proofConsumed ? null : id))
+  }
   if (req.url === '/rest/v1/rpc/admin_access') return res.end(JSON.stringify(access))
   if (req.url === '/rest/v1/rpc/admin_session_active') {
     let body = ''
@@ -76,11 +91,13 @@ const child = spawn(process.execPath,['.output/server/index.mjs'],{
   stdio:['ignore','pipe','inherit'],
 })
 const b64 = value => Buffer.from(JSON.stringify(value)).toString('base64url')
-function cookie(sessionId) {
-  const session = b64({access_token:b64({alg:'HS256',typ:'JWT'}) + '.' + b64({
+function authSession(sessionId) {
+  return {access_token:b64({alg:'HS256',typ:'JWT'}) + '.' + b64({
     sub:id,session_id:sessionId,role:'authenticated',exp:Math.floor(Date.now()/1000)+600,
-  }) + '.c2ln',refresh_token:'fake-refresh-token',expires_at:Math.floor(Date.now()/1000)+600,user})
-  return 'yem-admin-session=base64-' + session
+  }) + '.c2ln',refresh_token:'fake-refresh-token',expires_in:600,expires_at:Math.floor(Date.now()/1000)+600,user}
+}
+function cookie(sessionId) {
+  return 'yem-admin-session=base64-' + b64(authSession(sessionId))
 }
 function marker(sessionId, expiration, type='recovery') {
   const body = b64({type,sessionId,exp:expiration})
@@ -93,6 +110,27 @@ try {
     assert.equal(reply.status,200)
     return await reply.json()
   }
+  const callback = await fetch(base + '/admin/callback?type=activation&token_hash=' + 'x'.repeat(43),{
+    redirect:'manual',signal:AbortSignal.timeout(10000),
+  })
+  assert.equal(callback.status,303)
+  assert.equal(callback.headers.get('location'),'/admin/verification')
+  const linkCookie = callback.headers.getSetCookie().find(value => value.startsWith('yem-admin-link='))
+  assert.ok(linkCookie?.includes('HttpOnly'))
+  assert.ok(linkCookie.includes('Secure'))
+  const linkHeader = linkCookie.split(';')[0]
+  assert.equal((await getSession(linkHeader)).pending,'invite')
+  const verification = await fetch(base + '/admin/verification',{
+    headers:{cookie:linkHeader},signal:AbortSignal.timeout(10000),
+  })
+  assert.equal(verification.status,200)
+  assert.match(await verification.text(),/Vérifier mon lien/)
+  const denied = await fetch(base + '/api/admin/auth/verify',{
+    method:'POST',headers:{origin:'https://wrong.example.test',cookie:linkHeader},
+    signal:AbortSignal.timeout(10000),
+  })
+  assert.equal(denied.status,403)
+  console.log('PASS callback, cookie sécurisé, bouton rendu en SSR et contrôle d’origine')
   assert.equal((await getSession(cookie(active))).authorized,true)
   for (const state of ['pending','denied',null]) {
     access = state
@@ -109,6 +147,30 @@ try {
     method:'POST',headers:{origin:'https://sneaklab.example.test','content-type':'application/json',cookie:value},
     body:JSON.stringify(body),signal:AbortSignal.timeout(10000),
   })
+  access = 'pending'
+  proofUnavailable = true
+  const unavailable = await post('verify',{},linkHeader)
+  assert.equal(unavailable.status,503)
+  assert.equal(unavailable.headers.getSetCookie().some(value => value.startsWith('yem-admin-link=')),false)
+  assert.equal(otpCalls,0)
+  proofUnavailable = false
+  const verifiedInvite = await post('verify',{},linkHeader)
+  assert.equal(verifiedInvite.status,200)
+  assert.deepEqual(await verifiedInvite.json(),{ok:true,flow:'invite'})
+  assert.equal(otpCalls,1)
+  const activationCookies = verifiedInvite.headers.getSetCookie().filter(value =>
+    value.startsWith('yem-admin-session=') || value.startsWith('yem-admin-flow='),
+  ).map(value => value.split(';')[0]).join('; ')
+  assert.equal((await getSession(activationCookies)).email,user.email)
+  const activationPage = await fetch(base + '/admin/inscription',{
+    headers:{cookie:activationCookies},signal:AbortSignal.timeout(10000),
+  })
+  assert.equal(activationPage.status,200)
+  assert.match(await activationPage.text(),/<input[^>]*name="email"[^>]*readonly/)
+  assert.equal((await post('verify',{},linkHeader)).status,400)
+  assert.equal(otpCalls,1)
+  console.log('PASS vérification, reprise après erreur temporaire, formulaire prérempli en SSR et preuve consommée')
+  access = 'active'
   const password = 'isolated-test-password'
   const details = {password,confirmation:password}
   assert.equal((await post('reset',details,cookie(recovery))).status,403)

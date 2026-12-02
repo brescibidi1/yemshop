@@ -16,6 +16,7 @@
     "firstTime": "Première connexion ?",
     "activateLink": "Activer mon espace",
     "back": "Retour à la connexion",
+    "retry": "Réessayer",
     "newLink": "Demander un nouveau lien",
     "resend": "Renvoyer le lien",
     "resendWait": "Renvoyer dans {seconds} s",
@@ -52,7 +53,11 @@
       },
       "verify": {
         "title": "Vérifie ton accès.",
-        "copy": "Confirme que tu veux utiliser ce lien pour poursuivre."
+        "copy": "Vérifie ton lien pour accéder au formulaire qui te permettra de choisir ton mot de passe."
+      },
+      "sessionUnavailable": {
+        "title": "La vérification est indisponible.",
+        "copy": "Ton accès n’a pas pu être vérifié pour le moment. Réessaie dans un instant."
       },
       "noInvite": {
         "title": "Ton accès commence par une invitation.",
@@ -76,6 +81,7 @@
       }
     },
     "errors": {
+      "invalid_origin": "Ouvre le lien depuis l’adresse officielle de la boutique. Si le problème persiste, contacte la personne qui gère tes accès.",
       "auth_unavailable": "L’espace de gestion est temporairement indisponible. Réessaie dans un instant.",
       "rate_limit": "Trop de tentatives. Patiente un peu avant de réessayer.",
       "invalid_credentials": "L’adresse e-mail ou le mot de passe est incorrect.",

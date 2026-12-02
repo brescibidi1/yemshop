@@ -6,7 +6,9 @@ import { ADMIN_PASSWORD_MIN, validAdminEmail } from '~~/shared/admin-validation'
 export default defineEventHandler(async (event) => {
   setResponseHeader(event,'Cache-Control','private, no-store')
   const origin = getHeader(event,'origin')
-  if (!origin || origin !== adminOrigin(event)) {
+  const trustedOrigin = adminOrigin(event)
+  if (!trustedOrigin) console.warn('Admin Auth: trusted origin missing or invalid')
+  if (!origin || origin !== trustedOrigin) {
     throw createError({statusCode:403,statusMessage:'invalid_origin'})
   }
 
@@ -29,10 +31,8 @@ export default defineEventHandler(async (event) => {
 
   if (action === 'forgot') {
     if (!validAdminEmail(email)) throw createError({statusCode:400,statusMessage:'invalid_email'})
-    const site = adminOrigin(event)
-    if (!site) throw createError({statusCode:503,statusMessage:'auth_unavailable'})
     if (await allowAdminRecovery(event,email)) {
-      const { error } = await client.auth.resetPasswordForEmail(email,{redirectTo:site + '/admin/callback'})
+      const { error } = await client.auth.resetPasswordForEmail(email,{redirectTo:trustedOrigin + '/admin/callback'})
       if (error && error.code !== 'user_not_found' && error.status !== 429) {
         console.warn('Admin recovery email could not be requested')
       }
@@ -56,13 +56,19 @@ export default defineEventHandler(async (event) => {
   if (action === 'verify') {
     const link = pendingAdminLink(event)
     if (!link) throw createError({statusCode:400,statusMessage:'invalid_link'})
-    clearAdminLink(event)
     const linkOwner = link.type === 'activation' ? await activationLinkOwner(event,link.hash) : null
-    if (link.type === 'activation' && !linkOwner) throw createError({statusCode:400,statusMessage:'invalid_link'})
+    if (link.type === 'activation' && !linkOwner) {
+      clearAdminLink(event)
+      throw createError({statusCode:400,statusMessage:'invalid_link'})
+    }
     const flow = link.type === 'activation' ? 'invite' : link.type
     const otpType = link.type === 'activation' ? 'magiclink' : link.type
     const { data, error } = await client.auth.verifyOtp({token_hash:link.hash,type:otpType})
-    if (error) authError(error,'invalid_link')
+    if (error) {
+      if (error.status && error.status < 500 && error.status !== 429) clearAdminLink(event)
+      authError(error,'invalid_link')
+    }
+    clearAdminLink(event)
     const identity = await adminIdentity(client)
     const access = identity && await adminAccess(event,identity.user.id)
     if (!data.session || !identity || (linkOwner && linkOwner !== identity.user.id)

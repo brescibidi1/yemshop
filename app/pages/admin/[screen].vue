@@ -15,15 +15,17 @@ const mode = screen === 'connexion' ? 'login' : screen === 'inscription' ? 'acti
   : screen === 'mot-de-passe-oublie' ? 'forgot' : screen === 'nouveau-mot-de-passe' ? 'reset' : 'verify'
 const getSession = useAdminSession()
 const guest = {authorized:false,flow:null,email:null,pending:null} as const
-const { data: session } = await useAsyncData('admin-access-' + mode, async () => {
+const { data: session, error: sessionError, refresh: refreshSession, status: sessionStatus } = await useAsyncData('admin-access-' + mode, async () => {
   if (mode === 'forgot') return guest
-  try { return await getSession() }
-  catch { return guest }
+  return getSession()
 }, { default:()=>guest })
 if (mode === 'login' && session.value?.authorized && !session.value.pending) await navigateTo('/admin',{replace:true})
 const validFlow = computed(() => mode === 'activate' ? session.value?.flow === 'invite'
   : mode === 'reset' ? session.value?.flow === 'recovery' : true)
 const details = reactive({email: session.value?.email ?? '', name:'', password:'', confirmation:''})
+watch(() => session.value?.email, email => {
+  if (mode === 'activate') details.email = email ?? ''
+})
 const pending = ref(false)
 const submitted = ref(false)
 const done = ref(false)
@@ -44,9 +46,10 @@ const fields = computed(() => ({
   confirmation: createsPassword && (!details.confirmation || details.password !== details.confirmation) ? t('admin.errors.password_mismatch') : '',
 }))
 const state = computed(() => {
+  if (sessionError.value && ['verify','activate','reset'].includes(mode)) return 'sessionUnavailable'
   if (!validFlow.value) return mode === 'activate' ? (route.query.lien === 'invalide' ? 'invalidInvite' : 'noInvite') : 'noReset'
   if (done.value) return mode === 'forgot' ? 'sent' : 'updated'
-  if (mode === 'verify' && !session.value?.pending) return 'noInvite'
+  if (mode === 'verify' && !session.value?.pending) return 'invalidInvite'
   return mode
 })
 
@@ -86,7 +89,14 @@ async function send() {
       method:'POST', body:mode === 'verify' ? {} : details,
     })
     if (mode === 'login' || mode === 'activate') await navigateTo('/admin',{replace:true})
-    else if (mode === 'verify') await navigateTo(response.flow === 'invite' ? '/admin/inscription' : '/admin/nouveau-mot-de-passe',{replace:true})
+    else if (mode === 'verify') {
+      if (response.flow === 'invite' || response.flow === 'recovery') {
+        clearNuxtData('admin-access-' + (response.flow === 'invite' ? 'activate' : 'reset'))
+        await navigateTo(response.flow === 'invite' ? '/admin/inscription' : '/admin/nouveau-mot-de-passe',{replace:true})
+      } else {
+        error.value = t('admin.errors.auth_unavailable')
+      }
+    }
     else {
       done.value = true
       if (mode === 'forgot') startCooldown()
@@ -144,7 +154,8 @@ onUnmounted(() => { motion?.revert(); clearInterval(timer) })
       </form>
       <div v-else class="access-recovery">
         <p v-if="error" class="access-error" role="alert">{{ error }}</p>
-        <AdminAccessAction :to="state === 'noReset' ? '/admin/mot-de-passe-oublie' : '/admin/connexion'">{{ t(state === 'noReset' ? 'admin.newLink' : 'admin.back') }}</AdminAccessAction>
+        <AdminAccessAction v-if="state === 'sessionUnavailable'" :pending="sessionStatus === 'pending'" @click="refreshSession()">{{ t('admin.retry') }}</AdminAccessAction>
+        <AdminAccessAction v-else :to="state === 'noReset' ? '/admin/mot-de-passe-oublie' : '/admin/connexion'">{{ t(state === 'noReset' ? 'admin.newLink' : 'admin.back') }}</AdminAccessAction>
         <button v-if="state === 'sent'" type="button" class="access-link" :disabled="cooldown > 0 || pending" @click="send">{{ cooldown > 0 ? t('admin.resendWait',{seconds:cooldown}) : t('admin.resend') }}</button>
       </div>
       <p v-if="mode === 'login'" class="access-secondary">{{ t('admin.firstTime') }} <NuxtLink to="/admin/inscription">{{ t('admin.activateLink') }}</NuxtLink></p>

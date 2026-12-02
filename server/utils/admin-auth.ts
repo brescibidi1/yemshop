@@ -2,6 +2,7 @@ import { createServerClient } from '@supabase/ssr'
 import { createClient, type AuthError, type Session } from '@supabase/supabase-js'
 import { createError, deleteCookie, getCookie, getRequestURL, parseCookies, setCookie, setResponseHeader, type H3Event } from 'h3'
 import { useRuntimeConfig } from '#imports'
+import type { AdminSession } from '~~/shared/admin-validation'
 
 type Flow = 'invite' | 'recovery'
 type LinkType = Flow | 'activation'
@@ -173,6 +174,22 @@ export function pendingAdminLink(event: H3Event) {
 
 export function clearAdminLink(event: H3Event) {
   deleteCookie(event,linkCookie,cookies(event))
+}
+
+export async function readAdminSession(event: H3Event): Promise<AdminSession> {
+  setResponseHeader(event,'Cache-Control','private, no-store')
+  const linkType = pendingAdminLink(event)?.type
+  const pending = linkType === 'activation' ? 'invite' : linkType ?? null
+  if (!getCookie(event,sessionCookie) && !getCookie(event,sessionCookie + '.0')) {
+    return { authorized:false, flow:null, email:null, pending }
+  }
+  const identity = await adminIdentity(adminClient(event))
+  if (!identity) return { authorized:false, flow:null, email:null, pending }
+  const marker = await adminFlow(event,identity.sessionId)
+  const access = marker ? await adminAccess(event,identity.user.id) : null
+  const flow = (marker === 'invite' && access === 'pending') || (marker === 'recovery' && access === 'active') ? marker : null
+  const authorized = marker !== 'recovery' && await hasAdminSession(event,identity.user.id,identity.sessionId)
+  return { authorized, flow, email:flow === 'invite' ? identity.user.email ?? null : null, pending }
 }
 
 export function adminOrigin(event: H3Event) {
