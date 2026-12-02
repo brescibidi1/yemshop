@@ -3,6 +3,7 @@ import type { gsap } from 'gsap'
 
 withDefaults(defineProps<{ label: string; min?: number; max?: number; disabled?: boolean }>(), { min: 1, max: Infinity })
 const quantity = defineModel<number>({ required: true })
+const emit = defineEmits<{ step: [delta: -1 | 1] }>()
 const { t } = useI18n()
 const { $gsap } = useNuxtApp()
 const root = useTemplateRef<HTMLElement>('root')
@@ -29,9 +30,9 @@ onUnmounted(() => context?.revert())
   <div ref="root" class="street-field">
     <span class="street-label">{{ label }}</span>
     <div class="quantity-control" role="group" :aria-label="label" :data-disabled="disabled || undefined">
-      <StreetIconButton class="quantity-button" icon="ph:minus" :label="t('foundation.controls.decrease')" :disabled="disabled || quantity <= min" @click="quantity = Math.max(min, quantity - 1)" />
+      <StreetIconButton class="quantity-button" icon="ph:minus" :label="t('foundation.controls.decrease')" :disabled="disabled || quantity <= min" @click="quantity = Math.max(min, quantity - 1); emit('step', -1)" />
       <output class="quantity-value" aria-live="polite"><span ref="digit">{{ quantity }}</span></output>
-      <StreetIconButton class="quantity-button" icon="ph:plus" :label="t('foundation.controls.increase')" :disabled="disabled || quantity >= max" @click="quantity = Math.min(max, quantity + 1)" />
+      <StreetIconButton class="quantity-button" icon="ph:plus" :label="t('foundation.controls.increase')" :disabled="disabled || quantity >= max" @click="quantity = Math.min(max, quantity + 1); emit('step', 1)" />
     </div>
   </div>
 </template>

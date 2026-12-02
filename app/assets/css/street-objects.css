@@ -275,3 +275,13 @@ html:has(.street-objects .street-overlay[open]) { overflow: hidden; }
   .street-objects .street-action { transition:none; }
   .street-objects .street-action:enabled:active { translate:none; }
 }
+.cart-line-list { position:relative; }
+.cart-row-move,.cart-row-enter-active,.cart-row-leave-active { transition:transform .21s cubic-bezier(.2,.75,.3,1),opacity .16s ease; }
+.cart-row-enter-from { transform:translateY(8px); opacity:0; }
+.cart-row-leave-to { transform:translateX(12px); opacity:0; }
+.cart-row-leave-active { position:absolute; inset-inline:0; pointer-events:none; }
+.cart-empty-enter-active,.cart-empty-leave-active { transition:opacity .16s ease; }
+.cart-empty-enter-from,.cart-empty-leave-to { opacity:0; }
+@media(prefers-reduced-motion:reduce) {
+  .cart-row-move,.cart-row-enter-active,.cart-row-leave-active,.cart-empty-enter-active,.cart-empty-leave-active { transition:none; }
+}

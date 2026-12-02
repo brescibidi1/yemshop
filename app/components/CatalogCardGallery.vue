@@ -175,5 +175,10 @@ onUnmounted(() => { stop(); observer?.disconnect(); context?.revert() })
 .gallery-dots span { width:5px; height:5px; border-radius:6px; background:var(--street-cream); transition:width .2s ease,background .2s ease; }
 .gallery-dots [aria-current] span { width:14px; background:var(--street-accent); }
 @media(hover:none) { .gallery-arrow:not(:focus-visible) { opacity:0; pointer-events:none; } }
+@media(max-width:430px) {
+  .gallery-dots button { width:24px; }
+  .gallery-dots::before { inset-block:16px; }
+  .gallery-dots [aria-current] span { width:11px; }
+}
 @media(prefers-reduced-motion:reduce) { .gallery-arrow,.gallery-dots span { transition:none; } }
 </style>

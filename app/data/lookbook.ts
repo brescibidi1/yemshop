@@ -16,6 +16,9 @@ export interface Piece {
   slug: string
   category: 'sneakers' | 'heels' | 'shirts' | 'caps' | 'bags' | 'wallets'
   price: number
+  previousPrice?: number
+  isNew?: boolean
+  limitedAvailability?: boolean
   sizes: string[]
   images: string[]
   imagePresentation?: Record<string, ProductImagePresentation>
