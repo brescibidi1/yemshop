@@ -45,3 +45,6 @@ html:has(.workspace-sheet[open]) { overflow:hidden; }
 @media (prefers-reduced-motion:reduce) {
   .workspace-sheet[open]::backdrop { animation:none; }
 }
+.workspace-sheet.workspace-layer-center[open] { place-items:center; }
+.workspace-sheet.workspace-layer-center .workspace-layer-panel { width:min(380px,calc(100% - 32px)); border-radius:var(--layer-radius); }
+.workspace-layer-center .workspace-layer-title::before { display:none; }

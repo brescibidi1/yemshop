@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { gsap } from 'gsap'
 
-const props = defineProps<{ title: string; label: string; desktop: boolean; above: boolean }>()
+const props = defineProps<{ title: string; label: string; desktop: boolean; above: boolean; center?: boolean }>()
 const open = defineModel<boolean>({ required:true })
 const anchor = defineModel<HTMLElement | null>('anchor', { required:true })
 const id = useId()
@@ -81,7 +81,7 @@ onUnmounted(() => {
 
 <template>
   <component :is="desktop ? 'div' : 'dialog'" :id="label" ref="layer" class="workspace-layer"
-    :class="desktop ? 'workspace-popover' : 'workspace-sheet'" :popover="desktop ? 'auto' : undefined"
+    :class="desktop ? 'workspace-popover' : ['workspace-sheet', { 'workspace-layer-center':center }]" :popover="desktop ? 'auto' : undefined"
     :role="desktop ? 'region' : undefined" :aria-labelledby="id"
     @toggle="desktop && syncNative($event)" @close="!desktop && syncNative($event)"
     @cancel.prevent="close(true)" @keydown.esc="desktop && close(true)" @click.self="!desktop && close(true)">

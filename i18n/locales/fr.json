@@ -1,4 +1,88 @@
 {
+  "inventory": {
+    "intro": "Organise, publie et mets en avant tes articles.",
+    "total": "Articles au total",
+    "publication": "Statut de publication",
+    "product": "Produit",
+    "category": "Catégorie",
+    "price": "Prix",
+    "availability": "Disponibilité",
+    "variantLabel": "Variantes",
+    "search": "Rechercher un produit…",
+    "clearSearch": "Effacer la recherche",
+    "view": "Mode d’affichage",
+    "desk": "Liste",
+    "showroom": "Galerie",
+    "clearSelection": "Effacer la sélection",
+    "noCommonAction": "Aucune action commune à cette sélection.",
+    "selectPage": "Sélectionner les produits de cette page",
+    "selected": "Aucun produit sélectionné | Un produit sélectionné | {count} produits sélectionnés",
+    "select": "Sélectionner {name}",
+    "productActions": "Actions pour {name}",
+    "noResults": "Aucun produit ne correspond à tes filtres.",
+    "error": "Impossible de charger les produits.",
+    "clearFilters": "Effacer les filtres",
+    "clear": "Effacer",
+    "allCategories": "Toutes les catégories",
+    "any": "Toutes les disponibilités",
+    "min": "Prix min. (FCFA)",
+    "max": "Prix max. (FCFA)",
+    "sort": "Trier par",
+    "invalidRange": "Le prix maximum doit être supérieur ou égal au minimum.",
+    "apply": "Appliquer",
+    "edit": "Modifier le produit",
+    "confirm": "Confirmer",
+    "cancel": "Annuler",
+    "working": "Mise à jour…",
+    "updated": "Aucun produit mis à jour | Un produit mis à jour | {count} produits mis à jour",
+    "categoryHidden": "Rends la catégorie visible avant de publier.",
+    "conflict": "Le statut a changé. Vérifie les produits et réessaie.",
+    "updateError": "La mise à jour a échoué. Réessaie dans un instant.",
+    "pagination": "Pages de l’inventaire",
+    "range": "{first}–{last} sur {total} produits",
+    "prev": "Page précédente",
+    "next": "Page suivante",
+    "noVariants": "Sans variante",
+    "variants": "Sans variante | Une variante | {count} variantes",
+    "tabs": {
+      "all": "Tous",
+      "online": "En ligne",
+      "hidden": "Masqués",
+      "draft": "Brouillons",
+      "archived": "Archivés"
+    },
+    "sorts": {
+      "newest": "Ajout récent",
+      "updated": "Modification récente",
+      "name": "Nom (A–Z)",
+      "price-asc": "Prix croissant",
+      "price-desc": "Prix décroissant"
+    },
+    "stock": {
+      "available": "En stock",
+      "unavailable": "Indisponible",
+      "confirmation": "À confirmer",
+      "untracked": "Stock non suivi"
+    },
+    "actions": {
+      "publish": "Publier",
+      "hide": "Masquer",
+      "archive": "Archiver",
+      "restore": "Restaurer"
+    },
+    "layers": {
+      "category": "Catégorie",
+      "tab": "Statut de publication",
+      "filters": "Plus de filtres",
+      "bulk": "Actions"
+    },
+    "consequences": {
+      "publish": "Passe au statut publié. Ce statut rend l’article éligible au catalogue Supabase si sa catégorie est visible.",
+      "hide": "Repasse en brouillon et quitte la sélection publique du catalogue Supabase.",
+      "archive": "Retire de la publication tout en conservant les données du produit.",
+      "restore": "Replace en brouillon. Tu pourras le publier ensuite."
+    }
+  },
   "workspace": {
     "title": "Espace de gestion",
     "groups": {

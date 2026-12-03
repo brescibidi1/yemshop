@@ -9,7 +9,7 @@
 .workspace-monogram { display:none; font:700 1.15rem/1 var(--street-font-display); font-style:italic; border-bottom:2px solid var(--street-accent); }
 .workspace-brand-caption { margin-top:10px; display:flex; align-items:center; justify-content:space-between; gap:8px; font-size:.66rem; font-weight:650; text-transform:uppercase; }
 .workspace-stripes { display:inline-block; flex:none; width:13px; height:.76em; margin-inline:2px 5px; transform:skewX(-24deg); border-inline:4px solid var(--street-accent); }
-.workspace-groups { flex:1; min-height:0; overflow:auto; scrollbar-width:thin; }
+.workspace-groups { flex:1; min-height:0; }
 .workspace-groups section { margin:0 0 clamp(12px,3vh,26px); }
 .workspace-groups h2 { display:flex; gap:15px; align-items:center; padding:0 9px; margin:0 0 7px; color:#ded6d0; font-size:10px; font-weight:700; text-transform:uppercase; white-space:nowrap; }
 .workspace-groups h2 span { color:#afa6a0; font-variant-numeric:tabular-nums; }
