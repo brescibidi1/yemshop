@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import type { gsap } from 'gsap'
+import { storefront } from '~/data/storefront'
 import { configuredAvailability } from '~~/shared/product-configuration'
 import { studioMoney, studioSections, studioSlugPattern, type StudioCategory, type StudioSection } from '~~/shared/product-studio'
 
@@ -18,7 +19,14 @@ const panel = useTemplateRef<HTMLElement>('panel')
 const section = ref<StudioSection>('identity')
 const configurationSection = computed<StudioSection>(() => ['variants','availability','details'].includes(section.value) ? section.value : 'variants')
 const index = computed(() => studioSections.indexOf(section.value))
-const advancedOpen = ref(false)
+const advancedTrigger = useTemplateRef<HTMLButtonElement>('advancedTrigger')
+const advancedDraft = reactive({ reference: '', slug: '' })
+const advancedChecked = ref(false)
+const missingReference = computed(() => Boolean(props.id && !advancedDraft.reference.trim()))
+const invalidAddress = computed(() => (advancedDraft.slug !== editor.slug || Boolean(editor.name.trim()))
+  && !studioSlugPattern.test(advancedDraft.slug))
+const customAdvanced = computed(() => Boolean((editor.reference.trim() && editor.reference !== product.value?.reference)
+  || (manualSlug.value && editor.slug && (!product.value || editor.slug !== product.value.slug))))
 const archived = computed(() => product.value?.publication === 'archived')
 const category = computed(() => categories.value.find(item => item.id === editor.categoryId))
 const liveCategoryInvalid = computed(() => product.value?.publication === 'published' && !category.value?.is_visible)
@@ -37,7 +45,7 @@ const availability = computed(() => configuredAvailability(configurationPreview.
 const sectionLabel = (item: StudioSection) => t(item === 'identity' ? 'studio.identityTitle' : 'studio.sections.' + item)
 const stepNumber = (position: number) => String(position + 1).padStart(2, '0')
 const saveLabel = computed(() => t(submitting.value ? 'studio.saving' : product.value?.publication === 'published' ? 'studio.saveChanges' : 'studio.saveDraft'))
-const layer = ref<'steps' | 'category' | 'preview' | 'discard' | 'variants' | 'categoryVisibility'>('category')
+const layer = ref<'steps' | 'category' | 'advanced' | 'preview' | 'discard' | 'variants' | 'categoryVisibility'>('category')
 const layerOpen = ref(false)
 const layerId = useId()
 const anchor = shallowRef<HTMLElement | null>(null)
@@ -97,6 +105,27 @@ function openLayer(kind: typeof layer.value, event: MouseEvent) {
   layerOpen.value = true
 }
 
+function openAdvanced(check = false) {
+  if (!advancedTrigger.value || archived.value) return
+  advancedDraft.reference = editor.reference
+  advancedDraft.slug = editor.slug
+  advancedChecked.value = check
+  anchor.value = advancedTrigger.value
+  layer.value = 'advanced'
+  layerOpen.value = true
+}
+
+function applyAdvanced() {
+  advancedChecked.value = true
+  if (missingReference.value || invalidAddress.value) return
+  editor.reference = advancedDraft.reference
+  if (advancedDraft.slug !== editor.slug) {
+    editor.slug = advancedDraft.slug
+    manualSlug.value = true
+  }
+  layerOpen.value = false
+}
+
 async function createCategory() {
   if (categoryBusy.value) return
   categoryError.value = ''
@@ -131,10 +160,11 @@ async function submit(publish = false, confirmed = false) {
   }
   submitting.value = true
   try {
-    if (!studioSlugPattern.test(editor.slug) || (props.id && !editor.reference.trim())) advancedOpen.value = true
     if (!product.value || dirty.value) {
       if (!await save()) {
         if (!identityReady.value || !pricingReady.value) await move(identityReady.value ? 'pricing' : 'identity')
+        if (section.value === 'identity' && editor.name.trim() && editor.categoryId
+          && (!studioSlugPattern.test(editor.slug) || (props.id && !editor.reference.trim()))) openAdvanced(true)
         return
       }
     }
@@ -351,15 +381,15 @@ onUnmounted(() => {
                 <p v-if="!options.length && product?.publication !== 'published'" class="studio-identity-hint">{{ t('studio.categoryFirst') }}</p>
                 <p v-else-if="category && !category.is_visible" class="studio-identity-hint">{{ t('config.categoryNotice') }}</p>
               </div>
-              <StreetTextarea v-model="editor.description" :label="t('studio.description')"
+              <StreetTextarea v-model="editor.description" :label="t('studio.identityDescription')"
                 :placeholder="t('studio.descriptionPlaceholder')" maxlength="32000" />
-              <AdminStudioDisclosure v-model="advancedOpen" :label="t('studio.advanced')">
-                <StreetTextInput v-model="editor.reference" class="studio-reference-field" appearance="workspace" :label="t('studio.reference')" maxlength="100" :placeholder="id ? undefined : t('studio.referencePlaceholder')"
-                  :hint="id ? undefined : t('studio.referenceHint')" :error="attempted && id && !editor.reference.trim() ? t('studio.required') : undefined" />
-                <StreetTextInput v-model="editor.slug" appearance="workspace" icon="ph:link" :label="t('studio.slug')" maxlength="200"
-                  :hint="id ? t('studio.slugHint') : undefined" :error="attempted && !studioSlugPattern.test(editor.slug) ? t('studio.slugInvalid') : undefined"
-                  @update:model-value="manualSlug = true" />
-              </AdminStudioDisclosure>
+              <button ref="advancedTrigger" class="studio-identity-settings" type="button" aria-haspopup="dialog"
+                :aria-expanded="layer === 'advanced' && layerOpen" @click="openAdvanced()">
+                <Icon name="ph:sliders-horizontal" class="studio-settings-icon" aria-hidden="true" />
+                <span class="studio-settings-copy"><strong>{{ t('studio.advanced') }}</strong><small>{{ t('studio.advancedIntro') }}</small></span>
+                <span v-if="customAdvanced" class="studio-settings-custom">{{ t('studio.advancedCustom') }}</span>
+                <Icon name="ph:caret-right" aria-hidden="true" />
+              </button>
             </div>
 
             <AdminProductPhotoStudio v-else-if="section === 'photo'" :media="media" :desktop="desktop" :disabled="archived || submitting" @retry="submit()" />
@@ -409,7 +439,8 @@ onUnmounted(() => {
     </template>
 
     <AdminWorkspaceLayer v-model="layerOpen" v-model:anchor="anchor" :label="layerId" :desktop="false" :above="false"
-      :center="desktop" variant="filters" class="studio-layer" :data-studio-layer="layer" :title="t(layer === 'steps' ? 'studio.shell.journey' : layer === 'categoryVisibility' ? 'config.enableCategory' : layer === 'variants' ? 'config.confirmRemovals' : 'studio.' + (layer === 'category' ? 'createCategory' : layer === 'preview' ? 'preview' : 'discardTitle'))">
+      :center="desktop" variant="filters" class="studio-layer" :data-studio-layer="layer" @close="layer === 'advanced' && advancedTrigger?.focus({preventScroll:true})"
+      :title="t(layer === 'advanced' ? 'studio.advanced' : layer === 'steps' ? 'studio.shell.journey' : layer === 'categoryVisibility' ? 'config.enableCategory' : layer === 'variants' ? 'config.confirmRemovals' : 'studio.' + (layer === 'category' ? 'createCategory' : layer === 'preview' ? 'preview' : 'discardTitle'))">
       <div class="product-studio studio-layer-content street-objects">
         <ol v-if="layer === 'steps'" class="studio-step-sheet">
           <li v-for="(item, position) in studioSections" :key="item">
@@ -421,6 +452,13 @@ onUnmounted(() => {
             </button>
           </li>
         </ol>
+        <form v-else-if="layer === 'advanced'" :id="layerId + '-advanced'" class="studio-settings-form" @submit.prevent="applyAdvanced">
+          <StreetTextInput v-model="advancedDraft.reference" appearance="workspace" :label="t('studio.internalReference')" maxlength="100"
+            :placeholder="id ? undefined : t('studio.referencePlaceholder')" :hint="id ? undefined : t('studio.referenceHint')"
+            :error="advancedChecked && missingReference ? t('studio.required') : undefined" />
+          <StreetTextInput v-model="advancedDraft.slug" appearance="workspace" :label="t('studio.slug')" :prefix="storefront.products + '/'" maxlength="200"
+            :hint="id ? t('studio.slugHint') : t('studio.addressHint')" :error="advancedChecked && invalidAddress ? t('studio.slugInvalid') : undefined" />
+        </form>
         <form v-else-if="layer === 'category'" id="studio-category-form" @submit.prevent="createCategory">
           <StreetTextInput v-model="categoryName" appearance="workspace" :label="t('studio.categoryName')" maxlength="150"
             :disabled="categoryBusy" :error="categoryError ? t('studio.' + categoryError) : undefined" required />
@@ -434,7 +472,11 @@ onUnmounted(() => {
         <p v-else>{{ t('studio.discardBody') }}</p>
       </div>
       <template v-if="layer !== 'preview' && layer !== 'steps'" #footer>
-        <template v-if="layer === 'category'">
+        <template v-if="layer === 'advanced'">
+          <button class="workspace-button" type="button" @click="layerOpen = false">{{ t('inventory.cancel') }}</button>
+          <button class="workspace-button studio-dialog-primary" type="submit" :form="layerId + '-advanced'">{{ t('config.apply') }}</button>
+        </template>
+        <template v-else-if="layer === 'category'">
           <button class="workspace-button" type="button" :disabled="categoryBusy" @click="layerOpen = false">{{ t('inventory.cancel') }}</button>
           <button class="workspace-button studio-dialog-primary" type="submit" form="studio-category-form" :disabled="categoryBusy">{{ t(categoryBusy ? 'studio.categorySaving' : 'studio.createCategoryConfirm') }}</button>
         </template>
