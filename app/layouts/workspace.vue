@@ -4,6 +4,8 @@ import type { AdminSession } from '~~/shared/admin-validation'
 
 const { t } = useI18n()
 const route = useRoute()
+const studioTitle = computed(() => route.path === '/admin/produits/nouveau' ? t('studio.newTitle')
+  : /^\/admin\/produits\/[^/]+\/modifier$/.test(route.path) ? t('studio.editTitle') : null)
 const groups = useWorkspaceNavigation()
 const icons: Record<string,string> = {
   '/admin':'ph:squares-four',
@@ -104,8 +106,9 @@ onUnmounted(() => motion?.revert())
         </button>
         <nav class="workspace-breadcrumb" :aria-label="t('workspace.breadcrumb')">
           <NuxtLink to="/admin" :aria-label="t('workspace.home')"><Icon name="ph:squares-four" aria-hidden="true" /></NuxtLink>
-          <span aria-hidden="true">/</span><span>{{ t('workspace.groups.work') }}</span>
-          <span aria-hidden="true">/</span><strong aria-current="page">{{ current }}</strong>
+          <span aria-hidden="true">/</span><span>{{ t(studioTitle ? 'workspace.groups.catalog' : 'workspace.groups.work') }}</span>
+          <template v-if="studioTitle"><span aria-hidden="true">/</span><NuxtLink to="/admin/produits">{{ t('workspace.products') }}</NuxtLink></template>
+          <span aria-hidden="true">/</span><strong aria-current="page">{{ studioTitle ?? current }}</strong>
         </nav>
         <NuxtLink to="/" class="workspace-button workspace-store-link">{{ t('workspace.viewStore') }} <Icon name="ph:arrow-up-right" aria-hidden="true" /></NuxtLink>
         <button type="button" class="workspace-avatar"  :aria-expanded="layerOpen && layerKind === 'topbar'" :aria-controls="layerId" :aria-label="t('workspace.accountOptions')" @click="openLayer('topbar',$event)">{{ initials }}</button>

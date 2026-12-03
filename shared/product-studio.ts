@@ -1,0 +1,48 @@
+export const studioSlugPattern = /^[a-z0-9]+(?:-[a-z0-9]+)*$/
+export const studioMoney = new Intl.NumberFormat('fr-BJ')
+export const studioSections = ['identity', 'photo', 'pricing', 'variants', 'availability', 'details'] as const
+export type StudioSection = typeof studioSections[number]
+
+export function studioSlug(name: string) {
+  return name.toLowerCase().normalize('NFD').replace(/\p{M}/gu, '')
+    .replace(/œ/g, 'oe').replace(/æ/g, 'ae').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')
+}
+
+export function studioAmount(value: string) {
+  const digits = value.replace(/\s/g, '')
+  if (!/^\d+$/.test(digits)) return null
+  const amount = Number(digits)
+  return amount <= 2147483647 ? amount : null
+}
+
+export interface StudioCategory {
+  id: string
+  name: string
+  is_visible: boolean
+}
+
+export interface StudioProduct {
+  id: string
+  name: string
+  slug: string
+  reference: string
+  category_id: string
+  description: string[] | null
+  regular_price_xof: number
+  promotional_price_xof: number | null
+  publication: 'draft' | 'published' | 'archived'
+  availability: 'confirmation' | 'available' | 'unavailable'
+  stock_quantity: number | null
+  care_instructions: string[] | null
+  updated_at: string
+  product_images: { asset_path: string; alt_text: string; sort_order: number; is_primary: boolean }[]
+  product_options: { id: string }[]
+  product_variants: { id: string }[]
+  product_specifications: { id: string }[]
+  product_highlights: { id: string }[]
+}
+
+export interface StudioData {
+  categories: StudioCategory[]
+  product: StudioProduct | null
+}
