@@ -1,24 +1,34 @@
 <script setup lang="ts">
 import type { Availability } from '~~/shared/product-configuration'
+import { validPrice } from '~/utils/shopPricing'
 const props = defineProps<{ studio?: boolean; availability?: Availability; name: string; category?: string; price: number | null; promotion: number | null; cover?: { url: string; name: string } }>()
 const emit = defineEmits<{ photos: [] }>()
 const { t } = useI18n()
 const cover = computed(() => props.cover?.url ? props.cover : undefined)
 const broken = ref(false)
+const hasPhoto = computed(() => Boolean(cover.value && !broken.value))
+const promotionLabel = computed(() => {
+  const { price, promotion, availability } = props
+  if (price === null || promotion === null || availability === 'unavailable'
+    || !validPrice(price) || !validPrice(promotion) || promotion >= price) return
+  const percent = (price - promotion) / price * 100
+  return percent < 1 ? t('catalogCard.smallDiscount') : t('catalogCard.discount',{percent:Math.round(percent)})
+})
 watch(cover, () => { broken.value = false })
 </script>
 
 <template>
   <article class="studio-preview-card" :data-studio-catalog="studio || undefined">
-    <div class="studio-preview-photo">
+    <div class="studio-preview-photo" :data-empty="!hasPhoto || undefined">
       <img v-if="cover && !broken" :src="cover.url" :alt="name || cover.name" @error="broken = true">
       <div v-else-if="studio" class="studio-preview-empty">
-        <Icon name="ph:image-square" aria-hidden="true" />
+        <Icon name="ph:camera" aria-hidden="true" />
         <strong>{{ t('studio.shell.emptyPhoto') }}</strong>
         <button type="button" @click="emit('photos')">{{ t('studio.shell.openPhotos') }}<Icon name="ph:arrow-up-right" aria-hidden="true" /></button>
       </div>
       <Icon v-else name="ph:image-square" aria-hidden="true" />
-      <span v-if="!studio">{{ t('studio.previewBadge') }}</span>
+      <StreetProductBadge v-if="studio && promotionLabel" class="studio-sale-badge" tone="accent">{{ promotionLabel }}</StreetProductBadge>
+      <span v-else-if="!studio">{{ t('studio.previewBadge') }}</span>
     </div>
     <div class="studio-preview-info">
       <small v-if="category">{{ category }}</small>

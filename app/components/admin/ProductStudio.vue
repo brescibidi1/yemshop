@@ -336,28 +336,30 @@ onUnmounted(() => {
         <section ref="panel" class="studio-panel studio-editor" tabindex="-1" aria-labelledby="studio-section-title">
           <h2 id="studio-section-title"><span class="studio-slash" aria-hidden="true">//</span>{{ t(section === 'identity' ? 'studio.identityTitle' : 'studio.sections.' + section) }}</h2>
           <fieldset :disabled="submitting || mediaBusy || archived">
-            <div v-if="section === 'identity'" class="studio-fields">
+            <div v-if="section === 'identity'" class="studio-fields studio-identity">
               <StreetTextInput :model-value="editor.name" appearance="workspace" :label="t('studio.name')" maxlength="200" :placeholder="t('studio.namePlaceholder')"
                 :error="attempted && !editor.name.trim() ? t('studio.required') : undefined" @update:model-value="setName" />
-              <div class="studio-field-pair">
-                <div>
+              <div class="studio-category">
+                <div class="studio-category-row">
                   <StreetSelect v-model="editor.categoryId" appearance="workspace" :label="t('studio.category')" :options="options"
-                    :searchable="options.length > 8" :disabled="archived || submitting" :placeholder="t(options.length ? 'studio.chooseCategory' : 'studio.noCategories')"
+                    :searchable="options.length > 8" :disabled="archived || submitting || !options.length" :placeholder="t(options.length ? 'studio.chooseCategory' : 'studio.noCategories')"
                     :error="attempted && !editor.categoryId ? t('studio.required') : undefined" />
-                  <p v-if="category && !category.is_visible" class="config-note">{{ t('config.categoryNotice') }}</p>
-                  <button v-if="product?.publication !== 'published'" class="studio-inline" type="button" @click="openLayer('category', $event)"><Icon name="ph:plus" />{{ t('studio.createCategory') }}</button>
+                  <button v-if="product?.publication !== 'published'" class="studio-category-add" type="button"
+                    :data-empty="!options.length || undefined" aria-haspopup="dialog" :aria-label="t('studio.createCategory')" :title="t('studio.createCategory')"
+                    @click="openLayer('category', $event)"><Icon name="ph:plus" aria-hidden="true" /></button>
                 </div>
+                <p v-if="!options.length && product?.publication !== 'published'" class="studio-identity-hint">{{ t('studio.categoryFirst') }}</p>
+                <p v-else-if="category && !category.is_visible" class="studio-identity-hint">{{ t('config.categoryNotice') }}</p>
               </div>
               <StreetTextarea v-model="editor.description" :label="t('studio.description')"
                 :placeholder="t('studio.descriptionPlaceholder')" maxlength="32000" />
-              <details class="studio-advanced" :open="advancedOpen" @toggle="advancedOpen = ($event.currentTarget as HTMLDetailsElement).open">
-                <summary><Icon name="ph:caret-right" aria-hidden="true" />{{ t('studio.advanced') }}</summary>
-                <StreetTextInput v-model="editor.reference" appearance="workspace" :label="t('studio.reference')" maxlength="100"
+              <AdminStudioDisclosure v-model="advancedOpen" :label="t('studio.advanced')">
+                <StreetTextInput v-model="editor.reference" class="studio-reference-field" appearance="workspace" :label="t('studio.reference')" maxlength="100" :placeholder="id ? undefined : t('studio.referencePlaceholder')"
                   :hint="id ? undefined : t('studio.referenceHint')" :error="attempted && id && !editor.reference.trim() ? t('studio.required') : undefined" />
                 <StreetTextInput v-model="editor.slug" appearance="workspace" icon="ph:link" :label="t('studio.slug')" maxlength="200"
                   :hint="id ? t('studio.slugHint') : undefined" :error="attempted && !studioSlugPattern.test(editor.slug) ? t('studio.slugInvalid') : undefined"
                   @update:model-value="manualSlug = true" />
-              </details>
+              </AdminStudioDisclosure>
             </div>
 
             <AdminProductPhotoStudio v-else-if="section === 'photo'" :media="media" :desktop="desktop" :disabled="archived || submitting" @retry="submit()" />

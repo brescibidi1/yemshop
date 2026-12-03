@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { StudioSection } from '~~/shared/product-studio'
+import { studioSections, type StudioSection } from '~~/shared/product-studio'
 defineProps<{
   state: string
   archived: boolean
@@ -8,6 +8,7 @@ defineProps<{
 }>()
 const emit = defineEmits<{ jump: [section: StudioSection] }>()
 const { t } = useI18n()
+const number = (section: StudioSection) => String(studioSections.indexOf(section) + 1).padStart(2,'0')
 </script>
 
 <template>
@@ -22,14 +23,15 @@ const { t } = useI18n()
     </div>
     <ul v-if="missing.length && !archived" class="studio-requirements">
       <li v-for="condition in missing" :key="condition.key">
-        <button type="button" @click="emit('jump',condition.section)">{{ t('studio.shell.requirements.' + condition.key) }}<Icon name="ph:arrow-up-right" aria-hidden="true" /></button>
+        <button type="button" @click="emit('jump',condition.section)"><span class="studio-condition-number" aria-hidden="true">{{ number(condition.section) }}</span>
+          <span>{{ t('studio.shell.requirements.' + condition.key) }}</span>
+          <Icon name="ph:caret-right" aria-hidden="true" /></button>
       </li>
     </ul>
-    <details class="studio-advanced studio-optional">
-      <summary><Icon name="ph:caret-right" aria-hidden="true" />{{ t('studio.shell.optional') }}</summary>
+    <AdminStudioDisclosure class="studio-optional" :label="t('studio.shell.optional')">
       <ul>
         <li v-for="item in optional" :key="item.section"><button type="button" @click="emit('jump',item.section)">{{ t('studio.sections.' + item.section) }}</button><span>{{ t('studio.states.' + item.value) }}</span></li>
       </ul>
-    </details>
+    </AdminStudioDisclosure>
   </section>
 </template>
