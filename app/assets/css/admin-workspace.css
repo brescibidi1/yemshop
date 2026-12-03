@@ -93,7 +93,7 @@
 .workspace-main:has(.product-studio) { background:var(--canvas); }
 @media(max-width:900px) { .workspace { --inset:18px; } }
 @media(max-width:650px) {
-  .workspace,.workspace[data-collapsed="true"] { --inset:13px; }
+  .workspace { --inset:13px; }
   .workspace-main { padding-top:15px; }
   .workspace-intro { align-items:center; gap:10px; margin-bottom:13px; }
   .workspace-intro>div { display:flex; flex-direction:column; min-width:0; }

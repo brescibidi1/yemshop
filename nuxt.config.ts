@@ -2,12 +2,14 @@ import { icons as brandIcons } from '@iconify-json/fa6-brands'
 import { icons as solarIcons } from '@iconify-json/solar'
 import tailwindcss from '@tailwindcss/vite'
 import { fileURLToPath } from 'node:url'
+import { workspaceNavigationIcons } from './shared/workspace-navigation-icons'
 
-// Solar by 480 Design, CC BY 4.0. Bundle only the icons used by the access screens.
+// Solar by 480 Design, CC BY 4.0. Bundle only the administrative icons in use.
 const accessIcons = [
   'letter-linear', 'lock-keyhole-linear', 'eye-linear', 'eye-closed-linear', 'danger-circle-bold-duotone', 'user-plus-linear',
   'user-linear', 'check-circle-bold-duotone', 'info-circle-linear', 'danger-triangle-bold-duotone', 'shield-check-linear', 'letter-bold-duotone',
 ]
+const adminIcons = [...accessIcons, ...workspaceNavigationIcons]
 
 export default defineNuxtConfig({
   compatibilityDate: '2025-07-15',
@@ -62,7 +64,7 @@ export default defineNuxtConfig({
   },
   icon: {
     serverBundle: { collections: ['ph'] },
-    clientBundle: { scan: true, icons: ['shop-brand:whatsapp', 'shop-brand:instagram', 'shop-brand:snapchat', ...accessIcons.map(name => `solar:${name}`)] },
+    clientBundle: { scan: true, icons: ['shop-brand:whatsapp', 'shop-brand:instagram', 'shop-brand:snapchat', ...adminIcons.map(name => `solar:${name}`)] },
     customCollections: [{
       prefix: 'shop-brand',
       width: brandIcons.width,
@@ -76,7 +78,7 @@ export default defineNuxtConfig({
       prefix: 'solar',
       width: solarIcons.width,
       height: solarIcons.height,
-      icons: Object.fromEntries(accessIcons.map(name => [name, solarIcons.icons[name]!])),
+      icons: Object.fromEntries(adminIcons.map(name => [name, solarIcons.icons[name]!])),
     }],
   },
   fonts: {

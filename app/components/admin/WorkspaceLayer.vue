@@ -10,6 +10,9 @@ const panel = useTemplateRef<HTMLElement>('panel')
 const { $gsap } = useNuxtApp()
 let context: gsap.Context | undefined
 let animate: (() => void) | undefined
+let exitTween: gsap.core.Tween | undefined
+let drag: { id: number; y: number } | undefined
+let returnFocus: HTMLElement | undefined
 
 function position() {
   if (open.value && anchor.value && !anchor.value.getClientRects().length) {
@@ -23,7 +26,7 @@ function position() {
   const left = visual?.offsetLeft ?? 0
   const right = left + (visual?.width ?? document.documentElement.clientWidth)
   if (!props.desktop) {
-    if (props.variant === 'filters') {
+    if (props.variant === 'filters' || props.appearance === 'shell') {
       layer.value.style.setProperty('--layer-viewport-top',top+'px')
       layer.value.style.setProperty('--layer-viewport-height',height+'px')
     }
@@ -32,6 +35,13 @@ function position() {
   if (!layer.value.matches(':popover-open')) return
   const rect = anchor.value.getBoundingClientRect()
   const width = layer.value.offsetWidth
+  if (props.appearance === 'shell') {
+    layer.value.style.setProperty('--layer-max-height', Math.max(0, height - 16) + 'px')
+    const panelHeight = layer.value.offsetHeight
+    layer.value.style.left = Math.max(left + 8, Math.min(rect.right + 12, right - width - 8)) + 'px'
+    layer.value.style.top = Math.max(top + 8, Math.min(rect.bottom - panelHeight, top + height - panelHeight - 8)) + 'px'
+    return
+  }
   const aboveSpace = Math.max(0,Math.min(rect.top,top+height)-top-15)
   const belowSpace = Math.max(0,top+height-Math.max(rect.bottom,top)-15)
   const measured = panel.value
@@ -50,13 +60,62 @@ function position() {
 
 function close(restore = false) {
   const trigger = anchor.value
-  open.value=false
-  if (restore) trigger?.focus({preventScroll:true})
+  const finish = () => {
+    exitTween = undefined
+    open.value = false
+    if (restore && props.appearance === 'shell') returnFocus = trigger ?? undefined
+    else if (restore) trigger?.focus({preventScroll:true})
+  }
+  const target = panel.value
+  if (restore && props.appearance === 'shell' && !props.desktop && target && context
+    && window.matchMedia('(prefers-reduced-motion: no-preference)').matches) {
+    if (exitTween) return
+    context.add(() => {
+      exitTween = $gsap.to(target, {
+        y: 22, opacity: .8, duration: .14, ease: 'power2.in',
+        overwrite: true, clearProps: 'transform,opacity', onComplete: finish,
+      })
+    })
+  } else finish()
+}
+
+function startDrag(event: PointerEvent) {
+  if (props.appearance !== 'shell' || props.desktop || event.button !== 0
+    || (event.target as Element).closest('button')) return
+  drag = { id: event.pointerId, y: event.clientY }
+  const handle = event.currentTarget as HTMLElement
+  handle.setPointerCapture(event.pointerId)
+}
+
+function moveDrag(event: PointerEvent) {
+  if (drag?.id !== event.pointerId || !panel.value
+    || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
+  panel.value.style.setProperty('--layer-drag-y', Math.max(0, event.clientY - drag.y) + 'px')
+}
+
+function finishDrag(event: PointerEvent) {
+  if (drag?.id !== event.pointerId) return
+  const distance = event.clientY - drag.y
+  drag = undefined
+  if (event.type === 'pointerup' && distance >= 58) {
+    close(true)
+  } else {
+    panel.value?.style.removeProperty('--layer-drag-y')
+  }
 }
 
 async function sync(show: boolean) {
   await nextTick()
   if (show !== open.value || !layer.value) return
+  if (!show) {
+    if (exitTween && panel.value) {
+      exitTween.kill()
+      exitTween = undefined
+      $gsap.set(panel.value, { clearProps: 'transform,opacity' })
+    }
+    drag = undefined
+    panel.value?.style.removeProperty('--layer-drag-y')
+  }
   const element = layer.value
   if (props.desktop) {
     if (show && !element.matches(':popover-open')) {
@@ -72,6 +131,10 @@ async function sync(show: boolean) {
     if (show) position()
   }
   if (show) animate?.()
+  else if (returnFocus) {
+    returnFocus.focus({ preventScroll: true })
+    returnFocus = undefined
+  }
 }
 
 function syncNative(event: Event) {
@@ -111,10 +174,12 @@ onUnmounted(() => {
     @toggle="desktop && syncNative($event)" @close="!desktop && syncNative($event)"
     @cancel.prevent="close(true)" @keydown.esc="desktop && close(true)" @click.self="!desktop && close(true)">
     <div ref="panel" class="workspace-layer-panel">
-      <header v-if="!desktop || variant==='filters'" class="workspace-layer-title">
+      <header v-if="!desktop || variant==='filters'" class="workspace-layer-title"
+        @pointerdown="startDrag" @pointermove="moveDrag" @pointerup="finishDrag" @pointercancel="finishDrag">
         <h2 :id="id"><span v-if="appearance !== 'shell'" class="workspace-stripes" aria-hidden="true" />{{ title }}</h2>
         <button type="button" autofocus class="workspace-layer-close" :aria-label="$t('foundation.controls.close')" @click="close(true)">
-          <Icon name="ph:x" aria-hidden="true" />
+          <Icon v-if="appearance === 'shell'" name="solar:close-circle-linear" mode="svg" aria-hidden="true" />
+          <Icon v-else name="ph:x" aria-hidden="true" />
         </button>
       </header>
       <span v-else :id="id" class="sr-only">{{ title }}</span>
