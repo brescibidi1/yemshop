@@ -1,0 +1,199 @@
+@font-face {
+  font-family: Onest;
+  src: url("/fonts/onest-latin-wght-normal.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+}
+
+.access-auth {
+  --access-type: Onest, var(--street-font-body);
+  --access-canvas: #faf9f7;
+  --access-paper: #fffefa;
+  --access-ink: #181717;
+  --access-quiet: #5d5854;
+  --access-line: #d8d3cd;
+  --access-well: #f4f1ed;
+  --access-focus: #a73808;
+  --access-error: #9c2b23;
+  --access-error-well: #fff0ec;
+  --access-good: #286044;
+  --access-warning: #845312;
+  --access-radius: 12px;
+  --access-touch: 44px;
+  --access-text-label: .875rem;
+  --access-text-body: .9375rem;
+  --access-heading-weight: 660;
+  --access-heading-size: clamp(2.15rem, 3vw, 2.65rem);
+  --access-space-small: 7px;
+  --access-space-medium: 15px;
+  --access-space-large: 28px;
+  --access-motion-fast: .16s;
+  --access-screen-width: 336px;
+
+  display: grid;
+  grid-template-columns: minmax(0, 1.04fr) minmax(0, 1fr);
+  min-height: 100dvh;
+  background: var(--access-canvas);
+  color: var(--access-ink);
+  font-family: var(--access-type);
+}
+
+.access-auth :focus-visible { outline-color: var(--access-focus); }
+
+.access-auth-branding {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  min-width: 0;
+  background: #111011;
+  color: #fff;
+  padding: clamp(27px, 5vh, 53px) clamp(24px, 4vw, 65px);
+}
+
+.access-auth-photo {
+  position: absolute;
+  z-index: -2;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 94% 67%;
+  filter: sepia(.13) brightness(.81);
+}
+
+.access-auth-branding::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(180deg, #100d0ce0 0%, #100d0c29 36%, transparent 65%);
+}
+
+.access-auth-brand {
+  display: flex;
+  align-items: center;
+  gap: 15px;
+  min-height: var(--access-touch);
+}
+
+.access-auth-brand img { display: block; width: 160px; height: auto; }
+.access-auth-brand span { padding-inline-start: 15px; border-inline-start: 1px solid #ffffff4d; color: #f4efea; font-size: .875rem; font-weight: 550; }
+
+.access-auth-store {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--access-touch);
+  padding-inline: 8px;
+  border-radius: 6px;
+  color: #eee8e2;
+  font-size: .83rem;
+  font-weight: 550;
+  text-underline-offset: 4px;
+}
+
+.access-auth-store:hover { color: #fff; text-decoration: underline; }
+.access-auth-store:focus-visible { outline-color: #ffc5a9; outline-offset: -2px; }
+
+.access-auth-main {
+  display: grid;
+  align-content: center;
+  min-width: 0;
+  padding: max(37px, env(safe-area-inset-top)) max(28px, env(safe-area-inset-right))
+    max(37px, env(safe-area-inset-bottom)) max(28px, env(safe-area-inset-left));
+}
+
+.access-auth .access-form .access-link,
+.access-auth .access-secondary .access-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--access-touch);
+  color: var(--access-focus);
+  font-size: .8125rem;
+  font-weight: 640;
+  text-underline-offset: 3px;
+}
+
+.access-auth .access-form .access-link { text-decoration: none; }
+.access-auth .access-link:hover { text-decoration: underline; }
+.access-auth .access-control > .iconify { color: #6b625c; }
+.access-auth .access-control .visibility:hover { background: #eae4dc; }
+
+.access-auth .access-action {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  min-height: 49px;
+  padding: 8px 12px;
+  border: 1px solid transparent;
+  border-radius: var(--access-radius);
+  background: var(--access-ink);
+  color: #fff;
+  font-size: .9375rem;
+  font-weight: 650;
+  text-align: center;
+  transition: background-color var(--access-motion-fast), transform .12s ease;
+}
+
+.access-auth .access-action:not(:disabled):hover { background: #312b28; }
+.access-auth .access-action:not(:disabled):active { transform: scale(.99); }
+.access-auth .access-action:disabled { background: #4a433e; cursor: wait; }
+
+.access-auth .access-invitation {
+  justify-content: flex-start;
+  gap: 0 7px;
+  margin-top: 22px;
+  padding-top: 8px;
+  font-size: .8125rem;
+}
+
+.access-auth-invitation-icon { width: 18px; height: 18px; flex: none; margin-inline-end: 2px; }
+
+@media (max-width: 740px) {
+  .access-auth {
+    --access-heading-size: clamp(1.82rem, 7.9vw, 2.15rem);
+    --access-space-large: 23px;
+    display: flex;
+    flex-direction: column;
+    background: #111011;
+  }
+
+  .access-auth-branding {
+    min-height: calc(clamp(144px, 25svh, 220px) + env(safe-area-inset-top));
+    padding: calc(19px + env(safe-area-inset-top)) max(22px, env(safe-area-inset-right)) 22px max(22px, env(safe-area-inset-left));
+  }
+
+  .access-auth-photo { object-position: 65% 82%; }
+  .access-auth-branding::after {
+    background: linear-gradient(150deg, #120f0eff 0%, #120f0eb8 30%, #120f0e14 65%);
+  }
+  .access-auth-brand { gap: 9px; }
+  .access-auth-brand img { width: 113px; }
+  .access-auth-brand span { padding-inline-start: 9px; font-size: .75rem; }
+  .access-auth-store { padding-inline: 4px; font-size: .75rem; }
+
+  .access-auth-main {
+    position: relative;
+    flex: 1;
+    align-content: start;
+    margin-top: -17px;
+    padding: clamp(24px, 4.1svh, 38px) max(22px, env(safe-area-inset-right))
+      calc(32px + env(safe-area-inset-bottom)) max(22px, env(safe-area-inset-left));
+    border-radius: 20px 20px 0 0;
+    background: var(--access-canvas);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .access-auth .access-action { transition: none; }
+  .access-auth .access-action:not(:disabled):active { transform: none; }
+}
+
+.access-auth .access-action[data-variant="secondary"] { background: transparent; border-color: var(--access-line); color: var(--access-ink); }
+.access-auth .access-action[data-variant="secondary"]:is(:hover, :disabled) { background: var(--access-well); }
+.access-auth .access-action[data-variant="secondary"]:disabled { color: var(--access-quiet); cursor: default; font-variant-numeric: tabular-nums; }
+.access-auth .access-action[data-variant="secondary"][aria-busy="true"] { cursor: wait; }

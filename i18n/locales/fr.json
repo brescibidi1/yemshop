@@ -404,8 +404,19 @@
   },
   "admin": {
     "brand": "Espace de gestion",
-    "editorialLogin": "Ta boutique.\nTon rythme.\nTes règles.",
-    "editorialActivation": "Gère ton catalogue,\nvalorise tes pièces\net développe ta boutique.",
+    "navigation": {
+      "title": "Accès à la régie",
+      "login": "Connexion",
+      "activate": "Activer mon accès",
+      "forgot": "Récupérer mon accès",
+      "store": "Retour à la boutique",
+      "activation": "Activation",
+      "recovery": "Récupération",
+      "reset": "Réinitialisation",
+      "verification": "Vérification",
+      "invitationVerified": "Invitation vérifiée",
+      "recoveryVerified": "Lien vérifié"
+    },
     "name": "Prénom et nom",
     "email": "Adresse e-mail",
     "password": "Mot de passe",
@@ -413,12 +424,14 @@
     "confirmPassword": "Confirmer le mot de passe",
     "show": "Afficher le mot de passe",
     "hide": "Masquer le mot de passe",
-    "passwordHint": "Au moins {min} caractères. Une phrase longue est plus facile à retenir.",
+    "passwordHint": "De {min} à {max} caractères.",
     "requiredPassword": "Saisis ton mot de passe.",
     "forgotLink": "Mot de passe oublié ?",
-    "firstTime": "Première connexion ?",
-    "activateLink": "Activer mon espace",
+    "loginStore": "Boutique",
+    "firstTime": "Tu as reçu une invitation ?",
+    "activateLink": "Activer mon accès",
     "back": "Retour à la connexion",
+    "openWorkspace": "Ouvrir la régie",
     "retry": "Réessayer",
     "newLink": "Demander un nouveau lien",
     "resend": "Renvoyer le lien",
@@ -439,48 +452,60 @@
     },
     "states": {
       "login": {
-        "title": "Content de te revoir.",
-        "copy": "Connecte-toi pour retrouver ton espace de gestion."
+        "title": "Connexion",
+        "copy": "Accède à ton espace de gestion."
       },
       "activate": {
-        "title": "Ton espace.\nTon business.",
-        "copy": "Configure ton accès à l’espace de gestion SneakLab."
+        "title": "Active ton accès",
+        "copy": "Indique ton nom et choisis le mot de passe de ton compte."
+      },
+      "activated": {
+        "title": "Accès activé",
+        "copy": "Ton compte est prêt. Tu peux ouvrir la régie SneakLab."
       },
       "forgot": {
-        "title": "Ça arrive.",
-        "copy": "Renseigne ton adresse e-mail pour recevoir un lien de réinitialisation."
+        "title": "Mot de passe oublié",
+        "copy": "Saisis l’adresse e-mail utilisée pour te connecter."
       },
       "reset": {
-        "title": "Un nouveau départ.",
-        "copy": "Choisis un nouveau mot de passe pour sécuriser ton accès."
+        "title": "Nouveau mot de passe",
+        "copy": "Choisis puis confirme ton nouveau mot de passe."
       },
       "verify": {
-        "title": "Vérifie ton accès.",
-        "copy": "Vérifie ton lien pour accéder au formulaire qui te permettra de choisir ton mot de passe."
+        "title": "Vérifie ton lien",
+        "copy": "Vérifie le lien reçu par e-mail pour choisir ton mot de passe."
       },
       "sessionUnavailable": {
-        "title": "La vérification est indisponible.",
-        "copy": "Ton accès n’a pas pu être vérifié pour le moment. Réessaie dans un instant."
+        "title": "Vérification indisponible",
+        "copy": "Réessaie dans un instant pour reprendre là où tu en étais."
       },
       "noInvite": {
-        "title": "Ton accès commence par une invitation.",
-        "copy": "L’espace de gestion SneakLab est réservé aux personnes autorisées."
+        "title": "Une invitation est nécessaire",
+        "copy": "Ouvre le lien reçu par e-mail pour activer ton accès. Si tu ne l’as pas reçu, contacte la boutique."
       },
       "invalidInvite": {
-        "title": "Cette invitation n’est plus valide.",
-        "copy": "Si ton accès est déjà activé, connecte-toi. Sinon, demande une nouvelle invitation à la boutique."
+        "title": "Invitation indisponible",
+        "copy": "Ce lien a peut-être expiré, est incorrect ou a déjà servi. Si ton compte est actif, connecte-toi. Sinon, demande une nouvelle invitation."
+      },
+      "noVerification": {
+        "title": "Aucun lien à vérifier",
+        "copy": "Ouvre le lien reçu par e-mail pour reprendre l’activation ou la réinitialisation."
       },
       "noReset": {
-        "title": "Ce lien n’est plus valide.",
-        "copy": "Demande un nouveau lien pour choisir ton mot de passe."
+        "title": "Lien de réinitialisation indisponible",
+        "copy": "Ce lien a peut-être expiré, est incorrect ou a déjà servi. Demande un nouveau lien pour continuer."
       },
       "sent": {
-        "title": "Vérifie ta boîte mail.",
-        "copy": "Si un compte est associé à cette adresse, tu recevras un lien pour réinitialiser ton mot de passe."
+        "title": "Vérifie ta boîte mail",
+        "copy": "Si un compte est associé à cette adresse, tu recevras un lien de réinitialisation."
       },
       "updated": {
-        "title": "Mot de passe mis à jour.",
+        "title": "Mot de passe mis à jour",
         "copy": "Reconnecte-toi avec ton nouveau mot de passe."
+      },
+      "resetWarning": {
+        "title": "Mot de passe modifié",
+        "copy": "La déconnexion sur les autres appareils n’a pas pu être confirmée. Reconnecte-toi avec ton nouveau mot de passe."
       }
     },
     "errors": {
@@ -490,7 +515,7 @@
       "invalid_credentials": "L’adresse e-mail ou le mot de passe est incorrect.",
       "access_denied": "Ce compte n’a pas accès à l’espace de gestion.",
       "invalid_email": "Saisis une adresse e-mail valide.",
-      "invalid_name": "Indique ton prénom et ton nom.",
+      "invalid_name": "Indique ton prénom et ton nom (100 caractères maximum).",
       "weak_password": "Choisis un mot de passe de 12 à 128 caractères.",
       "password_mismatch": "Les deux mots de passe doivent être identiques.",
       "same_password": "Choisis un mot de passe différent du précédent.",
