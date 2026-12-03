@@ -19,7 +19,7 @@ const props = defineProps<{
   disabled?: boolean
   searchable?: boolean
   name?: string
-  appearance?: 'catalog'
+  appearance?: 'catalog' | 'workspace'
 }>()
 const value = defineModel<string>()
 const { t } = useI18n()
@@ -67,7 +67,20 @@ function positionPanel() {
   const emptyHeight = element.querySelector('.select-empty')?.clientHeight ?? 0
   const desired = Math.min(320, listHeight + contentHeight + emptyHeight + 10)
   const flip = below < desired && above > below
-  element.style.left = Math.max(gap, Math.min(props.appearance === 'catalog' ? bounds.right - width : bounds.left, document.documentElement.clientWidth - width - gap)) + 'px'
+  const viewportLeft = viewport?.offsetLeft ?? 0
+  const viewportRight = viewportLeft + (viewport?.width ?? document.documentElement.clientWidth)
+  const parent = props.appearance === 'workspace'
+    ? button.closest('.workspace-popover[data-variant=filters]')?.getBoundingClientRect() : undefined
+  const side = parent && (viewportRight-parent.right >= width+gap*2 ? parent.right+gap
+    : parent.left-viewportLeft >= width+gap*2 ? parent.left-width-gap : undefined)
+  if (side !== undefined) {
+    element.style.left = side+'px'
+    element.style.maxHeight = Math.max(0,Math.min(320,viewportBottom-viewportTop-gap*2))+'px'
+    element.style.top = Math.max(viewportTop+gap,Math.min(bounds.top,viewportBottom-element.offsetHeight-gap))+'px'
+    element.dataset.side = 'below'
+    return
+  }
+  element.style.left = Math.max(viewportLeft+gap, Math.min(props.appearance === 'catalog' ? bounds.right - width : bounds.left, viewportRight - width - gap)) + 'px'
   element.style.maxHeight = Math.max(0, Math.min(320, flip ? above : below)) + 'px'
   const top = flip ? bounds.top - gap - element.offsetHeight : bounds.bottom + gap
   element.style.top = Math.max(viewportTop + gap, Math.min(top, viewportBottom - element.offsetHeight - gap)) + 'px'
@@ -82,7 +95,10 @@ async function show(fromEnd = false) {
   open.value = true
   active.value = enabled.value.find(option => option.value === value.value)?.value
     ?? (fromEnd ? enabled.value.at(-1)?.value : enabled.value[0]?.value)
-  if (!element.matches(':popover-open')) element.showPopover()
+  if (!element.matches(':popover-open')) {
+    if (props.appearance === 'workspace') element.showPopover({source:trigger.value ?? undefined})
+    else element.showPopover()
+  }
   positionPanel()
   transition?.timeScale(1).play()
 

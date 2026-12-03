@@ -9,6 +9,8 @@ const props = withDefaults(defineProps<{
   suffix?: string
   type?: 'text' | 'email' | 'tel' | 'search' | 'password' | 'url'
   disabled?: boolean
+  appearance?: 'workspace'
+  hideLabel?: boolean
 }>(), { type: 'text' })
 const value = defineModel<string>()
 const id = useId()
@@ -18,8 +20,8 @@ defineExpose({ focus: () => input.value?.focus() })
 </script>
 
 <template>
-  <div class="street-field">
-    <label class="street-label" :for="id">{{ label }}</label>
+  <div class="street-field" :data-appearance="appearance">
+    <label class="street-label" :class="{ 'sr-only':hideLabel }" :for="id">{{ label }}</label>
     <div class="street-control" :data-invalid="error ? '' : undefined" :data-disabled="disabled ? '' : undefined">
       <Icon v-if="icon" :name="icon" class="street-icon" aria-hidden="true" />
       <span v-if="prefix" :id="id + '-prefix'" class="street-affix">{{ prefix }}</span>

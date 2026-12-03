@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { gsap } from 'gsap'
 
-const props = defineProps<{ title: string; label: string; desktop: boolean; above: boolean; center?: boolean }>()
+const props = defineProps<{ title: string; label: string; desktop: boolean; above: boolean; center?: boolean; variant?: 'options' | 'filters' }>()
 const open = defineModel<boolean>({ required:true })
 const anchor = defineModel<HTMLElement | null>('anchor', { required:true })
 const id = useId()
@@ -16,17 +16,36 @@ function position() {
     close()
     return
   }
-  if (!props.desktop || !anchor.value || !layer.value?.matches(':popover-open')) return
+  if (!anchor.value || !layer.value) return
+  const visual = window.visualViewport
+  const top = visual?.offsetTop ?? 0
+  const height = visual?.height ?? document.documentElement.clientHeight
+  const left = visual?.offsetLeft ?? 0
+  const right = left + (visual?.width ?? document.documentElement.clientWidth)
+  if (!props.desktop) {
+    if (props.variant === 'filters') {
+      layer.value.style.setProperty('--layer-viewport-top',top+'px')
+      layer.value.style.setProperty('--layer-viewport-height',height+'px')
+    }
+    return
+  }
+  if (!layer.value.matches(':popover-open')) return
   const rect = anchor.value.getBoundingClientRect()
   const width = layer.value.offsetWidth
-  const viewport = document.documentElement
-  const below = viewport.clientHeight - rect.bottom
-  const above = props.above ? rect.top >= 150 || rect.top >= below : below < 150 && rect.top > below
-  const available = above ? rect.top : below
-  layer.value.style.setProperty('--layer-max-height', Math.max(40,available - 16) + 'px')
-  layer.value.style.left = Math.max(8,Math.min(props.above ? rect.left : rect.right-width,viewport.clientWidth-width-8)) + 'px'
-  layer.value.style.top = above ? 'auto' : rect.bottom+7+'px'
-  layer.value.style.bottom = above ? viewport.clientHeight-rect.top+7+'px' : 'auto'
+  const aboveSpace = Math.max(0,Math.min(rect.top,top+height)-top-15)
+  const belowSpace = Math.max(0,top+height-Math.max(rect.bottom,top)-15)
+  const measured = panel.value
+  const body = measured?.querySelector('.workspace-layer-body')
+  const desired = (measured?.scrollHeight ?? 0) + (body ? Math.max(0,body.scrollHeight-body.clientHeight) : 0)
+  const above = props.above ? aboveSpace >= desired || aboveSpace > belowSpace : belowSpace < desired && aboveSpace > belowSpace
+  const space = above ? aboveSpace : belowSpace
+  const fitsBesideTrigger = props.variant !== 'filters' || space >= Math.min(desired,220)
+  layer.value.style.setProperty('--layer-max-height',Math.max(0,fitsBesideTrigger ? space : height-16)+'px')
+  const x = props.above || props.variant === 'options' ? rect.left : rect.right-width
+  layer.value.style.left = Math.max(left+8,Math.min(x,right-width-8))+'px'
+  const y = above ? rect.top-layer.value.offsetHeight-7 : rect.bottom+7
+  layer.value.style.top = Math.max(top+8,Math.min(y,top+height-layer.value.offsetHeight-8))+'px'
+  layer.value.style.bottom = 'auto'
 }
 
 function close(restore = false) {
@@ -50,6 +69,7 @@ async function sync(show: boolean) {
     const dialog = element as HTMLDialogElement
     if (show && !dialog.open) dialog.showModal()
     else if (!show && dialog.open) dialog.close()
+    if (show) position()
   }
   if (show) animate?.()
 }
@@ -64,6 +84,8 @@ watch([open,anchor,()=>props.desktop],([show]) => sync(show),{flush:'post'})
 onMounted(() => {
   window.addEventListener('resize',position)
   window.addEventListener('scroll',position,{passive:true})
+  window.visualViewport?.addEventListener('resize',position)
+  window.visualViewport?.addEventListener('scroll',position)
   context = $gsap?.context(() => {}, document.documentElement)
   animate = () => context?.add(() => {
     if (!panel.value || !window.matchMedia('(prefers-reduced-motion: no-preference)').matches) return
@@ -75,6 +97,8 @@ onMounted(() => {
 onUnmounted(() => {
   window.removeEventListener('resize',position)
   window.removeEventListener('scroll',position)
+  window.visualViewport?.removeEventListener('resize',position)
+  window.visualViewport?.removeEventListener('scroll',position)
   context?.revert()
 })
 </script>
@@ -82,18 +106,23 @@ onUnmounted(() => {
 <template>
   <component :is="desktop ? 'div' : 'dialog'" :id="label" ref="layer" class="workspace-layer"
     :class="desktop ? 'workspace-popover' : ['workspace-sheet', { 'workspace-layer-center':center }]" :popover="desktop ? 'auto' : undefined"
+    :data-variant="variant"
     :role="desktop ? 'region' : undefined" :aria-labelledby="id"
     @toggle="desktop && syncNative($event)" @close="!desktop && syncNative($event)"
     @cancel.prevent="close(true)" @keydown.esc="desktop && close(true)" @click.self="!desktop && close(true)">
     <div ref="panel" class="workspace-layer-panel">
-      <header v-if="!desktop" class="workspace-layer-title">
+      <header v-if="!desktop || variant==='filters'" class="workspace-layer-title">
         <h2 :id="id"><span class="workspace-stripes" aria-hidden="true" />{{ title }}</h2>
         <button type="button" autofocus class="workspace-layer-close" :aria-label="$t('foundation.controls.close')" @click="close(true)">
           <Icon name="ph:x" aria-hidden="true" />
         </button>
       </header>
       <span v-else :id="id" class="sr-only">{{ title }}</span>
-      <slot />
+      <template v-if="variant==='filters'">
+        <div class="workspace-layer-body"><slot /></div>
+        <footer class="workspace-layer-footer"><slot name="footer" /></footer>
+      </template>
+      <slot v-else />
     </div>
   </component>
 </template>

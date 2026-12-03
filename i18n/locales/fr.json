@@ -1,6 +1,12 @@
 {
   "inventory": {
     "intro": "Organise, publie et mets en avant tes articles.",
+    "introShort": "Organise ton catalogue.",
+    "advancedTitle": "Filtres avancés",
+    "loadingCategories": "Chargement des catégories…",
+    "categoriesUnavailable": "Catégories indisponibles.",
+    "noCategories": "Aucune catégorie pour le moment.",
+    "reset": "Réinitialiser",
     "total": "Articles au total",
     "publication": "Statut de publication",
     "product": "Produit",

@@ -10,6 +10,7 @@ const params=computed(()=>Object.fromEntries(['q','category','tab','availability
 const requestKey=computed(()=>JSON.stringify(params.value))
 const {data,error,pending,refresh}=await useAsyncData('admin-inventory',(_, {signal})=>$fetch<Inventory>('/api/admin/inventory',{query:params.value,signal}),{server:false,watch:[requestKey]})
 const tab=computed(()=>inventoryTabs.find(key=>key===query('tab'))||'all')
+const selectedCategory=computed(()=>data.value?.categories.find(item=>item.id===query('category'))?.name)
 const page=computed(()=>data.value?.page||1)
 const pages=computed(()=>Math.ceil((data.value?.matches||0)/inventoryPageSize))
 const numbers=computed(()=>Array.from({length:Math.min(5,pages.value)},(_,i)=>Math.max(1,Math.min(page.value-2,pages.value-4))+i))
@@ -27,10 +28,13 @@ const layer=ref<'category'|'tab'|'filters'|'product'|'bulk'|'confirm'>('category
 const layerOpen=ref(false)
 const anchor=shallowRef<HTMLElement|null>(null)
 const layerId=useId()
+const filtersId=useId()
 const product=ref<InventoryProduct>()
 const confirmation=ref<{action:InventoryAction;items:InventoryProduct[]}>()
 const working=ref(false)
 const advanced=reactive({availability:'',promo:false,min:'',max:'',sort:'newest'})
+const stockOptions=computed(()=>[{value:'',label:t('inventory.any')},...inventoryAvailability.map(value=>({value,label:t('inventory.stock.'+value)}))])
+const sortOptions=computed(()=>inventorySorts.map(value=>({value,label:t('inventory.sorts.'+value)})))
 const filterCount=computed(()=>['promo','availability','min','max'].filter(key=>query(key)).length)
 const actionIcons:Record<InventoryAction,string>={publish:'ph:check',hide:'ph:eye-slash',archive:'ph:archive',restore:'ph:arrow-counter-clockwise'}
 const invalidRange=computed(()=>advanced.min!=='' && advanced.max!=='' && Number(advanced.min)>Number(advanced.max))
@@ -116,7 +120,7 @@ async function mutate() {
 <template>
   <div class="inventory" :aria-busy="pending">
     <header class="inventory-intro">
-      <div><h1><span class="workspace-stripes" aria-hidden="true" />{{ t('workspace.products') }}</h1><p>{{ t('inventory.intro') }}</p></div>
+      <div><h1><span class="workspace-stripes" aria-hidden="true" />{{ t('workspace.products') }}</h1><p><span>{{ t('inventory.intro') }}</span><span class="inventory-intro-short">{{ t('inventory.introShort') }}</span></p></div>
       <AdminWorkspaceAction to="/admin/produits/nouveau" :label="t('workspace.addProduct')" :compact-label="t('workspace.add')" />
     </header>
     <div class="inventory-summary">
@@ -130,23 +134,22 @@ async function mutate() {
         {{ t('inventory.tabs.'+key) }}<template v-if="tabCount(key)!==undefined"> ({{ tabCount(key) }})</template>
       </button>
     </nav>
-    <button class="workspace-button inventory-tab-mobile" type="button" :aria-expanded="layerOpen && layer==='tab'" @click="openLayer('tab',$event)"><span>{{ t('inventory.tabs.'+tab) }}<template v-if="tabCount(tab)!==undefined"> ({{ tabCount(tab) }})</template></span><Icon name="ph:caret-down" /></button>
     <div class="inventory-tools">
-      <label class="inventory-search">
-        <Icon name="ph:magnifying-glass" aria-hidden="true" />
-        <input :value="search" type="search" maxlength="100" :aria-label="t('inventory.search')" :placeholder="t('inventory.search')" @input="schedule(($event.target as HTMLInputElement).value)">
-        <button v-if="search" type="button" :aria-label="t('inventory.clearSearch')" @click="schedule('')"><Icon name="ph:x" /></button>
-      </label>
-      <button class="workspace-button inventory-category" type="button" :aria-expanded="layerOpen && layer==='category'" @click="openLayer('category',$event)">
-        <span>{{ data?.categories.find(item=>item.id===query('category'))?.name || t('inventory.category') }}</span><Icon name="ph:caret-down" />
+      <div class="inventory-search"><StreetTextInput appearance="workspace" hide-label icon="ph:magnifying-glass"
+        :model-value="search" :label="t('inventory.search')" :placeholder="t('inventory.search')" type="search" maxlength="100" @update:model-value="schedule($event ?? '')">
+        <template #trailing><button v-if="search" type="button" :aria-label="t('inventory.clearSearch')" @click="schedule('')"><Icon name="ph:x" /></button></template>
+      </StreetTextInput></div>
+      <button class="workspace-button inventory-tab-mobile" type="button" :aria-expanded="layerOpen && layer==='tab'" :aria-controls="layerId" @click="openLayer('tab',$event)"><span>{{ t('inventory.tabs.'+tab) }}<template v-if="tabCount(tab)!==undefined"> ({{ tabCount(tab) }})</template></span><Icon name="ph:caret-down" aria-hidden="true" /></button>
+      <button class="workspace-button inventory-category" type="button" :data-selected="!!selectedCategory"
+        :aria-label="selectedCategory ? t('inventory.category') + ' — ' + selectedCategory : t('inventory.category')"
+        :title="selectedCategory" :aria-expanded="layerOpen && layer==='category'" :aria-controls="layerId" @click="openLayer('category',$event)">
+        <Icon class="inventory-category-icon" name="ph:folder-simple" aria-hidden="true" /><span class="inventory-category-label">{{ selectedCategory || t('inventory.category') }}</span><Icon class="inventory-category-chevron" name="ph:caret-down" aria-hidden="true" />
       </button>
       <button class="workspace-button inventory-filter" type="button" :aria-label="t('inventory.layers.filters')" :aria-expanded="layerOpen && layer==='filters'" @click="openLayer('filters',$event)">
         <Icon name="ph:funnel" /><span>{{ t('inventory.layers.filters') }}</span><b v-if="filterCount">{{ filterCount }}</b>
       </button>
-      <div class="inventory-views" role="group" :aria-label="t('inventory.view')">
-        <button type="button" :aria-label="t('inventory.desk')" :aria-pressed="view==='desk'" @click="preferred='desk'"><Icon name="ph:list-bullets" /></button>
-        <button type="button" :aria-label="t('inventory.showroom')" :aria-pressed="view==='showroom'" @click="preferred='showroom'"><Icon name="ph:squares-four" /></button>
-      </div>
+      <AdminWorkspaceSegments class="inventory-views" :second="view==='showroom'" :label="t('inventory.view')"
+        :first-label="t('inventory.desk')" :second-label="t('inventory.showroom')" @change="preferred=$event?'showroom':'desk'" />
     </div>
 
     <div v-if="feedback" class="inventory-feedback" :role="feedback.error?'alert':'status'">
@@ -197,21 +200,23 @@ async function mutate() {
         <button type="button" class="workspace-button" :disabled="page>=pages" :aria-label="t('inventory.next')" @click="change({page:String(page+1)},false)"><Icon name="ph:arrow-right" /></button></div>
     </nav>
 
-    <AdminWorkspaceLayer v-model="layerOpen" v-model:anchor="anchor" :label="layerId" :title="layerTitle" :center="layer==='confirm'&&!mobile" :desktop="!mobile && layer!=='confirm'" :above="false">
+    <AdminWorkspaceLayer v-model="layerOpen" v-model:anchor="anchor" :label="layerId"
+      :title="layer==='filters' ? t('inventory.advancedTitle') : layerTitle" :center="layer==='confirm'&&!mobile"
+      :desktop="!mobile && layer!=='confirm'" :above="false" :variant="layer==='filters'?'filters':layer==='category'?'options':undefined">
       <div v-if="layer==='category'||layer==='tab'" class="inventory-options">
         <template v-if="layer==='category'">
-          <button class="workspace-layer-item" type="button" :aria-pressed="!query('category')" @click="choose({category:undefined})"><Icon name="ph:folders" />{{ t('inventory.allCategories') }}</button>
-          <button v-for="item in data?.categories" :key="item.id" type="button" class="workspace-layer-item" :aria-pressed="query('category')===item.id" @click="choose({category:item.id})"><Icon name="ph:folder-simple" />{{ item.name }}</button>
+          <button class="workspace-layer-item" type="button" :aria-pressed="!query('category')" @click="choose({category:undefined})"><Icon name="ph:folders" /><span>{{ t('inventory.allCategories') }}</span><Icon v-if="!query('category')" name="ph:check" /></button>
+          <button v-for="item in data?.categories" :key="item.id" type="button" class="workspace-layer-item" :aria-pressed="query('category')===item.id" @click="choose({category:item.id})"><Icon name="ph:folder-simple" /><span>{{ item.name }}</span><Icon v-if="query('category')===item.id" name="ph:check" /></button>
+          <p v-if="!data?.categories.length" class="inventory-option-note" role="status">{{ t(error?'inventory.categoriesUnavailable':!data?'inventory.loadingCategories':'inventory.noCategories') }}</p>
         </template>
         <button v-for="key in layer==='tab'?inventoryTabs:[]" :key="key" type="button" class="workspace-layer-item" :aria-pressed="tab===key" @click="choose({tab:key==='all'?undefined:key})"><Icon name="ph:circle" />{{ t('inventory.tabs.'+key) }} <span v-if="tabCount(key)!==undefined">{{ tabCount(key) }}</span></button>
       </div>
-      <form v-else-if="layer==='filters'" class="inventory-filters" @submit.prevent="applyFilters">
+      <form v-else-if="layer==='filters'" :id="filtersId" class="inventory-filters" @submit.prevent="applyFilters">
         <label class="inventory-check"><input v-model="advanced.promo" type="checkbox">{{ t('workspace.promotion') }}</label>
-        <label>{{ t('inventory.availability') }}<select v-model="advanced.availability"><option value="">{{ t('inventory.any') }}</option><option v-for="key in inventoryAvailability" :key="key" :value="key">{{ t('inventory.stock.'+key) }}</option></select></label>
-        <div class="inventory-prices"><label>{{ t('inventory.min') }}<input v-model="advanced.min" type="number" min="0" max="2147483647"></label><label>{{ t('inventory.max') }}<input v-model="advanced.max" type="number" min="0" max="2147483647"></label></div>
-        <label>{{ t('inventory.sort') }}<select v-model="advanced.sort"><option v-for="key in inventorySorts" :key="key" :value="key">{{ t('inventory.sorts.'+key) }}</option></select></label>
+        <StreetSelect v-model="advanced.availability" appearance="workspace" :label="t('inventory.availability')" :options="stockOptions" />
+        <div class="inventory-prices"><label>{{ t('inventory.min') }}<input v-model="advanced.min" class="workspace-number" placeholder="0" type="number" inputmode="numeric" min="0" max="2147483647"></label><label>{{ t('inventory.max') }}<input v-model="advanced.max" class="workspace-number" placeholder="—" type="number" inputmode="numeric" min="0" max="2147483647"></label></div>
+        <StreetSelect v-model="advanced.sort" appearance="workspace" :label="t('inventory.sort')" :options="sortOptions" />
         <p v-if="invalidRange" role="alert">{{ t('inventory.invalidRange') }}</p>
-        <div class="inventory-layer-actions"><button type="button" class="workspace-button" @click="layerOpen=false; clearFilters()">{{ t('inventory.clear') }}</button><button type="submit" class="workspace-button inventory-accent" :disabled="invalidRange">{{ t('inventory.apply') }}</button></div>
       </form>
       <div v-else-if="layer==='product'&&product" class="inventory-options">
         <p class="inventory-context-name">{{ product.name }} <small>#{{ product.reference }}</small></p>
@@ -226,6 +231,7 @@ async function mutate() {
           <button type="button" class="workspace-button inventory-accent" :disabled="working" @click="mutate">{{ t(working?'inventory.working':'inventory.confirm') }}</button>
         </div>
       </div>
+      <template #footer><div class="inventory-layer-actions"><button type="button" class="workspace-button" @click="layerOpen=false; clearFilters()">{{ t('inventory.reset') }}</button><button type="submit" :form="filtersId" class="workspace-button inventory-accent" :disabled="invalidRange">{{ t('inventory.apply') }}</button></div></template>
     </AdminWorkspaceLayer>
   </div>
 </template>
