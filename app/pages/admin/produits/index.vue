@@ -110,7 +110,7 @@ async function mutate() {
     if(data.value && Number(query('page')||1)!==data.value.page) await change({page:data.value.page>1?String(data.value.page):undefined},false,true)
   } catch(failure) {
     const status=(failure as {data?:{statusMessage?:string}}).data?.statusMessage
-    feedback.value={message:t(status==='inventory_category_hidden'?'inventory.categoryHidden':status==='inventory_state_conflict'?'inventory.conflict':'inventory.updateError'),error:true}
+    feedback.value={message:t(status==='inventory_configuration_incomplete'?'config.publicationIncomplete':status==='inventory_category_hidden'?'inventory.categoryHidden':status==='inventory_state_conflict'?'inventory.conflict':'inventory.updateError'),error:true}
     layerOpen.value=false
     await refresh()
   } finally {working.value=false}
@@ -220,6 +220,7 @@ async function mutate() {
       </form>
       <div v-else-if="layer==='product'&&product" class="inventory-options">
         <p class="inventory-context-name">{{ product.name }} <small>#{{ product.reference }}</small></p>
+        <NuxtLink class="workspace-layer-item" :to="'/admin/produits/'+product.id" @click="layerOpen=false"><Icon name="ph:eye" />{{ t('config.detail') }}</NuxtLink>
         <NuxtLink class="workspace-layer-item" :to="'/admin/produits/'+product.id+'/modifier'" @click="layerOpen=false"><Icon name="ph:pencil-simple" />{{ t('inventory.edit') }}</NuxtLink>
         <button v-for="action in inventoryActions.filter(action=>product&&inventoryCan(action,product))" :key="action" type="button" class="workspace-layer-item" @click="product && ask(action,[product])"><Icon :name="actionIcons[action]" />{{ t('inventory.actions.'+action) }}</button>
       </div>

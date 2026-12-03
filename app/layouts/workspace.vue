@@ -165,3 +165,6 @@ onUnmounted(() => motion?.revert())
 <style src="~/assets/css/admin-workspace.css"></style>
 <style src="~/assets/css/admin-layers.css"></style>
 <style src="~/assets/css/admin-controls.css"></style>
+
+<style src="~/assets/css/product-studio.css"></style>
+<style src="~/assets/css/product-configuration.css"></style>

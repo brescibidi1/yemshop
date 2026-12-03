@@ -5,13 +5,17 @@ import { studioMoney, studioSections, studioSlugPattern, type StudioCategory, ty
 const props = defineProps<{ id?: string }>()
 const { t, product, categories, editor, dirty, attempted, manualSlug, notice, price, validPromo, identityReady, pricingReady, status, error, refresh, setName, save } = useProductStudio(props.id)
 const media = useProductMedia(product)
+const configuration = useStudioConfiguration(product)
+const configurationPreview = computed(() => ({ ...configuration.model.value, variants:configuration.variants.value }))
+const publishPending = ref(false)
 const { coverImage, dirty: mediaDirty, busy: mediaBusy } = media
 const submitting = ref(false)
-const unsaved = computed(() => dirty.value || mediaDirty.value)
+const unsaved = computed(() => dirty.value || mediaDirty.value || configuration.dirty.value)
 const { $gsap } = useNuxtApp()
 const root = useTemplateRef<HTMLElement>('root')
 const panel = useTemplateRef<HTMLElement>('panel')
 const section = ref<StudioSection>('identity')
+const configurationSection = computed<StudioSection>(() => ['variants','availability','details'].includes(section.value) ? section.value : 'variants')
 const index = computed(() => studioSections.indexOf(section.value))
 const advancedOpen = ref(false)
 const archived = computed(() => product.value?.publication === 'archived')
@@ -24,7 +28,7 @@ const options = computed(() => categories.value.map(item => ({
 })))
 const title = computed(() => t(props.id ? 'studio.editTitle' : 'studio.newTitle'))
 const saveLabel = computed(() => t(submitting.value ? 'studio.saving' : product.value?.publication === 'published' ? 'studio.saveChanges' : 'studio.saveDraft'))
-const layer = ref<'category' | 'preview' | 'discard'>('category')
+const layer = ref<'category' | 'preview' | 'discard' | 'variants' | 'categoryVisibility'>('category')
 const layerOpen = ref(false)
 const layerId = useId()
 const anchor = shallowRef<HTMLElement | null>(null)
@@ -39,16 +43,16 @@ let allowLeave = false
 let settleLeave: ((allow: boolean) => void) | undefined
 
 const readiness = computed(() => [
-  identityReady.value && !liveCategoryInvalid.value ? 'complete' : 'missing',
-  mediaDirty.value ? 'pending' : product.value?.product_images.length ? 'complete' : 'missing',
+  identityReady.value && category.value?.is_visible ? 'complete' : 'missing',
+  mediaDirty.value ? 'pending' : product.value?.product_images.length ? 'complete' : 'optional',
   pricingReady.value ? 'complete' : 'missing',
-  product.value?.product_options.length || product.value?.product_variants.length ? 'configured' : 'optional',
-  product.value?.stock_quantity != null || (product.value && product.value.availability !== 'confirmation') ? 'configured' : 'optional',
-  product.value?.product_specifications.length || product.value?.product_highlights.length || product.value?.care_instructions?.length ? 'configured' : 'optional',
+  configuration.variantsDirty.value ? 'pending' : configuration.ready.value ? (configuration.model.value.options.length ? 'configured' : 'optional') : 'missing',
+  configuration.availabilityDirty.value ? 'pending' : product.value?.stock_quantity != null || (product.value && product.value.availability !== 'confirmation') ? 'configured' : 'optional',
+  configuration.detailsDirty.value ? 'pending' : product.value?.product_specifications.length || product.value?.product_highlights.length || product.value?.care_instructions?.length ? 'configured' : 'optional',
 ])
 
 function available(item: StudioSection) {
-  return item === 'identity' || item === 'photo' || item === 'pricing'
+  return studioSections.includes(item)
 }
 
 async function move(item: StudioSection) {
@@ -84,41 +88,92 @@ async function createCategory() {
   }
 }
 
-async function submit() {
+async function submit(publish = false, confirmed = false) {
   if (submitting.value || media.busy.value || archived.value) return
   if (liveCategoryInvalid.value) {
     notice.value = { key: 'hiddenCategory', error: true }
     await move('identity')
     return
   }
+  if (configuration.removed.value.length && !confirmed) {
+    publishPending.value = publish
+    layer.value = 'variants'
+    anchor.value = null
+    layerOpen.value = true
+    return
+  }
   submitting.value = true
   try {
     if (!studioSlugPattern.test(editor.slug) || (props.id && !editor.reference.trim())) advancedOpen.value = true
     if (!product.value || dirty.value) {
-      const id = await save()
-      if (!id) {
+      if (!await save()) {
         if (!identityReady.value || !pricingReady.value) await move(identityReady.value ? 'pricing' : 'identity')
         return
       }
     }
-    const saved = product.value
-    if (!saved) return
-    if (media.dirty.value) {
-      notice.value = undefined
-      if (!await media.persist(saved)) {
-        await move('photo')
+    if (!product.value) return
+    notice.value = undefined
+    if (configuration.dirty.value && !await configuration.persist(product.value)) {
+      await move(configurationSection.value)
+      return
+    }
+    if (media.dirty.value && !await media.persist(product.value)) {
+      await move('photo')
+      return
+    }
+    if (publish) {
+      if (!category.value?.is_visible) {
+        layer.value = 'categoryVisibility'
+        anchor.value = null
+        layerOpen.value = true
+        await move('identity')
         return
       }
+      if (!configuration.ready.value) {
+        configuration.message.value = 'publicationIncomplete'
+        await move('variants')
+        return
+      }
+      const result = await $fetch<StudioProduct>('/api/admin/product-publication', {
+        method:'POST', body:{ product:product.value.id, version:product.value.updated_at },
+      })
+      product.value = result
+      clearNuxtData('admin-inventory')
     }
-    notice.value = { key: 'saved', error: false }
+    notice.value = { key: publish ? 'published' : 'saved', error: false }
     if (!props.id) {
       allowLeave = true
-      savedProduct.value = saved.id
-      await navigateTo('/admin/produits/' + saved.id + '/modifier', { replace: true })
+      savedProduct.value = product.value.id
+      await navigateTo('/admin/produits/' + product.value.id + '/modifier', { replace: true })
     }
+  } catch (cause) {
+    const code = (cause as { data?: { statusMessage?: string } }).data?.statusMessage
+    notice.value = { key: code === 'staleProduct' ? 'staleProduct' : code === 'hiddenCategory' ? 'hiddenCategory' : 'publicationFailed', error:true }
   } finally {
     submitting.value = false
   }
+}
+
+async function enableCategory() {
+  if (!product.value || submitting.value || editor.categoryId !== product.value.category_id) return
+  submitting.value = true
+  try {
+    const id = await $fetch<string>('/api/admin/product-configuration', {
+      method:'POST', body:{ product:product.value.id, version:product.value.updated_at, enableCategory:true },
+    })
+    categories.value = categories.value.map(item => item.id === id ? { ...item, is_visible:true } : item)
+    layerOpen.value = false
+    notice.value = { key:'categoryEnabled',error:false }
+    clearNuxtData('admin-inventory')
+  } catch {
+    notice.value = { key:'saveFailed',error:true }
+    layerOpen.value = false
+  } finally { submitting.value = false }
+}
+
+function confirmVariants() {
+  layerOpen.value = false
+  void submit(publishPending.value,true)
 }
 
 async function confirmNavigation() {
@@ -196,7 +251,8 @@ onUnmounted(() => {
       <div><h1><span class="studio-slash" aria-hidden="true">//</span>{{ title }}</h1><p>{{ t(id ? 'studio.editIntro' : 'studio.newIntro') }}</p></div>
       <div v-if="status === 'success'" class="studio-heading-actions">
         <button class="workspace-button studio-preview-trigger" type="button" @click="openLayer('preview', $event)"><Icon name="ph:eye" />{{ t('studio.preview') }}</button>
-        <button class="workspace-primary" type="button" :disabled="submitting || mediaBusy || archived" @click="submit"><Icon name="ph:floppy-disk" />{{ saveLabel }}</button>
+        <button class="workspace-primary" type="button" :disabled="submitting || mediaBusy || archived" @click="submit()"><Icon name="ph:floppy-disk" />{{ saveLabel }}</button>
+        <button v-if="!product || product.publication === 'draft'" class="workspace-button studio-publish" type="button" :disabled="submitting || mediaBusy" @click="submit(true)"><Icon name="ph:check" />{{ t('config.publish') }}</button>
       </div>
     </div>
     <div v-if="status === 'error'" class="studio-panel studio-load" role="alert">
@@ -231,6 +287,7 @@ onUnmounted(() => {
                   <StreetSelect v-model="editor.categoryId" appearance="workspace" :label="t('studio.category')" :options="options"
                     :searchable="options.length > 8" :disabled="archived || submitting" :placeholder="t(options.length ? 'studio.chooseCategory' : 'studio.noCategories')"
                     :error="attempted && !editor.categoryId ? t('studio.required') : undefined" />
+                  <p v-if="category && !category.is_visible" class="config-note">{{ t('config.categoryNotice') }}</p>
                   <button v-if="product?.publication !== 'published'" class="studio-inline" type="button" @click="openLayer('category', $event)"><Icon name="ph:plus" />{{ t('studio.createCategory') }}</button>
                 </div>
               </div>
@@ -246,8 +303,8 @@ onUnmounted(() => {
               </details>
             </div>
 
-            <AdminProductPhotoStudio v-else-if="section === 'photo'" :media="media" :desktop="desktop" :disabled="archived || submitting" @retry="submit" />
-            <div v-else class="studio-fields studio-pricing">
+            <AdminProductPhotoStudio v-else-if="section === 'photo'" :media="media" :desktop="desktop" :disabled="archived || submitting" @retry="submit()" />
+            <div v-else-if="section === 'pricing'" class="studio-fields studio-pricing">
               <p class="studio-section-intro">{{ t('studio.pricingIntro') }}</p>
               <AdminStudioCurrencyInput v-model="editor.price" :label="t('studio.price')" :error="attempted && price === null ? t('studio.priceInvalid') : undefined" />
               <div class="studio-promo">
@@ -261,6 +318,7 @@ onUnmounted(() => {
                 </div>
               </div>
             </div>
+            <AdminProductConfigurationFields v-else :config="configuration" :section="section" :base="price" :promo="validPromo" />
           </fieldset>
           <p v-if="unsaved" class="studio-unsaved" role="status"><Icon name="ph:circle-fill" />{{ t('studio.unsaved') }}</p>
         </section>
@@ -269,6 +327,7 @@ onUnmounted(() => {
           <section class="studio-panel">
             <h2><span class="studio-slash" aria-hidden="true">//</span>{{ t('studio.preview') }}</h2>
             <AdminProductStudioPreview :name="editor.name" :category="category?.name" :price="price" :promotion="validPromo" :cover="coverImage" />
+            <details class="studio-advanced"><summary><Icon name="ph:caret-right" />{{ t('config.previewDetails') }}</summary><AdminProductConfigurationOverview :configuration="configurationPreview" :price="price" :promo="validPromo" :photos="media.images.value" /></details>
           </section>
           <section class="studio-panel">
             <h2><span class="studio-slash" aria-hidden="true">//</span>{{ t('studio.readiness') }}</h2>
@@ -284,27 +343,35 @@ onUnmounted(() => {
         </aside>
       </div>
       <footer class="studio-actions" :class="{ 'studio-keyboard': keyboard }">
-        <button v-if="section !== 'pricing'" class="workspace-button" type="button" @click="move(section === 'identity' ? 'photo' : 'pricing')">{{ t('studio.next') }}<Icon name="ph:arrow-right" /></button>
-        <button v-else class="workspace-button" type="button" @click="move('photo')"><Icon name="ph:arrow-left" />{{ t('studio.previous') }}</button>
-        <button class="workspace-primary" type="button" :disabled="submitting || mediaBusy || archived" @click="submit">{{ saveLabel }}</button>
+        <button v-if="index < studioSections.length - 1" class="workspace-button studio-step-action" type="button" @click="move(studioSections[index+1]!)">{{ t('studio.next') }}<Icon name="ph:arrow-right" /></button>
+        <button v-else class="workspace-button studio-step-action" type="button" @click="move(studioSections[index-1]!)"><Icon name="ph:arrow-left" />{{ t('studio.previous') }}</button>
+        <button class="workspace-primary" type="button" :disabled="submitting || mediaBusy || archived" @click="submit()">{{ saveLabel }}</button>
+        <button v-if="!product || product.publication === 'draft'" class="workspace-button studio-publish" type="button" :disabled="submitting || mediaBusy" @click="submit(true)">{{ t('config.publish') }}</button>
       </footer>
     </template>
 
     <AdminWorkspaceLayer v-model="layerOpen" v-model:anchor="anchor" :label="layerId" :desktop="false" :above="false"
-      :center="desktop" variant="filters" class="studio-layer" :data-studio-layer="layer" :title="t('studio.' + (layer === 'category' ? 'createCategory' : layer === 'preview' ? 'preview' : 'discardTitle'))">
+      :center="desktop" variant="filters" class="studio-layer" :data-studio-layer="layer" :title="t(layer === 'categoryVisibility' ? 'config.enableCategory' : layer === 'variants' ? 'config.confirmRemovals' : 'studio.' + (layer === 'category' ? 'createCategory' : layer === 'preview' ? 'preview' : 'discardTitle'))">
       <div class="product-studio studio-layer-content street-objects">
         <form v-if="layer === 'category'" id="studio-category-form" @submit.prevent="createCategory">
           <StreetTextInput v-model="categoryName" appearance="workspace" :label="t('studio.categoryName')" maxlength="150"
             :disabled="categoryBusy" :error="categoryError ? t('studio.' + categoryError) : undefined" required />
           <p>{{ t('studio.categoryHint') }}</p>
         </form>
-        <AdminProductStudioPreview v-else-if="layer === 'preview'" :name="editor.name" :category="category?.name" :price="price" :promotion="validPromo" :cover="coverImage" />
+        <template v-else-if="layer === 'preview'"><AdminProductStudioPreview :name="editor.name" :category="category?.name" :price="price" :promotion="validPromo" :cover="coverImage" /><AdminProductConfigurationOverview :configuration="configurationPreview" :price="price" :promo="validPromo" :photos="media.images.value" /></template>
+        <p v-else-if="layer === 'variants'">{{ t('config.removalPending',{count:configuration.removed.value.length}) }}</p>
+        <p v-else-if="layer === 'categoryVisibility'">{{ t('config.categoryExplanation',{name:category?.name}) }}</p>
         <p v-else>{{ t('studio.discardBody') }}</p>
       </div>
       <template v-if="layer !== 'preview'" #footer>
         <template v-if="layer === 'category'">
           <button class="workspace-button" type="button" :disabled="categoryBusy" @click="layerOpen = false">{{ t('inventory.cancel') }}</button>
           <button class="workspace-button studio-dialog-primary" type="submit" form="studio-category-form" :disabled="categoryBusy">{{ t(categoryBusy ? 'studio.categorySaving' : 'studio.createCategoryConfirm') }}</button>
+        </template>
+        <template v-else-if="layer === 'variants' || layer === 'categoryVisibility'">
+          <button class="workspace-button" type="button" @click="layerOpen = false">{{ t('inventory.cancel') }}</button>
+          <button v-if="layer === 'variants'" class="workspace-button studio-dialog-primary" type="button" @click="confirmVariants">{{ t('inventory.confirm') }}</button>
+          <button v-else class="workspace-button studio-dialog-primary" type="button" :disabled="submitting" @click="enableCategory">{{ t('config.enableCategory') }}</button>
         </template>
         <template v-else-if="layer === 'discard'">
           <button class="workspace-button" type="button" @click="finishNavigation(true)">{{ t('studio.discard') }}</button>
@@ -314,5 +381,3 @@ onUnmounted(() => {
     </AdminWorkspaceLayer>
   </div>
 </template>
-
-<style src="~/assets/css/product-studio.css"></style>

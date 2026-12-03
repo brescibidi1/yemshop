@@ -1,0 +1,147 @@
+<script setup lang="ts">
+import { availabilityValues, configurationLimits, configuredAvailability, configuredPrice, optionPresets, variantLabel, type ProductVariant } from '~~/shared/product-configuration'
+import type { StudioConfigurationEditor } from '~/composables/useStudioConfiguration'
+const props = defineProps<{ config: StudioConfigurationEditor; section: string; base: number | null; promo: number | null }>()
+const { t } = useI18n()
+const { model, matrix, variants, newIds, removed, message, generate } = props.config
+const preset = ref('other')
+const presets = optionPresets.map(item => ({ value: item.key, label: t('config.presets.' + item.key) }))
+const availability = availabilityValues.map(value => ({ value, label: t('config.availability.' + value) }))
+const variantAvailability = [{ value:'', label:t('config.inherit') }, ...availability]
+const expanded = ref('')
+const suggested = reactive<Record<string, readonly string[]>>({})
+const newId = () => crypto.randomUUID()
+function addOption() {
+  const item = optionPresets.find(item => item.key === preset.value)
+  if (!item || model.value.options.length >= configurationLimits.options) return
+  const id = crypto.randomUUID()
+  model.value.options.push({ id, name:item.name, values:[] })
+  suggested[id] = item.values
+}
+function addValue(option: typeof model.value.options[number], label = '') {
+  if (option.values.length < configurationLimits.values) option.values.push({ id:newId(), label })
+}
+function toggleValue(option: typeof model.value.options[number], label: string) {
+  const index = option.values.findIndex(value => value.label === label)
+  if (index < 0) addValue(option, label)
+  else option.values.splice(index, 1)
+}
+function move<T>(rows: T[], index: number, direction: number) {
+  const destination = index + direction
+  if (destination < 0 || destination >= rows.length) return
+  const [item] = rows.splice(index, 1)
+  rows.splice(destination, 0, item!)
+}
+const bulkPrice = ref<number|null>(null)
+const bulkStock = ref<number|null>(null)
+const bulkState = ref('')
+function setPrices(value: number | null) {
+  for (const variant of variants.value) {
+    variant.regular_price_xof = value
+    if (value === null) variant.promotional_price_xof = null
+  }
+}
+function editPrice(variant: ProductVariant, value: number|null) {
+  variant.regular_price_xof = value
+  if (value === null) variant.promotional_price_xof = null
+}
+</script>
+
+<template>
+  <div class="studio-configuration">
+    <StreetInlineFeedback v-if="message" tone="error">{{ t(message === 'staleProduct' ? 'studio.' + message : 'config.' + message) }}</StreetInlineFeedback>
+    <template v-if="section === 'variants'">
+      <div class="config-row">
+        <StreetSelect v-model="preset" appearance="workspace" :label="t('config.preset')" :options="presets" />
+        <button type="button" class="workspace-button" :disabled="model.options.length >= configurationLimits.options" @click="addOption"><Icon name="ph:plus" />{{ t('config.addOption') }}</button>
+      </div>
+      <p v-if="!model.options.length" class="config-note">{{ t('config.simple') }}</p>
+      <section v-for="(option,index) in model.options" :key="option.id" class="config-group">
+        <div class="config-row">
+          <StreetTextInput v-model="option.name" appearance="workspace" :label="t('config.optionName')" maxlength="70" />
+          <button type="button" class="workspace-button config-icon" :aria-label="t('config.up')" :disabled="index === 0" @click="move(model.options,index,-1)"><Icon name="ph:arrow-up" /></button>
+          <button type="button" class="workspace-button config-icon" :aria-label="t('config.down')" :disabled="index === model.options.length - 1" @click="move(model.options,index,1)"><Icon name="ph:arrow-down" /></button>
+          <button type="button" class="workspace-button config-icon" :aria-label="t('config.removeOption')" @click="model.options.splice(index,1)"><Icon name="ph:trash" /></button>
+        </div>
+        <div v-if="suggested[option.id]?.length" class="config-chips">
+          <button v-for="label in suggested[option.id]" :key="label" type="button" class="workspace-button"
+            :aria-pressed="option.values.some(value => value.label === label)" @click="toggleValue(option,label)">{{ label }}</button>
+        </div>
+        <div class="config-values">
+          <div v-for="(value,valueIndex) in option.values" :key="value.id" class="config-row">
+            <StreetTextInput v-model="value.label" appearance="workspace" :label="t('config.value')" hide-label maxlength="70" />
+            <button type="button" class="workspace-button config-icon" :aria-label="t('config.removeValue')" @click="option.values.splice(valueIndex,1)"><Icon name="ph:x" /></button>
+          </div>
+        </div>
+        <button type="button" class="studio-inline" :disabled="option.values.length >= configurationLimits.values" @click="addValue(option)"><Icon name="ph:plus" />{{ t('config.addValue') }}</button>
+      </section>
+      <div v-if="model.options.length" class="config-row config-generate">
+        <button type="button" class="workspace-button" :disabled="!matrix?.length" @click="generate"><Icon name="ph:squares-four" />{{ t('config.generate') }}</button>
+        <p class="config-note">{{ matrix ? t('config.possible',{ count:matrix.length }) : t('config.variantLimit') }}</p>
+      </div>
+      <StreetInlineFeedback v-if="removed.length" tone="warning">{{ t('config.removalPending',{ count:removed.length }) }}</StreetInlineFeedback>
+      <details v-if="variants.length" class="studio-advanced">
+        <summary><Icon name="ph:caret-right" aria-hidden="true" />{{ t('config.bulk') }}</summary>
+        <div class="config-fields">
+          <div class="config-row"><AdminStudioNumberField v-model="bulkPrice" currency :label="t('config.override')" /><button type="button" class="workspace-button" :disabled="bulkPrice == null || Number.isNaN(bulkPrice)" @click="setPrices(bulkPrice)">{{ t('config.apply') }}</button></div>
+          <button type="button" class="workspace-button" @click="setPrices(null)">{{ t('config.inheritPrices') }}</button>
+          <div class="config-row"><StreetSelect v-model="bulkState" appearance="workspace" :label="t('config.availabilityLabel')" :options="variantAvailability" /><button type="button" class="workspace-button" @click="variants.forEach(item => item.availability = availabilityValues.find(value => value === bulkState) ?? null)">{{ t('config.apply') }}</button></div>
+          <div class="config-row"><AdminStudioNumberField v-model="bulkStock" :label="t('config.stock')" /><button type="button" class="workspace-button" :disabled="Number.isNaN(bulkStock)" @click="variants.forEach(item => item.stock_quantity = bulkStock)">{{ t('config.apply') }}</button></div>
+        </div>
+      </details>
+      <div v-if="variants.length" class="config-variants">
+        <article v-for="variant in variants" :key="variant.id" class="config-variant">
+          <button type="button" :aria-expanded="expanded === variant.id" @click="expanded = expanded === variant.id ? '' : variant.id">
+            <strong>{{ variantLabel(model.options,variant) }}</strong>
+            <small v-if="!newIds.has(variant.id)">{{ t('config.newVariant') }}</small>
+            <span>{{ t('config.availability.' + configuredAvailability(model,variant)) }}</span>
+            <Icon name="ph:caret-down" aria-hidden="true" />
+          </button>
+          <div v-if="expanded === variant.id" class="config-fields">
+            <StreetSwitch v-model="variant.is_active" compact :label="t('config.active')" />
+            <StreetTextInput :model-value="variant.reference ?? ''" appearance="workspace" :label="t('studio.reference')" maxlength="100" @update:model-value="variant.reference = $event?.trim() || null" />
+            <div class="config-grid">
+              <AdminStudioNumberField :model-value="variant.regular_price_xof" currency :label="t('config.override')" @update:model-value="editPrice(variant,$event)" />
+              <AdminStudioNumberField v-if="variant.regular_price_xof !== null" v-model="variant.promotional_price_xof" currency :label="t('config.variantPromo')" />
+              <StreetSelect :model-value="variant.availability ?? ''" appearance="workspace" :label="t('config.availabilityLabel')" :options="variantAvailability" @update:model-value="variant.availability = availabilityValues.find(value => value === $event) ?? null" />
+              <AdminStudioNumberField v-model="variant.stock_quantity" :label="t('config.stockOptional')" />
+            </div>
+            <span class="config-note">{{ t(variant.regular_price_xof === null ? 'config.inheritedPrice' : 'config.effectivePrice') }} <StreetPriceDisplay v-if="base !== null" :amount="configuredPrice(base,promo,variant).promo ?? configuredPrice(base,promo,variant).regular" /></span>
+          </div>
+        </article>
+      </div>
+    </template>
+
+    <template v-else-if="section === 'availability'">
+      <StreetSelect v-model="model.availability" appearance="workspace" :label="t('config.availabilityLabel')" :options="availability" />
+      <template v-if="!model.options.length">
+        <AdminStudioNumberField v-model="model.stock_quantity" :label="t('config.stock')" />
+        <p class="config-note">{{ t('config.stockHint') }}</p>
+      </template>
+      <p v-else class="config-note">{{ t('config.variantStockHint') }}</p>
+      <p class="config-note">{{ t('config.result') }} <strong>{{ t('config.availability.' + configuredAvailability({ ...model, variants })) }}</strong></p>
+    </template>
+
+    <template v-else>
+      <div v-for="(item,index) in model.specifications" :key="item.id" class="config-group">
+        <StreetTextInput v-model="item.label" appearance="workspace" :label="t('config.label')" maxlength="100" />
+        <StreetTextInput v-model="item.value" appearance="workspace" :label="t('config.value')" maxlength="500" />
+        <div class="config-row">
+          <button type="button" class="workspace-button config-icon" :aria-label="t('config.up')" :disabled="index === 0" @click="move(model.specifications,index,-1)"><Icon name="ph:arrow-up" /></button>
+          <button type="button" class="workspace-button config-icon" :aria-label="t('config.down')" :disabled="index === model.specifications.length - 1" @click="move(model.specifications,index,1)"><Icon name="ph:arrow-down" /></button>
+          <button type="button" class="workspace-button config-icon" :aria-label="t('config.remove')" @click="model.specifications.splice(index,1)"><Icon name="ph:trash" /></button>
+        </div>
+      </div>
+      <button class="workspace-button" type="button" :disabled="model.specifications.length >= configurationLimits.details" @click="model.specifications.push({ id:newId(), label:'', value:'' })"><Icon name="ph:plus" />{{ t('config.addSpecification') }}</button>
+      <h3>{{ t('config.highlights') }}</h3>
+      <div v-for="(item,index) in model.highlights" :key="item.id" class="config-row">
+        <StreetTextInput v-model="item.body" appearance="workspace" :label="t('config.highlight')" maxlength="250" />
+        <button type="button" class="workspace-button config-icon" :aria-label="t('config.up')" :disabled="index === 0" @click="move(model.highlights,index,-1)"><Icon name="ph:arrow-up" /></button>
+        <button type="button" class="workspace-button config-icon" :aria-label="t('config.down')" :disabled="index === model.highlights.length - 1" @click="move(model.highlights,index,1)"><Icon name="ph:arrow-down" /></button>
+        <button type="button" class="workspace-button config-icon" :aria-label="t('config.remove')" @click="model.highlights.splice(index,1)"><Icon name="ph:trash" /></button>
+      </div>
+      <button class="workspace-button" type="button" :disabled="model.highlights.length >= configurationLimits.details" @click="model.highlights.push({ id:newId(), body:'' })"><Icon name="ph:plus" />{{ t('config.addHighlight') }}</button>
+    </template>
+  </div>
+</template>
+

@@ -1,3 +1,4 @@
+import type { ProductOption, ProductVariant } from './product-configuration'
 import type { StudioImage } from './product-media'
 
 export const studioSlugPattern = /^[a-z0-9]+(?:-[a-z0-9]+)*$/
@@ -38,10 +39,10 @@ export interface StudioProduct {
   care_instructions: string[] | null
   updated_at: string
   product_images: StudioImage[]
-  product_options: { id: string }[]
-  product_variants: { id: string }[]
-  product_specifications: { id: string }[]
-  product_highlights: { id: string }[]
+  product_options: { id: string; name: string; sort_order: number; values: (ProductOption['values'][number] & { sort_order: number })[] }[]
+  product_variants: ProductVariant[]
+  product_specifications: { id: string; label: string; value: string; sort_order: number }[]
+  product_highlights: { id: string; body: string; sort_order: number }[]
 }
 
 export interface StudioData {

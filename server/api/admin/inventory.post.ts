@@ -15,6 +15,7 @@ export default defineEventHandler(async event => {
     throw createError({statusCode:400,statusMessage:'invalid_inventory_batch'})
   }
   const {data,error}=await privilegedClient(event).rpc('admin_change_publication',{ids:body.ids,action:body.action})
+  if(error?.message==='inventory_configuration_incomplete') throw createError({statusCode:409,statusMessage:error.message})
   if(error?.code==='P0001') throw createError({statusCode:409,statusMessage:error.message==='inventory_category_hidden'?'inventory_category_hidden':'inventory_state_conflict'})
   if(error || data!==body.ids.length) throw createError({statusCode:503,statusMessage:'inventory_unavailable'})
   return {changed:data as number}
