@@ -22,20 +22,10 @@
 .config-overview ul { display:grid; gap:4px; padding-left:17px; list-style:disc; }
 .config-overview dd { overflow-wrap:anywhere; }
 .config-overview dt { font-weight:750; }
-.studio-heading-actions .studio-publish { margin-left:8px; }
 @media(max-width:900px) {
-  .studio-actions:has(.studio-publish) { grid-template-columns:minmax(0,1fr) minmax(0,1fr); }
-  .studio-actions:has(.studio-publish) .studio-step-action { grid-column:1/-1; min-height:36px; }
-  .workspace .workspace-main:has(.studio-actions .studio-publish) { padding-bottom:calc(125px + env(safe-area-inset-bottom)); }
   .config-values { grid-template-columns:1fr; }
   .config-icon { flex-basis:42px; }
 }
 @media(max-width:420px) {
   .config-grid { grid-template-columns:1fr; }
-}
-
-
-@container studio (max-width: 795px) {
-  .studio-heading:has(.studio-publish) { flex-wrap:wrap; }
-  .studio-heading-actions:has(.studio-publish) { flex-wrap:wrap; max-width:100%; }
 }

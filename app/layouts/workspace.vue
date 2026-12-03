@@ -36,6 +36,8 @@ const logoutError = ref(false)
 const accountName = computed(() => account.value?.name || t('workspace.adminRole'))
 const initials = computed(() => account.value?.name?.split(/\s+/).slice(0,2).map(part=>Array.from(part)[0]).join('').toLocaleUpperCase('fr') || 'SL')
 const { path, active, title:current } = useWorkspaceRoute(groups)
+const breadcrumbGroup = computed(() => path.value === '/admin' ? undefined
+  : groups.value.find(group => group.items.some(item => active(item.to)))?.label)
 const moreActive = computed(() => ['/admin/categories','/admin/promotions','/admin/parametres','/admin/compte'].some(active))
 const accountLinks = computed(() => [...groups.value[3]!.items,{to:'/',label:t('workspace.viewStore')}])
 
@@ -104,11 +106,11 @@ onUnmounted(() => motion?.revert())
           :title="t(collapsed ? 'workspace.expand' : 'workspace.collapse')" :aria-expanded="!collapsed" @click="collapsed=!collapsed">
           <Icon :name="collapsed ? 'ph:sidebar-simple' : 'ph:sidebar'" aria-hidden="true" />
         </button>
+        <span class="workspace-topbar-divider" aria-hidden="true" />
         <nav class="workspace-breadcrumb" :aria-label="t('workspace.breadcrumb')">
-          <NuxtLink to="/admin" :aria-label="t('workspace.home')"><Icon name="ph:squares-four" aria-hidden="true" /></NuxtLink>
-          <span aria-hidden="true">/</span><span>{{ t(studioTitle ? 'workspace.groups.catalog' : 'workspace.groups.work') }}</span>
-          <template v-if="studioTitle"><span aria-hidden="true">/</span><NuxtLink to="/admin/produits">{{ t('workspace.products') }}</NuxtLink></template>
-          <span aria-hidden="true">/</span><strong aria-current="page">{{ studioTitle ?? current }}</strong>
+          <template v-if="breadcrumbGroup"><span>{{ breadcrumbGroup }}</span><span aria-hidden="true">/</span></template>
+          <template v-if="studioTitle"><NuxtLink to="/admin/produits">{{ t('workspace.products') }}</NuxtLink><span aria-hidden="true">/</span></template>
+          <strong aria-current="page">{{ studioTitle ?? current }}</strong>
         </nav>
         <NuxtLink to="/" class="workspace-button workspace-store-link">{{ t('workspace.viewStore') }} <Icon name="ph:arrow-up-right" aria-hidden="true" /></NuxtLink>
         <button type="button" class="workspace-avatar"  :aria-expanded="layerOpen && layerKind === 'topbar'" :aria-controls="layerId" :aria-label="t('workspace.accountOptions')" @click="openLayer('topbar',$event)">{{ initials }}</button>

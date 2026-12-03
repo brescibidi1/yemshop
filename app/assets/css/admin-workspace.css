@@ -13,12 +13,14 @@
 .workspace-groups section { margin:0 0 clamp(12px,3vh,26px); }
 .workspace-groups h2 { display:flex; gap:15px; align-items:center; padding:0 9px; margin:0 0 7px; color:#ded6d0; font-size:10px; font-weight:700; text-transform:uppercase; white-space:nowrap; }
 .workspace-groups h2 span { color:#afa6a0; font-variant-numeric:tabular-nums; }
-.workspace-groups a { position:relative; display:flex; align-items:center; gap:10px; min-height:39px; padding:4px 12px; border-radius:7px 0 0 7px; font-size:13px; font-weight:650; white-space:nowrap; transition:background-color .16s,color .16s; }
-.workspace-groups a:hover { background:#232122; }
-.workspace-groups a.is-current { background:#402111; color:#fff8f2; }
-.workspace-groups a.is-current::after { content:""; position:absolute; inset:0 4px 0 auto; width:6px; transform:skewX(-22deg); background:var(--street-accent); }
-.workspace-groups a .iconify { font-size:19px; flex:none; }
-.workspace-groups a.is-current .iconify { color:#ff8135; }
+.workspace-groups a { position:relative; display:flex; align-items:center; gap:10px; height:39px; padding:0 12px; border-radius:7px; font-size:13px; font-weight:650; white-space:nowrap; transition:background-color .16s,color .16s; }
+.workspace-groups a > span:not(.iconify) { min-width:0; overflow:hidden; text-overflow:ellipsis; }
+.workspace-groups a:hover { background:rgb(255 255 255 / .06); }
+.workspace-groups a.is-current { background:color-mix(in srgb,var(--street-accent) 10%,transparent); color:var(--street-cream); }
+.workspace-groups a.is-current:hover { background:color-mix(in srgb,var(--street-accent) 12%,transparent); }
+.workspace-groups a.is-current::after { content:""; position:absolute; inset:8px 7px 8px auto; width:4px; border-radius:2px; transform:skewX(-17deg); background:var(--street-accent); pointer-events:none; }
+.workspace-groups a .iconify { width:19px; height:19px; flex:none; }
+.workspace-groups a.is-current .iconify { color:var(--street-accent); }
 .workspace-sidebar-account { margin-top:auto; border-top:1px solid #494543; display:flex; align-items:center; gap:10px; min-height:62px; padding:8px 4px 0; text-align:left; }
 .workspace-sidebar-person { flex:1; min-width:0; display:grid; font-size:12px; }
 .workspace-sidebar-person strong,.workspace-sidebar-person small { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
@@ -29,13 +31,17 @@
 .workspace[data-collapsed="true"] .workspace-sidebar { padding-inline:9px; }
 .workspace[data-collapsed="true"] .workspace-sidebar-brand { display:grid; place-items:center; padding:5px 0 28px; }
 .workspace[data-collapsed="true"] .workspace-monogram { display:inline-block; }
-.workspace[data-collapsed="true"] .workspace-sidebar-account,.workspace[data-collapsed="true"] .workspace-groups a { justify-content:center; }
+.workspace[data-collapsed="true"] .workspace-sidebar-account { justify-content:center; }
+.workspace[data-collapsed="true"] .workspace-groups a { display:grid; place-items:center; width:40px; height:40px; aspect-ratio:1 / 1; margin-inline:auto; padding:0; border-radius:8px; }
+.workspace[data-collapsed="true"] .workspace-groups a.is-current::after { inset:auto 0 4px; width:12px; height:2px; margin-inline:auto; transform:none; }
 .workspace[data-collapsed="true"] .workspace-groups section+section { border-top:1px solid #343032; padding-top:7px; }
 .workspace-view,.workspace-main,.workspace-columns>section { min-width:0; }
 .workspace-topbar { position:sticky; z-index:3; top:0; display:flex; align-items:center; gap:14px; padding-inline:var(--inset); height:var(--bar); background:var(--canvas); border-bottom:1px solid var(--street-border); }
 .workspace-topbar .workspace-avatar { background:#171617; color:var(--street-cream); }
-.workspace-breadcrumb { display:flex; align-items:center; gap:10px; flex:1; min-width:0; font-size:12px; }
+.workspace-topbar-divider { flex:none; width:1px; height:19px; background:var(--street-border); }
+.workspace-breadcrumb { display:flex; align-items:center; gap:8px; flex:1; min-width:0; font-size:12px; }
 .workspace-breadcrumb strong { overflow:hidden; white-space:nowrap; text-overflow:ellipsis; }
+.workspace-breadcrumb a:hover { text-decoration:underline; text-underline-offset:3px; }
 .workspace-breadcrumb>span[aria-hidden] { color:#81776f; }
 .workspace-mobile-top,.workspace-mobile-nav { display:none; }
 .workspace-main { padding:22px var(--inset) 25px; }

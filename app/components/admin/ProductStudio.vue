@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import type { gsap } from 'gsap'
+import { configuredAvailability } from '~~/shared/product-configuration'
 import { studioMoney, studioSections, studioSlugPattern, type StudioCategory, type StudioSection } from '~~/shared/product-studio'
 
 const props = defineProps<{ id?: string }>()
@@ -27,8 +28,16 @@ const options = computed(() => categories.value.map(item => ({
   disabled: product.value?.publication === 'published' && !item.is_visible,
 })))
 const title = computed(() => t(props.id ? 'studio.editTitle' : 'studio.newTitle'))
+const mayPublish = computed(() => !product.value || product.value.publication === 'draft')
+const last = computed(() => index.value === studioSections.length - 1)
+const locked = computed(() => submitting.value || mediaBusy.value || archived.value)
+const mobileSaveLabel = computed(() => t(mayPublish.value ? 'studio.shell.draft' : 'studio.shell.save'))
+const visibleIdentity = computed(() => editor.name.trim() || t(props.id ? 'studio.editIntro' : 'studio.newIntro'))
+const availability = computed(() => configuredAvailability(configurationPreview.value))
+const sectionLabel = (item: StudioSection) => t(item === 'identity' ? 'studio.identityTitle' : 'studio.sections.' + item)
+const stepNumber = (position: number) => String(position + 1).padStart(2, '0')
 const saveLabel = computed(() => t(submitting.value ? 'studio.saving' : product.value?.publication === 'published' ? 'studio.saveChanges' : 'studio.saveDraft'))
-const layer = ref<'category' | 'preview' | 'discard' | 'variants' | 'categoryVisibility'>('category')
+const layer = ref<'steps' | 'category' | 'preview' | 'discard' | 'variants' | 'categoryVisibility'>('category')
 const layerOpen = ref(false)
 const layerId = useId()
 const anchor = shallowRef<HTMLElement | null>(null)
@@ -42,24 +51,42 @@ const savedProduct = useState<string | null>("studio-saved-product", () => null)
 let allowLeave = false
 let settleLeave: ((allow: boolean) => void) | undefined
 
-const readiness = computed(() => [
-  identityReady.value && category.value?.is_visible ? 'complete' : 'missing',
-  mediaDirty.value ? 'pending' : product.value?.product_images.length ? 'complete' : 'optional',
-  pricingReady.value ? 'complete' : 'missing',
-  configuration.variantsDirty.value ? 'pending' : configuration.ready.value ? (configuration.model.value.options.length ? 'configured' : 'optional') : 'missing',
-  configuration.availabilityDirty.value ? 'pending' : product.value?.stock_quantity != null || (product.value && product.value.availability !== 'confirmation') ? 'configured' : 'optional',
-  configuration.detailsDirty.value ? 'pending' : product.value?.product_specifications.length || product.value?.product_highlights.length || product.value?.care_instructions?.length ? 'configured' : 'optional',
+const missing = computed(() => [
+  ...(!identityReady.value ? [{ key:'identity', section:'identity' as const }] : []),
+  ...(category.value && !category.value.is_visible ? [{ key:'category', section:'identity' as const }] : []),
+  ...(!pricingReady.value ? [{ key:'pricing', section:'pricing' as const }] : []),
+  ...(!configuration.ready.value ? [{ key:'variants', section:'variants' as const }] : []),
 ])
-
-function available(item: StudioSection) {
-  return studioSections.includes(item)
+const readyTone = computed(() => archived.value ? 'archived'
+  : product.value?.publication === 'published' && !unsaved.value && !missing.value.length ? 'published'
+  : missing.value.length ? 'missing'
+  : media.message.value || configuration.message.value || notice.value?.error ? 'pending'
+  : unsaved.value || !product.value ? 'local' : 'saved')
+const optional = computed(() => [
+  { section:'photo' as const, value: mediaDirty.value ? 'pending' : media.images.value.length ? 'configured' : 'optional' },
+  { section:'availability' as const, value: configuration.availabilityDirty.value ? 'pending'
+    : configuration.model.value.stock_quantity != null || configuration.model.value.availability !== 'confirmation'
+      || configuration.variants.value.some(item => item.stock_quantity !== null || item.availability !== null) ? 'configured' : 'optional' },
+  ...(!configuration.model.value.options.length ? [{ section:'variants' as const, value:'optional' }] : []),
+  { section:'details' as const, value: configuration.detailsDirty.value ? 'pending'
+    : configuration.model.value.specifications.length || configuration.model.value.highlights.length ? 'configured' : 'optional' },
+])
+function requirementsMet(item: StudioSection) {
+  if (item === 'identity') return identityReady.value && Boolean(category.value?.is_visible)
+  if (item === 'pricing') return pricingReady.value
+  return item === 'variants' && configuration.model.value.options.length > 0 && configuration.ready.value && !configuration.variantsDirty.value
+}
+function openFromSheet(item: StudioSection) {
+  layerOpen.value = false
+  void move(item)
 }
 
 async function move(item: StudioSection) {
-  if (!available(item) || item === section.value) return
+  if (item === section.value) return
   section.value = item
   await nextTick()
   panel.value?.focus({ preventScroll: true })
+  if (import.meta.client && !desktop.value) window.scrollTo(0,0)
 }
 
 function openLayer(kind: typeof layer.value, event: MouseEvent) {
@@ -197,6 +224,9 @@ function finishNavigation(discard: boolean) {
 }
 
 watch(layerOpen, open => { if (!open && settleLeave) finishNavigation(false) })
+watch(unsaved, changed => {
+  if (changed && notice.value?.key === 'saved') notice.value = undefined
+})
 const beforeUnload = (event: BeforeUnloadEvent) => {
   if (!unsaved.value && !submitting.value) return
   event.preventDefault()
@@ -231,6 +261,24 @@ watch([section, () => editor.promo], ([nextSection], [oldSection]) => {
   })
 }, { flush: 'post' })
 
+watch(index, (next, previous) => {
+  if (!context || matchMedia('(prefers-reduced-motion: reduce)').matches) return
+  const bar = root.value?.querySelector('.studio-position span')
+  const active = root.value?.querySelector('.studio-steps [aria-current="step"] .studio-step-label')
+  context.add(() => {
+    if (bar?.getClientRects().length) {
+      $gsap.fromTo(bar,{ scaleX:(previous+1)/studioSections.length },{ scaleX:(next+1)/studioSections.length,duration:.22,overwrite:true,clearProps:'transform' })
+    }
+    if (active?.getClientRects().length) $gsap.fromTo(active,{ x:3 },{ x:0,duration:.18,overwrite:true,clearProps:'transform' })
+  })
+}, { flush:'post' })
+
+watch(readyTone, () => {
+  if (!context || matchMedia('(prefers-reduced-motion: reduce)').matches) return
+  const target = root.value?.querySelector('.studio-preparation-status')
+  if (target?.getClientRects().length) context.add(() => $gsap.fromTo(target,{ opacity:.76 },{ opacity:1,duration:.16,overwrite:true,clearProps:'opacity' }))
+}, { flush:'post' })
+
 onUnmounted(() => {
   context?.revert()
   viewport?.removeEventListener('change', measure)
@@ -244,15 +292,15 @@ onUnmounted(() => {
   <div ref="root" class="product-studio street-objects">
     <header class="studio-pocket">
       <NuxtLink to="/admin/produits" :aria-label="t('studio.back')"><Icon name="ph:arrow-left" /></NuxtLink>
-      <h1>{{ title }}</h1>
+      <h1>{{ id ? editor.name.trim() || title : title }}</h1>
       <button type="button" :aria-label="t('studio.preview')" :disabled="status !== 'success'" @click="openLayer('preview', $event)"><Icon name="ph:eye" /></button>
     </header>
     <div class="studio-heading">
-      <div><h1><span class="studio-slash" aria-hidden="true">//</span>{{ title }}</h1><p>{{ t(id ? 'studio.editIntro' : 'studio.newIntro') }}</p></div>
+      <div class="studio-heading-copy"><h1><span class="studio-slash" aria-hidden="true">//</span>{{ title }}</h1><p>{{ visibleIdentity }}</p></div>
       <div v-if="status === 'success'" class="studio-heading-actions">
         <button class="workspace-button studio-preview-trigger" type="button" @click="openLayer('preview', $event)"><Icon name="ph:eye" />{{ t('studio.preview') }}</button>
-        <button class="workspace-primary" type="button" :disabled="submitting || mediaBusy || archived" @click="submit()"><Icon name="ph:floppy-disk" />{{ saveLabel }}</button>
-        <button v-if="!product || product.publication === 'draft'" class="workspace-button studio-publish" type="button" :disabled="submitting || mediaBusy" @click="submit(true)"><Icon name="ph:check" />{{ t('config.publish') }}</button>
+        <button :class="mayPublish ? 'workspace-button' : 'workspace-primary'" type="button" :disabled="locked" @click="submit()">{{ saveLabel }}</button>
+        <button v-if="mayPublish" class="workspace-primary" type="button" :disabled="locked" @click="submit(true)"><Icon name="ph:arrow-up-right" />{{ t('config.publish') }}</button>
       </div>
     </div>
     <div v-if="status === 'error'" class="studio-panel studio-load" role="alert">
@@ -264,16 +312,25 @@ onUnmounted(() => {
     <template v-else>
       <StreetInlineFeedback v-if="notice || archived" class="studio-feedback" :tone="notice?.error ? 'error' : archived ? 'warning' : 'success'">{{ t('studio.' + (notice?.key ?? 'archived')) }}</StreetInlineFeedback>
       <div class="studio-grid">
-        <nav class="studio-steps studio-panel" :aria-label="t('studio.sectionsLabel')">
-          <strong class="studio-pocket-index"><span>{{ String(index + 1).padStart(2,'0') }}</span> / 06 — {{ t('studio.sections.' + section) }}</strong>
+        <nav class="studio-steps" :aria-label="t('studio.sectionsLabel')">
+          <h2>{{ t('studio.shell.journey') }}</h2>
           <ol>
             <li v-for="(item, position) in studioSections" :key="item">
-              <button type="button" :aria-label="t('studio.sections.' + item)" :aria-current="section === item ? 'step' : undefined" :disabled="!available(item)" @click="move(item)">
-                <span class="studio-step-index">{{ String(position + 1).padStart(2,'0') }}</span>
+              <button type="button" :aria-current="section === item ? 'step' : undefined" :aria-label="t('studio.sections.' + item)" @click="move(item)">
+                <span class="studio-step-index" aria-hidden="true">{{ stepNumber(position) }}</span>
                 <span class="studio-step-label"><strong>{{ t('studio.sections.' + item) }}</strong><small>{{ t('studio.notes.' + item) }}</small></span>
+                <Icon v-if="requirementsMet(item)" name="ph:check" class="studio-step-check" :aria-label="t('studio.shell.conditionMet')" />
               </button>
             </li>
           </ol>
+        </nav>
+        <nav class="studio-mobile-journey" :aria-label="t('studio.sectionsLabel')">
+          <div class="studio-mobile-journey-meta">
+            <div><span>{{ t('studio.shell.environment') }}</span><strong>{{ stepNumber(index) }} <small>/ {{ stepNumber(studioSections.length - 1) }}</small></strong></div>
+            <button type="button" class="workspace-button" aria-haspopup="dialog" :aria-expanded="layerOpen && layer === 'steps'" @click="openLayer('steps',$event)"><Icon name="ph:list-bullets" />{{ t('studio.shell.steps') }}</button>
+          </div>
+          <strong class="studio-mobile-section-title">{{ sectionLabel(section) }}</strong>
+          <div class="studio-position" aria-hidden="true"><span :style="{ '--studio-position':(index+1)/studioSections.length }" /></div>
         </nav>
 
         <section ref="panel" class="studio-panel studio-editor" tabindex="-1" aria-labelledby="studio-section-title">
@@ -324,46 +381,57 @@ onUnmounted(() => {
         </section>
 
         <aside class="studio-aside" :aria-label="t('studio.preview')">
-          <section class="studio-panel">
-            <h2><span class="studio-slash" aria-hidden="true">//</span>{{ t('studio.preview') }}</h2>
-            <AdminProductStudioPreview :name="editor.name" :category="category?.name" :price="price" :promotion="validPromo" :cover="coverImage" />
-            <details class="studio-advanced"><summary><Icon name="ph:caret-right" />{{ t('config.previewDetails') }}</summary><AdminProductConfigurationOverview :configuration="configurationPreview" :price="price" :promo="validPromo" :photos="media.images.value" /></details>
+          <section class="studio-preview-panel">
+            <header class="studio-card-heading">
+              <h2>{{ t('studio.preview') }}</h2>
+              <button type="button" :aria-label="t('studio.shell.expandPreview')" aria-haspopup="dialog" @click="openLayer('preview',$event)"><Icon name="ph:arrows-out" /></button>
+            </header>
+            <AdminProductStudioPreview studio :name="editor.name" :category="category?.name" :price="price" :promotion="validPromo" :cover="coverImage" :availability="availability" @photos="move('photo')" />
           </section>
-          <section class="studio-panel">
-            <h2><span class="studio-slash" aria-hidden="true">//</span>{{ t('studio.readiness') }}</h2>
-            <ul class="studio-readiness">
-              <li v-for="(item, position) in studioSections" :key="item" :data-state="readiness[position]">
-                <Icon :name="readiness[position] === 'complete' ? 'ph:check-circle-fill' : 'ph:circle'" aria-hidden="true" />
-                <button v-if="available(item)" type="button" @click="move(item)">{{ t('studio.sections.' + item) }}</button>
-                <span v-else>{{ t('studio.sections.' + item) }}</span>
-                <small>{{ t('studio.states.' + readiness[position]) }}</small>
-              </li>
-            </ul>
-          </section>
+          <AdminStudioPreparation :state="readyTone" :missing="missing" :optional="optional" :archived="archived" @jump="move" />
         </aside>
       </div>
       <footer class="studio-actions" :class="{ 'studio-keyboard': keyboard }">
-        <button v-if="index < studioSections.length - 1" class="workspace-button studio-step-action" type="button" @click="move(studioSections[index+1]!)">{{ t('studio.next') }}<Icon name="ph:arrow-right" /></button>
-        <button v-else class="workspace-button studio-step-action" type="button" @click="move(studioSections[index-1]!)"><Icon name="ph:arrow-left" />{{ t('studio.previous') }}</button>
-        <button class="workspace-primary" type="button" :disabled="submitting || mediaBusy || archived" @click="submit()">{{ saveLabel }}</button>
-        <button v-if="!product || product.publication === 'draft'" class="workspace-button studio-publish" type="button" :disabled="submitting || mediaBusy" @click="submit(true)">{{ t('config.publish') }}</button>
+        <div class="studio-actions-meta">
+          <span role="status"><Icon :name="submitting || mediaBusy ? 'ph:clock' : unsaved ? 'ph:dot-outline-fill' : 'ph:check-circle'" aria-hidden="true" />{{ t(submitting || mediaBusy ? 'studio.saving' : unsaved ? 'studio.shell.unsaved' : product ? 'studio.shell.saved' : 'studio.shell.new') }}</span>
+          <button v-if="mayPublish && !last" type="button" class="studio-text-action" :disabled="locked" @click="submit(true)">{{ t('studio.shell.publish') }}<Icon name="ph:arrow-up-right" aria-hidden="true" /></button>
+        </div>
+        <div class="studio-action-row">
+          <button v-if="index > 0" type="button" class="studio-action-back" :aria-label="t('studio.previous')" @click="move(studioSections[index-1]!)"><Icon name="ph:arrow-left" /></button>
+          <button v-if="(!last || mayPublish) && !archived" class="studio-action-secondary" type="button" :disabled="locked" @click="submit()">{{ mobileSaveLabel }}</button>
+          <button v-if="!last" class="studio-action-primary" type="button" @click="move(studioSections[index+1]!)">{{ t('studio.next') }}<Icon name="ph:arrow-right" /></button>
+          <button v-else-if="!archived" class="studio-action-primary" type="button" :disabled="locked" @click="submit(mayPublish)">{{ t(mayPublish ? 'studio.shell.publish' : 'studio.shell.save') }}<Icon :name="mayPublish ? 'ph:arrow-up-right' : 'ph:check'" /></button>
+          <button v-else class="studio-action-primary" type="button" @click="openLayer('steps',$event)">{{ t('studio.shell.steps') }}</button>
+        </div>
       </footer>
     </template>
 
     <AdminWorkspaceLayer v-model="layerOpen" v-model:anchor="anchor" :label="layerId" :desktop="false" :above="false"
-      :center="desktop" variant="filters" class="studio-layer" :data-studio-layer="layer" :title="t(layer === 'categoryVisibility' ? 'config.enableCategory' : layer === 'variants' ? 'config.confirmRemovals' : 'studio.' + (layer === 'category' ? 'createCategory' : layer === 'preview' ? 'preview' : 'discardTitle'))">
+      :center="desktop" variant="filters" class="studio-layer" :data-studio-layer="layer" :title="t(layer === 'steps' ? 'studio.shell.journey' : layer === 'categoryVisibility' ? 'config.enableCategory' : layer === 'variants' ? 'config.confirmRemovals' : 'studio.' + (layer === 'category' ? 'createCategory' : layer === 'preview' ? 'preview' : 'discardTitle'))">
       <div class="product-studio studio-layer-content street-objects">
-        <form v-if="layer === 'category'" id="studio-category-form" @submit.prevent="createCategory">
+        <ol v-if="layer === 'steps'" class="studio-step-sheet">
+          <li v-for="(item, position) in studioSections" :key="item">
+            <button type="button" :aria-current="item === section ? 'step' : undefined" @click="openFromSheet(item)">
+              <span class="studio-step-index" aria-hidden="true">{{ stepNumber(position) }}</span>
+              <span>{{ t('studio.sections.' + item) }}</span>
+              <Icon v-if="requirementsMet(item)" name="ph:check" :aria-label="t('studio.shell.conditionMet')" />
+              <Icon v-else-if="item === section" name="ph:caret-right" aria-hidden="true" />
+            </button>
+          </li>
+        </ol>
+        <form v-else-if="layer === 'category'" id="studio-category-form" @submit.prevent="createCategory">
           <StreetTextInput v-model="categoryName" appearance="workspace" :label="t('studio.categoryName')" maxlength="150"
             :disabled="categoryBusy" :error="categoryError ? t('studio.' + categoryError) : undefined" required />
           <p>{{ t('studio.categoryHint') }}</p>
         </form>
-        <template v-else-if="layer === 'preview'"><AdminProductStudioPreview :name="editor.name" :category="category?.name" :price="price" :promotion="validPromo" :cover="coverImage" /><AdminProductConfigurationOverview :configuration="configurationPreview" :price="price" :promo="validPromo" :photos="media.images.value" /></template>
+        <template v-else-if="layer === 'preview'"><AdminProductStudioPreview studio :name="editor.name" :category="category?.name" :price="price" :promotion="validPromo" :cover="coverImage" :availability="availability" @photos="openFromSheet('photo')" /><AdminProductConfigurationOverview :configuration="configurationPreview" :price="price" :promo="validPromo" :photos="media.images.value" />
+          <AdminStudioPreparation :state="readyTone" :missing="missing" :optional="optional" :archived="archived" @jump="openFromSheet" />
+        </template>
         <p v-else-if="layer === 'variants'">{{ t('config.removalPending',{count:configuration.removed.value.length}) }}</p>
         <p v-else-if="layer === 'categoryVisibility'">{{ t('config.categoryExplanation',{name:category?.name}) }}</p>
         <p v-else>{{ t('studio.discardBody') }}</p>
       </div>
-      <template v-if="layer !== 'preview'" #footer>
+      <template v-if="layer !== 'preview' && layer !== 'steps'" #footer>
         <template v-if="layer === 'category'">
           <button class="workspace-button" type="button" :disabled="categoryBusy" @click="layerOpen = false">{{ t('inventory.cancel') }}</button>
           <button class="workspace-button studio-dialog-primary" type="submit" form="studio-category-form" :disabled="categoryBusy">{{ t(categoryBusy ? 'studio.categorySaving' : 'studio.createCategoryConfirm') }}</button>

@@ -103,6 +103,38 @@
     }
   },
   "studio": {
+    "shell": {
+      "journey": "Parcours de création",
+      "environment": "Product Studio",
+      "steps": "Étapes",
+      "draft": "Brouillon",
+      "save": "Enregistrer",
+      "publish": "Publier",
+      "unsaved": "À enregistrer",
+      "saved": "Enregistré",
+      "new": "Nouveau produit",
+      "expandPreview": "Agrandir l’aperçu boutique",
+      "emptyPhoto": "Aucune photo ajoutée",
+      "openPhotos": "Ouvrir le Studio photo",
+      "conditionMet": "Condition renseignée",
+      "preparation": "Préparation du produit",
+      "missingCount": "Une condition requise manque | {count} conditions requises manquent",
+      "requirements": {
+        "identity": "Renseigner l’identité du produit",
+        "category": "Rendre la catégorie visible",
+        "pricing": "Valider la tarification",
+        "variants": "Renseigner les options et variantes"
+      },
+      "optional": "Informations facultatives",
+      "readiness": {
+        "missing": "À compléter avant publication",
+        "local": "À enregistrer avant publication",
+        "saved": "Prêt à publier",
+        "published": "Publié dans la régie",
+        "archived": "Produit archivé",
+        "pending": "Enregistrement à vérifier"
+      }
+    },
     "published": "Produit publié dans le catalogue administré.",
     "publicationFailed": "La publication a échoué. Vérifie le produit et réessaie.",
     "categoryEnabled": "Catégorie visible. Tu peux maintenant publier le produit.",
