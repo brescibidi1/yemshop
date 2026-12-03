@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { gsap } from 'gsap'
 
-const props = defineProps<{ title: string; label: string; desktop: boolean; above: boolean; center?: boolean; variant?: 'options' | 'filters' }>()
+const props = defineProps<{ title: string; label: string; desktop: boolean; above: boolean; center?: boolean; variant?: 'options' | 'filters'; appearance?: 'shell' }>()
 const open = defineModel<boolean>({ required:true })
 const anchor = defineModel<HTMLElement | null>('anchor', { required:true })
 const id = useId()
@@ -112,7 +112,7 @@ onUnmounted(() => {
     @cancel.prevent="close(true)" @keydown.esc="desktop && close(true)" @click.self="!desktop && close(true)">
     <div ref="panel" class="workspace-layer-panel">
       <header v-if="!desktop || variant==='filters'" class="workspace-layer-title">
-        <h2 :id="id"><span class="workspace-stripes" aria-hidden="true" />{{ title }}</h2>
+        <h2 :id="id"><span v-if="appearance !== 'shell'" class="workspace-stripes" aria-hidden="true" />{{ title }}</h2>
         <button type="button" autofocus class="workspace-layer-close" :aria-label="$t('foundation.controls.close')" @click="close(true)">
           <Icon name="ph:x" aria-hidden="true" />
         </button>

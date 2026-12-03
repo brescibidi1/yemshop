@@ -24,13 +24,15 @@ const layerId = useId()
 const desktopLayer = computed(() => layerKind.value === 'topbar' || layerKind.value === 'sidebar')
 const overlayGroups = computed(() => [
   { title:t('workspace.groups.catalog'), items:groups.value[1]!.items.slice(1) },
-  { title:t('workspace.groups.store'), items:[...groups.value[2]!.items,{to:'/',label:t('workspace.viewStore')}] },
+  { title:t('workspace.groups.store'), items:[...groups.value[2]!.items,storeLink.value] },
   { title:t('workspace.groups.account'), items:groups.value[3]!.items },
 ])
 
 const root = useTemplateRef<HTMLElement>('root')
 const { $gsap } = useNuxtApp()
 let motion: gsap.Context | undefined
+let railTween: gsap.core.Tween | undefined
+let desktopViewport: MediaQueryList | undefined
 const signingOut = ref(false)
 const logoutError = ref(false)
 const accountName = computed(() => account.value?.name || t('workspace.adminRole'))
@@ -39,9 +41,33 @@ const { path, active, title:current } = useWorkspaceRoute(groups)
 const breadcrumbGroup = computed(() => path.value === '/admin' ? undefined
   : groups.value.find(group => group.items.some(item => active(item.to)))?.label)
 const moreActive = computed(() => ['/admin/categories','/admin/promotions','/admin/parametres','/admin/compte'].some(active))
-const accountLinks = computed(() => [...groups.value[3]!.items,{to:'/',label:t('workspace.viewStore')}])
+const storeLink = computed(() => ({ to:'/', label:t('workspace.viewSite') }))
+const accountLinks = computed(() => [...groups.value[3]!.items,storeLink.value])
 
 watch(() => route.fullPath, () => { layerOpen.value=false })
+
+function closeLayer() {
+  layerOpen.value = false
+  railTween?.progress(1)
+}
+
+watch(collapsed, (isCollapsed) => {
+  if (!motion || !root.value || !desktopViewport?.matches
+    || !window.matchMedia('(prefers-reduced-motion: no-preference)').matches) return
+  const workspace = root.value
+  const sidebar = workspace.querySelector<HTMLElement>('.workspace-sidebar')
+  if (!sidebar) return
+  const width = sidebar.getBoundingClientRect().width
+  const target = getComputedStyle(workspace).getPropertyValue(
+    isCollapsed ? '--admin-rail-compact' : '--admin-rail-expanded',
+  ).trim()
+  railTween?.kill()
+  motion.add(() => {
+    railTween = $gsap.fromTo(workspace, { '--admin-rail-live': `${width}px` }, {
+      '--admin-rail-live': target, duration: .22, ease: 'power2.out', clearProps: '--admin-rail-live',
+    })
+  })
+}, { flush: 'sync' })
 
 function openLayer(kind: typeof layerKind.value,event: MouseEvent) {
   if (layerOpen.value && layerKind.value === kind) {
@@ -66,43 +92,45 @@ async function logout() {
 }
 
 onMounted(() => {
+  desktopViewport = window.matchMedia('(min-width: 901px)')
+  desktopViewport.addEventListener('change', closeLayer)
   if (!$gsap || !root.value || !window.matchMedia('(prefers-reduced-motion: no-preference)').matches) return
   motion = $gsap.context(() => {
     $gsap.from('[data-workspace-enter]',{y:7,opacity:.72,duration:.28,ease:'power2.out',stagger:.048,clearProps:'transform,opacity'})
   },root.value)
 })
-onUnmounted(() => motion?.revert())
+onUnmounted(() => {
+  desktopViewport?.removeEventListener('change', closeLayer)
+  motion?.revert()
+})
 </script>
 
 <template>
   <div ref="root" class="workspace street-objects" :data-collapsed="collapsed">
     <aside class="workspace-sidebar">
       <div class="workspace-sidebar-brand">
-        <NuxtLink to="/admin" :aria-label="t('workspace.brandHome')">
-          <img class="workspace-wordmark" src="/images/sneaklab-logo.webp" alt="SneakLab" width="1086" height="362">
-          <span class="workspace-monogram" aria-hidden="true">SL</span>
-        </NuxtLink>
-        <div class="workspace-brand-caption"><span>{{ t('workspace.title') }}</span><span class="workspace-stripes" aria-hidden="true" /></div>
+        <AdminWorkspaceBrand :compact="collapsed" />
       </div>
       <nav class="workspace-groups" :aria-label="t('workspace.navigation')">
-        <section v-for="(group,index) in groups" :key="group.label">
-          <h2><span aria-hidden="true">0{{ index + 1 }}</span>{{ group.label }}</h2>
+        <section v-for="group in groups" :key="group.label" :aria-label="group.label">
+          <h2 v-if="!collapsed">{{ group.label }}</h2>
           <NuxtLink v-for="item in group.items" :key="item.to" :to="item.to" :class="{ 'is-current':active(item.to) }"
             :aria-label="item.label" :aria-current="path === item.to ? 'page' : undefined" :title="collapsed ? item.label : undefined">
-            <Icon :name="icons[item.to] || 'ph:arrow-right'" aria-hidden="true" /><span>{{ item.label }}</span>
+            <Icon :name="icons[item.to] || 'ph:arrow-right'" aria-hidden="true" /><span v-if="!collapsed">{{ item.label }}</span>
           </NuxtLink>
         </section>
       </nav>
-      <button type="button" class="workspace-sidebar-account"  :aria-expanded="layerOpen && layerKind === 'sidebar'" :aria-controls="layerId" :aria-label="t('workspace.accountOptions')" @click="openLayer('sidebar',$event)">
+      <button type="button" class="workspace-sidebar-account" :title="collapsed ? t('workspace.accountOptions') : undefined"
+        :aria-expanded="layerOpen && layerKind === 'sidebar'" :aria-controls="layerId" :aria-label="t('workspace.accountOptions')" @click="openLayer('sidebar',$event)">
         <span class="workspace-avatar" aria-hidden="true">{{ initials }}</span>
-        <span class="workspace-sidebar-person"><strong>{{ accountName }}</strong><small>{{ t('workspace.adminRole') }}</small></span>
-        <Icon name="ph:dots-three-bold" aria-hidden="true" />
+        <span v-if="!collapsed" class="workspace-sidebar-person"><strong>{{ accountName }}</strong><small>{{ t('workspace.adminRole') }}</small></span>
+        <Icon v-if="!collapsed" name="ph:caret-up-down" aria-hidden="true" />
       </button>
     </aside>
 
     <div class="workspace-view">
       <header class="workspace-topbar">
-        <button class="workspace-icon-button" type="button" :aria-label="t(collapsed ? 'workspace.expand' : 'workspace.collapse')"
+        <button class="workspace-sidebar-toggle" type="button" :aria-label="t(collapsed ? 'workspace.expand' : 'workspace.collapse')"
           :title="t(collapsed ? 'workspace.expand' : 'workspace.collapse')" :aria-expanded="!collapsed" @click="collapsed=!collapsed">
           <Icon :name="collapsed ? 'ph:sidebar-simple' : 'ph:sidebar'" aria-hidden="true" />
         </button>
@@ -112,28 +140,26 @@ onUnmounted(() => motion?.revert())
           <template v-if="studioTitle"><NuxtLink to="/admin/produits">{{ t('workspace.products') }}</NuxtLink><span aria-hidden="true">/</span></template>
           <strong aria-current="page">{{ studioTitle ?? current }}</strong>
         </nav>
-        <NuxtLink to="/" class="workspace-button workspace-store-link">{{ t('workspace.viewStore') }} <Icon name="ph:arrow-up-right" aria-hidden="true" /></NuxtLink>
+        <NuxtLink :to="storeLink.to" class="workspace-store-link">{{ storeLink.label }} <Icon name="ph:arrow-up-right" aria-hidden="true" /></NuxtLink>
         <button type="button" class="workspace-avatar"  :aria-expanded="layerOpen && layerKind === 'topbar'" :aria-controls="layerId" :aria-label="t('workspace.accountOptions')" @click="openLayer('topbar',$event)">{{ initials }}</button>
       </header>
       <header class="workspace-mobile-top">
-        <NuxtLink to="/admin" :aria-label="t('workspace.brandHome')">
-          <img src="/images/sneaklab-logo.webp" alt="SneakLab" width="1086" height="362">
-          <span>{{ t('workspace.title') }}</span>
-        </NuxtLink>
+        <AdminWorkspaceBrand />
         <button type="button" class="workspace-avatar" aria-haspopup="dialog" :aria-expanded="layerOpen && layerKind === 'account'" :aria-controls="layerId" :aria-label="t('workspace.accountOptions')" @click="openLayer('account',$event)">{{ initials }}</button>
       </header>
       <main id="workspace-main" class="workspace-main"><slot /></main>
     </div>
 
     <nav class="workspace-mobile-nav" :aria-label="t('workspace.navigation')">
-      <NuxtLink to="/admin" :class="{'is-current':active('/admin')}"><Icon name="ph:squares-four" aria-hidden="true" />{{ t('workspace.start') }}</NuxtLink>
-      <NuxtLink to="/admin/produits" :class="{'is-current':active('/admin/produits') && path !== '/admin/produits/nouveau'}"><Icon name="ph:package" aria-hidden="true" />{{ t('workspace.products') }}</NuxtLink>
+      <NuxtLink to="/admin" :class="{'is-current':active('/admin')}" :aria-current="path === '/admin' ? 'page' : undefined"><Icon name="ph:house" aria-hidden="true" />{{ t('workspace.start') }}</NuxtLink>
+      <NuxtLink to="/admin/produits" :class="{'is-current':active('/admin/produits') && path !== '/admin/produits/nouveau'}"
+        :aria-current="path === '/admin/produits' ? 'page' : undefined"><Icon name="ph:package" aria-hidden="true" />{{ t('workspace.products') }}</NuxtLink>
       <NuxtLink class="workspace-mobile-add" to="/admin/produits/nouveau" :aria-label="t('workspace.addProduct')" :aria-current="path === '/admin/produits/nouveau' ? 'page' : undefined"><Icon name="ph:plus" aria-hidden="true" /></NuxtLink>
-      <button type="button" :class="{'is-current':moreActive}" aria-haspopup="dialog" :aria-expanded="layerOpen && layerKind === 'more'" :aria-controls="layerId" @click="openLayer('more',$event)"><Icon name="ph:dots-three-outline" aria-hidden="true" />{{ t('workspace.more') }}</button>
+      <button type="button" :class="{'is-current':moreActive}" aria-haspopup="dialog" :aria-expanded="layerOpen && layerKind === 'more'" :aria-controls="layerId" @click="openLayer('more',$event)"><Icon name="ph:dots-three" aria-hidden="true" />{{ t('workspace.more') }}</button>
     </nav>
 
-    <AdminWorkspaceLayer v-model="layerOpen" v-model:anchor="anchor" :label="layerId"
-      :desktop="desktopLayer" :above="layerKind === 'sidebar'" :title="t(layerKind === 'more' ? 'workspace.title' : 'workspace.account')">
+    <AdminWorkspaceLayer v-model="layerOpen" v-model:anchor="anchor" :label="layerId" appearance="shell" class="workspace-shell-layer"
+      :desktop="desktopLayer" :above="layerKind === 'sidebar'" :title="t(layerKind === 'more' ? 'workspace.more' : 'workspace.account')">
       <div v-if="layerKind !== 'more'" class="workspace-layer-identity">
         <span class="workspace-avatar" aria-hidden="true">{{ initials }}</span>
         <div><strong>{{ accountName }}</strong><span v-if="account?.email">{{ account.email }}</span><small>{{ t('workspace.adminRole') }}</small></div>
@@ -141,7 +167,8 @@ onUnmounted(() => motion?.revert())
       <nav v-if="layerKind === 'more'" :aria-label="t('workspace.navigation')" class="workspace-layer-groups">
         <section v-for="(group,index) in overlayGroups" :key="group.title">
           <h3>{{ group.title }}</h3>
-          <NuxtLink v-for="item in group.items" :key="item.to" :to="item.to" class="workspace-layer-item" @click="layerOpen=false">
+          <NuxtLink v-for="item in group.items" :key="item.to" :to="item.to" class="workspace-layer-item"
+            :aria-current="path === item.to ? 'page' : undefined" @click="layerOpen=false">
             <Icon :name="icons[item.to] || 'ph:arrow-up-right'" aria-hidden="true" /><span>{{ item.label }}</span>
             <Icon name="ph:caret-right" aria-hidden="true" />
           </NuxtLink>
@@ -170,3 +197,4 @@ onUnmounted(() => motion?.revert())
 
 <style src="~/assets/css/product-studio.css"></style>
 <style src="~/assets/css/product-configuration.css"></style>
+<style src="~/assets/css/admin-bento.css"></style>
