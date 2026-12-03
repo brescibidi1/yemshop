@@ -42,3 +42,11 @@
   .workspace-segments button::after { content:""; position:absolute; inset:-5px -1px; }
 }
 
+
+.workspace [data-appearance=workspace] .urban-textarea { padding:0; }
+.workspace .urban-textarea textarea {
+  width:100%; min-height:100px; max-height:240px; field-sizing:content;
+  resize:none; padding:9px 10px; border:0; border-radius:inherit;
+  background:transparent; color:inherit; font:500 13px/1.45 var(--street-font-body);
+}
+.workspace .urban-textarea textarea:is(:focus,:focus-visible) { outline:0; box-shadow:none; }

@@ -1,3 +1,5 @@
+import type { StudioImage } from './product-media'
+
 export const studioSlugPattern = /^[a-z0-9]+(?:-[a-z0-9]+)*$/
 export const studioMoney = new Intl.NumberFormat('fr-BJ')
 export const studioSections = ['identity', 'photo', 'pricing', 'variants', 'availability', 'details'] as const
@@ -35,7 +37,7 @@ export interface StudioProduct {
   stock_quantity: number | null
   care_instructions: string[] | null
   updated_at: string
-  product_images: { asset_path: string; alt_text: string; sort_order: number; is_primary: boolean }[]
+  product_images: StudioImage[]
   product_options: { id: string }[]
   product_variants: { id: string }[]
   product_specifications: { id: string }[]

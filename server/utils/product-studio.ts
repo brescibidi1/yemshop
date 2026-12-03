@@ -1,7 +1,7 @@
 import { createError, getHeader, setResponseHeader, type H3Event } from 'h3'
 import { adminOrigin, privilegedClient, requireAdminSession } from './admin-auth'
 
-export const studioFields = 'id,name,slug,reference,category_id,description,regular_price_xof,promotional_price_xof,publication,availability,stock_quantity,care_instructions,updated_at,product_images!product_images_product_id_fkey(asset_path,alt_text,sort_order,is_primary),product_options(id),product_variants!product_variants_product_id_fkey(id),product_specifications(id),product_highlights(id)'
+export const studioFields = 'id,name,slug,reference,category_id,description,regular_price_xof,promotional_price_xof,publication,availability,stock_quantity,care_instructions,updated_at,product_images!product_images_product_id_fkey(id,asset_path,alt_text,sort_order,is_primary),product_options(id),product_variants!product_variants_product_id_fkey(id),product_specifications(id),product_highlights(id)'
 export const studioCategoryFields = 'id,name,is_visible'
 
 export function studioError(statusCode: number, statusMessage: string): never {

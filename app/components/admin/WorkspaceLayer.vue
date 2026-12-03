@@ -120,7 +120,7 @@ onUnmounted(() => {
       <span v-else :id="id" class="sr-only">{{ title }}</span>
       <template v-if="variant==='filters'">
         <div class="workspace-layer-body"><slot /></div>
-        <footer class="workspace-layer-footer"><slot name="footer" /></footer>
+        <footer v-if="$slots.footer" class="workspace-layer-footer"><slot name="footer" /></footer>
       </template>
       <slot v-else />
     </div>

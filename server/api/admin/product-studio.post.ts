@@ -19,7 +19,9 @@ export default defineEventHandler(async event => {
   const id = field(body.id, 36)
   const categoryId = field(body.categoryId, 36)
   const name = field(body.name, 200)
-  const reference = field(body.reference, 100)
+  const reference = body.version === null && typeof body.reference === 'string' && !body.reference.trim()
+    ? id.toUpperCase()
+    : field(body.reference, 100)
   const slug = field(body.slug, 200)
   const price = body.price
   const promotion = body.promotion
