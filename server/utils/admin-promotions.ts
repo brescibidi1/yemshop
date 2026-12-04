@@ -19,7 +19,7 @@ export function presentPromotion(row: PromotionRow): PromotionProduct {
       : !config.options.length && availability !== 'unavailable',
     affected: inheriting.length,
   }
-  const offers = config.variants.flatMap(variant => {
+  const offers: PromotionTarget[] = config.variants.flatMap(variant => {
     if (variant.regular_price_xof === null || !validPromotion(variant.regular_price_xof, variant.promotional_price_xof)) return []
     return [{
       variant: variant.id, label: variantLabel(config.options, variant), regular: variant.regular_price_xof,

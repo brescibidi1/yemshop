@@ -84,6 +84,9 @@
 .promo-picker-row > span, .promo-selected > span { display: grid; gap: 1px; }
 .promo-picker-row small, .promo-selected small, .promo-batch small { color: var(--admin-muted); font-size: .69rem; }
 .promo-picker-row .street-price { font-size: .74rem; }
+.promo-picker-prices { justify-items: end; }
+.promo-picker-prices strong { color: var(--admin-accent); }
+.promo-feedback > span { flex: 1; }
 .promo-thumb { width: 45px; height: 43px; background: var(--admin-surface); border-radius: 7px; }
 .promo-selected .promo-button { background: var(--admin-surface); }
 .promo-scope { color: var(--admin-muted); font-size: .76rem; }

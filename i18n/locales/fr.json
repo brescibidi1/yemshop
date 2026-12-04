@@ -10,6 +10,7 @@
     "quoteFailed": "La vérification de ta commande a échoué. Réessaie dans un instant."
   },
   "promotions": {
+    "refreshPrices": "Actualiser les prix",
     "intro": "Crée et ajuste les remises de ton catalogue.",
     "new": "Nouvelle promotion",
     "bulk": "Remise en lot",

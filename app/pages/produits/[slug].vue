@@ -40,7 +40,7 @@ const complements = {
 }
 const related = computed(() => {
   const family = piece.value.categoryId ?? piece.value.category
-  const sameFamily = (entry: typeof initial) => (entry.categoryId ?? entry.category) === family
+  const sameFamily = (entry: NonNullable<typeof initial>) => (entry.categoryId ?? entry.category) === family
   return (catalog.value?.products ?? []).filter(entry => entry.id !== piece.value.id
     && categories.value?.some(category => pieceMatchesCategory(entry, category))
     && (sameFamily(entry) || complements[piece.value.category].includes(entry.category)))

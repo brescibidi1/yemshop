@@ -20,6 +20,7 @@ const working = ref(false)
 const replace = ref(false)
 const error = ref('')
 const results = ref<PromotionOutcome[]>([])
+const partial = computed(() => results.value.some(row => row.outcome === 'saved'))
 const checks = computed(() => new Map(results.value.map(row => [row.id, row.outcome])))
 const product = computed(() => selected.value[0])
 const exchange = computed(() => product.value?.offers.find(item => (item.variant ?? '') === variant.value) ?? product.value?.target)
@@ -43,7 +44,7 @@ function blocked(item: PromotionProduct) {
 }
 
 function choose(item: PromotionProduct) {
-  if (working.value || blocked(item)) return
+  if (working.value || blocked(item) || checks.value.get(item.id) === 'saved') return
   if (props.mode === 'bulk') {
     const existing = selected.value.some(row => row.id === item.id)
     if (!existing && selected.value.length >= promotionPageSize) return
@@ -73,6 +74,11 @@ async function retrieve() {
     const data = await $fetch<PromotionResults>('/api/admin/promotions', { query: pickerForm.value })
     if (request !== requestNumber.value) return
     picker.value = data
+    if (props.mode === 'bulk' && results.value.length) {
+      const latest = new Map(data.rows.map(row => [row.id, row]))
+      selected.value = selected.value.map(row => checks.value.get(row.id) === 'saved' ? row : latest.get(row.id) ?? row).filter(row => !blocked(row))
+      replace.value = false
+    }
     pickerStatus.value = 'success'
   } catch {
     if (request === requestNumber.value) pickerStatus.value = 'error'
@@ -173,10 +179,13 @@ onUnmounted(() => { clearTimeout(searchTimer); requestNumber.value++; context?.r
       <template v-else>
         <ul class="promo-picker-list">
           <li v-for="item in picker.rows" :key="item.id">
-            <button type="button" class="promo-picker-row" :aria-pressed="mode === 'bulk' ? isSelected(item) : undefined" :disabled="working || Boolean(blocked(item)) || (mode === 'bulk' && !isSelected(item) && selected.length >= promotionPageSize)" @click="choose(item)">
+            <button type="button" class="promo-picker-row" :aria-pressed="mode === 'bulk' ? isSelected(item) : undefined" :disabled="working || checks.get(item.id) === 'saved' || Boolean(blocked(item)) || (mode === 'bulk' && !isSelected(item) && selected.length >= promotionPageSize)" @click="choose(item)">
               <AdminPromotionPhoto :src="item.image" class="promo-thumb" />
-              <span><strong>{{ item.name }}</strong><small>{{ item.category.name }}</small><small v-if="blocked(item)" class="promo-muted">{{ t(blocked(item)) }}</small><small v-else-if="item.target.price !== null" class="promo-offer-tag">{{ t('promotions.existing') }}</small></span>
-              <StreetPriceDisplay :amount="item.target.regular" />
+              <span><strong>{{ item.name }}</strong><small>{{ item.category.name }}</small><small v-if="blocked(item)" class="promo-muted">{{ t(blocked(item)) }}</small><small v-else-if="item.offers.length" class="promo-offer-tag">{{ t('promotions.existing') }}</small></span>
+              <span class="promo-picker-prices">
+                <StreetPriceDisplay :amount="item.target.regular" />
+                <strong v-if="item.target.price !== null"><StreetPriceDisplay :amount="item.target.price" /></strong>
+              </span>
             </button>
           </li>
         </ul>
@@ -190,7 +199,7 @@ onUnmounted(() => { clearTimeout(searchTimer); requestNumber.value++; context?.r
     <div v-if="product && mode !== 'bulk'" class="promo-selected">
       <AdminPromotionPhoto :src="product.image" class="promo-thumb" />
       <span><strong>{{ product.name }}</strong><small>{{ product.category.name }}</small></span>
-      <button v-if="mode === 'create'" type="button" class="promo-button" @click="selected = []">{{ t('promotions.changeProduct') }}</button>
+      <button v-if="mode === 'create'" type="button" class="promo-button" :disabled="working" @click="selected = []">{{ t('promotions.changeProduct') }}</button>
     </div>
 
     <template v-if="selected.length">
@@ -208,7 +217,7 @@ onUnmounted(() => { clearTimeout(searchTimer); requestNumber.value++; context?.r
         <div class="promo-method-field">
           <AdminStudioCurrencyInput v-if="method === 'fixed'" v-model="amount" :label="t('promotions.fixed')" :error="amount.trim() && proposed === null ? t('promotions.invalidPrice') : undefined" />
           <StreetTextInput v-else v-model="alternative" appearance="workspace" :label="t('promotions.percent')" suffix="%" inputmode="decimal" maxlength="6"
-            :disabled="working" :error="alternative.trim() && promotionBasisPoints(alternative) === null ? t('promotions.invalidPercent') : undefined" />
+            :disabled="working || partial" :error="alternative.trim() && promotionBasisPoints(alternative) === null ? t('promotions.invalidPercent') : undefined" />
         </div>
       </template>
 
@@ -221,7 +230,7 @@ onUnmounted(() => { clearTimeout(searchTimer); requestNumber.value++; context?.r
               <small v-if="checks.has(item.id)">{{ t('promotions.outcome.' + checks.get(item.id)) }}</small>
               <small v-else-if="alternative.trim() && price === null">{{ t('promotions.invalidPrice') }}</small>
             </div>
-            <button type="button" class="promo-icon" :disabled="working" :aria-label="t('promotions.removeFromBatch', { name: item.name })" @click="choose(item)"><Icon name="solar:close-circle-linear" aria-hidden="true" /></button>
+            <button type="button" class="promo-icon" :disabled="working || checks.get(item.id) === 'saved'" :aria-label="t('promotions.removeFromBatch', { name: item.name })" @click="choose(item)"><Icon name="solar:close-circle-linear" aria-hidden="true" /></button>
           </li>
         </ul>
       </template>
@@ -244,7 +253,10 @@ onUnmounted(() => { clearTimeout(searchTimer); requestNumber.value++; context?.r
       <label v-if="replacing" class="promo-replace"><input v-model="replace" type="checkbox" :disabled="working"> <span>{{ t('promotions.replaceConfirm') }}</span></label>
     </template>
 
-    <p v-if="error" class="promo-feedback" data-error role="alert">{{ t(error) }}</p>
+    <div v-if="error" class="promo-feedback" data-error role="alert">
+      <span>{{ t(error) }}</span>
+      <button v-if="mode === 'bulk' && results.some(row => row.outcome === 'conflict')" class="promo-button" type="button" @click="retrieve">{{ t('promotions.refreshPrices') }}</button>
+    </div>
     <footer v-if="selected.length" class="promo-editor-footer">
       <button class="promo-button promo-primary" :class="{ 'promo-danger': mode === 'remove' }" type="submit" :disabled="!valid">
         {{ t(working ? 'promotions.saving' : mode === 'bulk' ? 'promotions.applyBulk' : mode === 'remove' ? 'promotions.deactivate' : knownOffer ? 'promotions.save' : 'promotions.activate') }}

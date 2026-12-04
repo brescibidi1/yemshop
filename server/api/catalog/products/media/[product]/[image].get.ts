@@ -10,7 +10,7 @@ export default defineEventHandler(async event => {
   if (!product || !image || !inventoryId.test(product) || !inventoryId.test(image)) throw createError({ statusCode: 404 })
   const db = privilegedClient(event)
   const { data, error } = await db.from('product_images')
-    .select('asset_path,product:products!inner(publication,category:categories!inner(is_visible))')
+    .select('asset_path,product:products!product_images_product_id_fkey!inner(publication,category:categories!inner(is_visible))')
     .eq('product_id', product).eq('id', image)
     .eq('product.publication', 'published').eq('product.category.is_visible', true).maybeSingle()
   if (error) throw createError({ statusCode: 503 })

@@ -35,7 +35,8 @@ export function publicPrices(row: CatalogRow) {
   const config = readStudioConfiguration(row)
   const base = sellingPrice(row.regular_price_xof, row.promotional_price_xof)
   const anyOptions = Boolean(config.options.length || config.variants.length)
-  const variants = config.variants.filter(variant => variant.is_active).map(variant => {
+  const variants = config.variants.filter(variant => variant.is_active && config.options.length > 0
+    && config.options.every(option => option.values.some(value => variant.option_value_ids.includes(value.id)))).map(variant => {
     const { regular, promo } = configuredPrice(row.regular_price_xof, row.promotional_price_xof, variant)
     const values = config.options.map(option => ({
       name: option.name,
@@ -71,12 +72,12 @@ export function presentCatalogProduct(row: CatalogRow): Piece {
   const images = photos.map(photo => studioImageUrl(photo) || '/api/catalog/products/media/' + row.id + '/' + photo.id)
   const category = families.find(family => family === row.category.preview_key) ?? 'other'
   const availability = anyOptions
-    ? (sellable.length ? undefined : 'unavailable')
+    ? (sellable.length ? configuredAvailability(config) : 'unavailable')
     : configuredAvailability(config)
   return {
     id: row.id, slug: row.slug, reference: row.reference ?? '', category, categoryId: row.category.id,
     name: row.name, description: row.description?.join(' '), imageAlt: photos[0]?.alt_text || row.name,
-    addedAt: row.created_at, price: position.price, previousPrice: fromPrice ? undefined : position.previousPrice,
+    addedAt: row.created_at, price: position.price, previousPrice: fromPrice || priced.some(variant => variant.previousPrice !== position.previousPrice) ? undefined : position.previousPrice,
     fromPrice, hasOffer: anyOptions ? sellable.some(variant => variant.previousPrice !== undefined) : base.previousPrice !== undefined,
     availability: availability === 'confirmation' ? undefined : availability,
     sizes: [...new Set(sellable.flatMap(variant => variant.size ? [variant.size] : []))],

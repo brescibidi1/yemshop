@@ -1,7 +1,7 @@
 import { defineEventHandler, getQuery } from 'h3'
 import { categorySearchKey } from '~~/shared/category'
 import { inventoryId, inventorySorts } from '~~/shared/admin-inventory'
-import { promotionPageSize, promotionPercent, type PromotionResults } from '~~/shared/promotions'
+import { promotionPageSize, promotionPercent, type PromotionProduct, type PromotionResults } from '~~/shared/promotions'
 import { presentPromotion, promotionFields, type PromotionRow } from '../../utils/admin-promotions'
 import { studioClient, studioError } from '../../utils/product-studio'
 
@@ -36,7 +36,7 @@ export default defineEventHandler(async event => {
     return { rows: rows.slice(0, promotionPageSize), categories: [], page, more: rows.length > promotionPageSize, stats } satisfies PromotionResults
   }
 
-  const offers = []
+  const offers: PromotionProduct[] = []
   const batch = 100
   for (let offset = 0; ; offset += batch) {
     const { data, error } = await db.from('products')
