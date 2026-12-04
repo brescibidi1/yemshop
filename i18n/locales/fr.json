@@ -443,6 +443,7 @@
     "moveUp": "Monter {name}",
     "moveDown": "Descendre {name}",
     "noPhoto": "Sans photo",
+    "preparingPhoto": "Préparation de la photo…",
     "photo": "Photo de la catégorie",
     "loadError": "Impossible de charger les catégories.",
     "empty": "Crée ta première catégorie",
@@ -475,7 +476,7 @@
       "duplicateCategory": "Cette adresse est déjà utilisée par une catégorie.",
       "categoryChanged": "La catégorie ou l’ordre a changé. Rouvre la catégorie ou réessaie avec la liste à jour.",
       "categoryHasProducts": "La catégorie contient des produits. Réattribue-les avant de la supprimer.",
-      "imageTooLarge": "Choisis une photo de 2 Mo maximum.",
+      "imageTooLarge": "Cette photo est trop volumineuse. Essaie avec un fichier plus léger.",
       "invalidMedia": "Choisis une photo JPG, PNG ou WebP valide.",
       "uploadFailed": "Impossible d’envoyer la photo. Réessaie.",
       "categoryFailed": "L’action n’a pas abouti. Réessaie dans un instant."

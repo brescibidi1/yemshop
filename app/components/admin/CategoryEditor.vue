@@ -3,6 +3,7 @@ import type { gsap } from 'gsap'
 import { categoryDescriptionLimit, categoryHref, categoryNameLimit, type AdminCategory } from '~~/shared/category'
 import { productMedia } from '~~/shared/product-media'
 import { studioSlug, studioSlugPattern } from '~~/shared/product-studio'
+import { optimizeProductImage } from '~/utils/optimizeProductImage'
 
 const props = defineProps<{ category: AdminCategory | null }>()
 const emit = defineEmits<{ close: []; saved: [] }>()
@@ -19,6 +20,7 @@ const file = shallowRef<File | null>(null)
 const localImage = ref('')
 const removed = ref(false)
 const busy = ref(false)
+const preparingPhoto = ref(false)
 const failure = ref('')
 const confirm = ref<'discard' | 'hide' | ''>('')
 const manualAddress = ref(false)
@@ -31,18 +33,28 @@ const dirty = computed(() => name.value !== (props.category?.name ?? '')
   || visible.value !== (props.category?.visible ?? false) || (manualAddress.value && slug.value !== (props.category?.slug ?? '')))
 const title = computed(() => t(props.category ? 'nativeCategories.editTitle' : 'nativeCategories.new'))
 
-function setFile(event: Event) {
+async function setFile(event: Event) {
   const input = event.target as HTMLInputElement
   const selected = input.files?.item(0)
   input.value = ''
-  if (!selected || busy.value) return
+  if (!selected || busy.value || preparingPhoto.value) return
+  let photo = selected
   if (selected.size > productMedia.uploadBytes) {
-    failure.value = 'imageTooLarge'
-    return
+    preparingPhoto.value = true
+    failure.value = ''
+    try {
+      const optimized = await optimizeProductImage(selected)
+      photo = new File([optimized], 'categorie.webp', { type: 'image/webp' })
+    } catch (error) {
+      failure.value = (error as Error).message === 'imageTooLarge' ? 'imageTooLarge' : 'invalidMedia'
+      return
+    } finally {
+      preparingPhoto.value = false
+    }
   }
   if (localImage.value) URL.revokeObjectURL(localImage.value)
-  file.value = selected
-  localImage.value = URL.createObjectURL(selected)
+  file.value = photo
+  localImage.value = URL.createObjectURL(photo)
   removed.value = false
   failure.value = ''
 }
@@ -55,7 +67,7 @@ function removeImage() {
 }
 
 function close() {
-  if (busy.value) return
+  if (busy.value || preparingPhoto.value) return
   if (dirty.value) confirm.value = 'discard'
   else emit('close')
 }
@@ -66,7 +78,7 @@ function editAddress() {
 }
 
 async function save() {
-  if (busy.value) return
+  if (busy.value || preparingPhoto.value) return
   if (!name.value.trim() || !studioSlugPattern.test(address.value)) {
     failure.value = 'invalidCategory'
     return
@@ -101,14 +113,14 @@ async function save() {
 }
 
 function preventNavigation(event: BeforeUnloadEvent) {
-  if (dirty.value || busy.value) {
+  if (dirty.value || busy.value || preparingPhoto.value) {
     event.preventDefault()
     event.returnValue = ''
   }
 }
 
 onBeforeRouteLeave(() => {
-  if (!dirty.value && !busy.value) return true
+  if (!dirty.value && !busy.value && !preparingPhoto.value) return true
   close()
   return false
 })
@@ -154,7 +166,7 @@ onUnmounted(() => {
           <h2 id="category-editor-title">{{ title }}</h2>
           <p>{{ t('nativeCategories.editorIntro') }}</p>
         </div>
-        <button type="button" class="category-icon-control" :aria-label="t('foundation.controls.close')" :disabled="busy" autofocus @click="close">
+        <button type="button" class="category-icon-control" :aria-label="t('foundation.controls.close')" :disabled="busy || preparingPhoto" autofocus @click="close">
           <Icon name="solar:close-circle-linear" mode="svg" aria-hidden="true" />
         </button>
       </header>
@@ -170,12 +182,13 @@ onUnmounted(() => {
               <span>{{ t('nativeCategories.description') }}</span>
               <textarea v-model="description" :maxlength="categoryDescriptionLimit" rows="3" />
             </label>
-            <fieldset class="category-media">
+            <fieldset class="category-media" :disabled="preparingPhoto">
               <legend>{{ t('nativeCategories.photo') }}</legend>
               <div class="category-editor-preview">
                 <img v-if="preview" :src="preview" alt="">
                 <div v-else><Icon name="solar:gallery-linear" mode="svg" aria-hidden="true" />{{ t('nativeCategories.noPhoto') }}</div>
               </div>
+              <p v-if="preparingPhoto" class="category-confirm-copy" role="status">{{ t('nativeCategories.preparingPhoto') }}</p>
               <div class="category-media-actions">
                 <label class="category-secondary category-file">
                   <Icon name="solar:gallery-linear" mode="svg" aria-hidden="true" />
@@ -192,7 +205,7 @@ onUnmounted(() => {
             </fieldset>
             <label class="category-visibility">
               <span><strong>{{ t('nativeCategories.visibleLabel') }}</strong><small>{{ t('nativeCategories.visibilityHelp') }}</small></span>
-              <input v-model="visible" type="checkbox" role="switch">
+              <span class="category-toggle"><input v-model="visible" type="checkbox" role="switch"><i aria-hidden="true" /></span>
             </label>
             <div class="category-address">
               <div><strong>{{ t('nativeCategories.address') }}</strong><button v-if="!manualAddress" type="button" class="category-small-text" @click="editAddress">{{ t('nativeCategories.editAddress') }}</button></div>
@@ -217,8 +230,8 @@ onUnmounted(() => {
             </div>
           </template>
           <div v-else class="category-editor-actions">
-            <button type="button" class="category-secondary" :disabled="busy" @click="close">{{ t('nativeCategories.cancel') }}</button>
-            <button type="submit" class="category-primary" :disabled="busy">{{ t(busy ? 'nativeCategories.saving' : 'nativeCategories.save') }}</button>
+            <button type="button" class="category-secondary" :disabled="busy || preparingPhoto" @click="close">{{ t('nativeCategories.cancel') }}</button>
+            <button type="submit" class="category-primary" :disabled="busy || preparingPhoto">{{ t(busy ? 'nativeCategories.saving' : 'nativeCategories.save') }}</button>
           </div>
         </footer>
       </form>

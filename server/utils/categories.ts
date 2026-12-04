@@ -133,7 +133,9 @@ export async function saveCategory(event: H3Event) {
       await createCategory(db, { ...identity, id, description: values.description, image: imagePath, visible: values.is_visible })
     }
   } catch (failure) {
-    await removeUnusedImage(db, uploaded)
+    // A transport failure can leave a write in flight. Retain the upload for reconciliation in that case.
+    if ((failure as { statusCode?: number }).statusCode === 409) await removeUnusedImage(db, uploaded)
+    else if (uploaded) console.warn('Category image awaiting write reconciliation', uploaded)
     throw failure
   }
   if (current?.illustration_path && current.illustration_path !== imagePath) await removeUnusedImage(db, current.illustration_path)
