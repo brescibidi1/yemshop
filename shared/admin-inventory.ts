@@ -20,7 +20,7 @@ export interface Inventory {
   page:number
 }
 
-export function inventoryCan(action:InventoryAction, product:InventoryProduct) {
+export function inventoryCan(action:InventoryAction, product:Pick<InventoryProduct, 'publication'>) {
   return action==='publish' ? product.publication==='draft' : action==='hide' ? product.publication==='published'
     : action==='restore' ? product.publication==='archived' : product.publication!=='archived'
 }
