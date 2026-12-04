@@ -4,6 +4,7 @@
   "type": "module",
   "scripts": {
     "build": "nuxt build",
+    "categories:import": "node --env-file-if-exists=.env scripts/import-categories.mjs",
     "admin:invite": "node --env-file-if-exists=.env scripts/admin-invite.mjs",
     "test:admin:smoke": "node scripts/test-admin-auth.mjs",
     "dev": "nuxt dev --host 127.0.0.1",

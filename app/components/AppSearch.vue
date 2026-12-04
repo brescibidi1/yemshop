@@ -1,14 +1,16 @@
 <script setup lang="ts">
 import type { gsap } from 'gsap'
 import { pieces } from '~/data/lookbook'
-import { homeCampaigns } from '~/data/home-campaigns'
-import { shopCategories, storefront } from '~/data/storefront'
+import { storefront } from '~/data/storefront'
+import { categoryHref } from '~~/shared/category'
 
 const { t, pieceName, formatPrice } = useShopText()
 const { $gsap } = useNuxtApp()
 const trigger = useTemplateRef<HTMLButtonElement>('trigger')
 const resultsBody = useTemplateRef<HTMLElement>('resultsBody')
-const discovery = shopCategories.filter(category => ['sneakers', 'heels', 'shirts', 'bags'].includes(category.id))
+const { data: categories } = useShopCategories()
+const discovery = computed(() => (categories.value ?? []).slice(0, 5))
+const categoryNames = computed(() => new Map(categories.value?.map(category => [category.previewKey, category.name])))
 let motion: gsap.Context | undefined
 let reducedMotion: MediaQueryList | undefined
 let closing = false
@@ -27,9 +29,10 @@ function normalize(value: string) {
 }
 
 const terms = computed(() => normalize(query.value).split(' ').filter(Boolean))
-const catalog = computed(() => pieces.map(piece => {
+const catalog = computed(() => pieces.flatMap(piece => {
   const name = pieceName(piece)
-  const category = t(`categories.${piece.category}`)
+  const category = categoryNames.value.get(piece.category)
+  if (!category) return []
   const phrases = [
     name,
     category,
@@ -213,9 +216,9 @@ watch(() => terms.value.length > 0, () => {
               </div>
               <ul>
                 <li v-for="category in discovery" :key="category.id">
-                  <NuxtLink :to="category.path" @click="close(true)">
-                    <img v-if="isMobile" :src="homeCampaigns[category.id]" alt="" width="30" height="25">
-                    {{ t(category.label) }}
+                  <NuxtLink :to="categoryHref(category)" @click="close(true)">
+                    <img v-if="isMobile && category.image" :src="category.image" alt="" width="30" height="25">
+                    {{ category.name }}
                   </NuxtLink>
                 </li>
               </ul>

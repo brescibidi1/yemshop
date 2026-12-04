@@ -12,7 +12,10 @@ const accessIcons = [
 const overviewIcons = [
   'document-add-bold-duotone', 'archive-bold-duotone', 'share-linear', 'delivery-linear', 'gallery-linear', 'pen-linear',
 ]
-const adminIcons = [...accessIcons, ...workspaceNavigationIcons, ...overviewIcons]
+const categoryIcons = [
+  'magnifier-linear', 'sort-vertical-linear', 'alt-arrow-up-linear', 'alt-arrow-down-linear', 'trash-bin-trash-linear', 'camera-linear',
+]
+const adminIcons = [...accessIcons, ...workspaceNavigationIcons, ...overviewIcons, ...categoryIcons]
 
 export default defineNuxtConfig({
   compatibilityDate: '2025-07-15',

@@ -1,12 +1,13 @@
 <script setup lang="ts">
-import { shopCategories, storefront } from '~/data/storefront'
-import { homeCampaigns } from '~/data/home-campaigns'
+import { storefront } from '~/data/storefront'
+import { categoryHref } from '~~/shared/category'
 defineProps<{ cartCount: number }>()
 const emit = defineEmits<{ openCart: [] }>()
 const { t } = useI18n()
 const route = useRoute()
 const logoFailed = ref(false)
 const whatsapp = useShopWhatsApp()
+const { data: categories } = useShopCategories()
 const mobile = ref(false)
 watch(() => route.fullPath, () => { mobile.value = false })
 
@@ -38,7 +39,7 @@ onUnmounted(() => mobileViewport?.removeEventListener('change', closeOnDesktop))
       <NuxtLink to="/" class="shop-wordmark" :aria-label="t('navigation.home')"><img v-if="!logoFailed" src="/images/sneaklab-logo.webp" alt="" width="1086" height="362" @error="logoFailed = true"><span v-else>{{ t('brand') }}</span></NuxtLink>
       <nav class="commerce-nav" :aria-label="t('collections.navigation')">
         <NuxtLink to="/">{{ t('modern.discover') }}</NuxtLink>
-        <NuxtLink v-for="category in shopCategories" :key="category.id" :to="category.path">{{ t(category.label) }}</NuxtLink>
+        <NuxtLink v-for="category in categories" :key="category.id" :to="categoryHref(category)">{{ category.name }}</NuxtLink>
       </nav>
       <div class="commerce-search"><AppSearch /></div>
       <button type="button" class="commerce-bag" :aria-label="t('cart.openLabel', { quantity: t('cart.itemCount', cartCount) })" aria-haspopup="dialog" aria-controls="lookbook-cart" @click="emit('openCart')">
@@ -58,10 +59,10 @@ onUnmounted(() => mobileViewport?.removeEventListener('change', closeOnDesktop))
         <NuxtLink :to="storefront.collections" class="mobile-shopping-feature" data-dialog-enter @click="mobile = false">
           {{ t('navigation.allPieces') }} <Icon name="ph:arrow-up-right-bold" aria-hidden="true" />
         </NuxtLink>
-        <NuxtLink v-for="entry in shopCategories" :key="entry.id" :to="entry.path" class="mobile-shopping-category" :class="{ 'mobile-shopping-sneakers': entry.id === 'sneakers' }" @click="mobile = false">
-          <span class="mobile-shopping-label"><span data-menu-label>{{ t(entry.label) }}</span></span>
+        <NuxtLink v-for="entry in categories" :key="entry.id" :to="categoryHref(entry)" class="mobile-shopping-category" :class="{ 'mobile-shopping-sneakers': entry.previewKey === 'sneakers' }" @click="mobile = false">
+          <span class="mobile-shopping-label"><span data-menu-label>{{ entry.name }}</span></span>
           <span class="mobile-shopping-image" aria-hidden="true">
-            <img :src="homeCampaigns[entry.id]" alt="" width="108" height="72" fetchpriority="low" data-menu-image>
+            <img v-if="entry.image" :src="entry.image" alt="" width="108" height="72" fetchpriority="low" data-menu-image>
           </span>
           <Icon name="ph:arrow-up-right" class="mobile-shopping-arrow" aria-hidden="true" />
         </NuxtLink>

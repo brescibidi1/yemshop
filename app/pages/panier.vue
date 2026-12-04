@@ -5,6 +5,7 @@ import { storefront } from '~/data/storefront'
 import { cartLineKey, isCartVariantAvailable, type CartLine } from '~/composables/useShopCart'
 
 const { t, pieceName } = useShopText()
+const { data: publicCategories } = useShopCategories()
 const { lines, count, subtotal, ready, replaceVariant } = useShopCart()
 const { $gsap } = useNuxtApp()
 const root = useTemplateRef<HTMLElement>('root')
@@ -33,7 +34,8 @@ const recommendations = computed(() => {
   if (catalogIsTemporary || !lines.value.length) return []
   const included = new Set(lines.value.map(line => line.piece.id))
   const categories = new Set(lines.value.flatMap(line => complements[line.piece.category]))
-  return pieces.filter(piece => !included.has(piece.id) && categories.has(piece.category) && piece.availability !== 'unavailable').slice(0, 6)
+  const visible = new Set(publicCategories.value?.map(category => category.previewKey))
+  return pieces.filter(piece => visible.has(piece.category) && !included.has(piece.id) && categories.has(piece.category) && piece.availability !== 'unavailable').slice(0, 6)
 })
 let resize: ResizeObserver | undefined
 let footer: HTMLElement | null

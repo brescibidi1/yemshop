@@ -6,7 +6,8 @@ import { storefront } from '~/data/storefront'
 const { t, pieceName } = useShopText()
 const { $gsap } = useNuxtApp()
 const root = useTemplateRef<HTMLElement>('root')
-const featured = pieces.find(piece => piece.category === 'sneakers' && piece.availability !== 'unavailable' && piece.images.length)
+const { data: categories } = useShopCategories()
+const featured = computed(() => categories.value?.some(category => category.previewKey === 'sneakers') ? pieces.find(piece => piece.category === 'sneakers' && piece.availability !== 'unavailable' && piece.images.length) : undefined)
 let context: gsap.Context | undefined
 
 onMounted(() => {
@@ -19,7 +20,7 @@ onMounted(() => {
         .from('[data-campaign-line]', { yPercent: 85, opacity: .25, duration: .56, stagger: .075 })
         .from('[data-campaign-model]', { x: 28, opacity: .45, duration: .78 }, .1)
         .from('[data-campaign-stroke]', { scaleX: 0, duration: .45 }, .36)
-      if (featured) $gsap.from('[data-campaign-product]', { y: 18, opacity: .5, duration: .64, delay: .32, clearProps: 'transform,opacity' })
+      if (featured.value) $gsap.from('[data-campaign-product]', { y: 18, opacity: .5, duration: .64, delay: .32, clearProps: 'transform,opacity' })
     })
     media.add('(min-width: 901px) and (prefers-reduced-motion: no-preference)', () => {
       $gsap.to('[data-campaign-depth]', {

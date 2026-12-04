@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import type { gsap } from 'gsap'
 import { pieces } from '~/data/lookbook'
-import { shopCategories, storefront } from '~/data/storefront'
+import { storefront } from '~/data/storefront'
+import { categoryHref } from '~~/shared/category'
 
 definePageMeta({ key: route => route.path, validate: route => pieces.some(piece => piece.slug === route.params.slug) })
 
@@ -9,7 +10,14 @@ const route = useRoute()
 const { origin } = useRequestURL()
 const { t, pieceName } = useShopText()
 const piece = pieces.find(entry => entry.slug === route.params.slug)!
-const category = shopCategories.find(entry => entry.id === piece.category)!
+const { data: categories, error: categoryError, refresh: refreshCategories } = await useShopCategories()
+const category = computed(() => categories.value?.find(entry => entry.previewKey === piece.category))
+if (!category.value && import.meta.client) await refreshCategories()
+if (!category.value) throw createError({ statusCode: categoryError.value ? 503 : 404, message: t(categoryError.value ? 'publicCategories.unavailable' : 'publicCategories.missingProduct'), fatal: true })
+watch(category, (value, previous) => {
+  if (!value && previous && !categoryError.value) void navigateTo(storefront.collections, { replace: true })
+})
+const visibleKeys = computed(() => new Set(categories.value?.map(entry => entry.previewKey)))
 const hasDetails = Object.entries(piece.details ?? {}).some(([section, content]) => section !== 'delivery' && Boolean(content?.length))
 const description = t(`pieces.${piece.id}.description`)
 const name = pieceName(piece)
@@ -22,10 +30,10 @@ const complements = {
   bags: ['wallets', 'shirts'],
   wallets: ['bags'],
 }
-const related = pieces.filter(entry => entry.id !== piece.id &&
+const related = computed(() => pieces.filter(entry => visibleKeys.value.has(entry.category) && entry.id !== piece.id &&
     (entry.category === piece.category || complements[piece.category].includes(entry.category)))
   .sort((a, b) => Number(b.category === piece.category) - Number(a.category === piece.category))
-  .slice(0, 4)
+  .slice(0, 4))
 const size = ref('')
 const color = ref('')
 const quantity = ref(1)
@@ -107,7 +115,7 @@ watch([size, color], () => { missing.value = '' })
       <Icon name="ph:caret-right" aria-hidden="true" />
       <NuxtLink :to="storefront.collections">{{ t('footer.collections') }}</NuxtLink>
       <Icon name="ph:caret-right" aria-hidden="true" />
-      <NuxtLink :to="category.path">{{ t(category.label) }}</NuxtLink>
+      <NuxtLink v-if="category" :to="categoryHref(category)">{{ category.name }}</NuxtLink>
       <Icon name="ph:caret-right" aria-hidden="true" />
       <span aria-current="page">{{ name }}</span>
     </nav>

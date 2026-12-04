@@ -103,9 +103,10 @@ onMounted(() => {
   desktopViewport.addEventListener('change', closeLayer)
   reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)')
   if (!$gsap || !root.value) return
+  const entranceTargets = root.value.querySelectorAll('[data-workspace-enter]')
   motion = $gsap.context(() => {
-    if (!reducedMotion?.matches) {
-      $gsap.from('[data-workspace-enter]', { y: 7, opacity: .72, duration: .28, ease: 'power2.out', stagger: .048, clearProps: 'transform,opacity' })
+    if (!reducedMotion?.matches && entranceTargets.length) {
+      $gsap.from(entranceTargets, { y: 7, opacity: .72, duration: .28, ease: 'power2.out', stagger: .048, clearProps: 'transform,opacity' })
     }
   }, root.value)
 })

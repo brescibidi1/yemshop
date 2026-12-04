@@ -12,6 +12,8 @@ const root = useTemplateRef<HTMLElement>('root')
 const alternate = useTemplateRef<HTMLElement>('alternate')
 let motion: gsap.core.Timeline | undefined
 let context: gsap.Context | undefined
+const { data: categories } = useShopCategories()
+const categoryName = computed(() => categories.value?.find(category => category.previewKey === props.piece.category)?.name)
 const name = computed(() => pieceName(props.piece))
 const destination = computed(() => storefront.products + '/' + props.piece.slug)
 const requiresChoice = computed(() => props.piece.sizes.length || props.piece.colors?.length)
@@ -59,7 +61,7 @@ onUnmounted(() => { clearTimeout(reset); context?.revert() })
       <span v-if="badge" class="catalog-card-badge" :data-tone="badge.tone">{{ badge.label }}</span>
     </div>
     <div class="catalog-card-caption">
-      <p class="catalog-card-category">{{ t(`categories.${piece.category}`) }}</p>
+      <p v-if="categoryName" class="catalog-card-category">{{ categoryName }}</p>
       <NuxtLink :to="destination" class="catalog-card-link"><h3>{{ name }}</h3></NuxtLink>
       <div class="catalog-card-prices" :data-discount="discount ? '' : undefined">
         <del v-if="discount" class="catalog-card-previous">{{ formatPrice(discount.previousPrice) }}</del>

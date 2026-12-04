@@ -1,11 +1,12 @@
 <script setup lang="ts">
 import type { gsap } from 'gsap'
 import { pieces } from '~/data/lookbook'
-import { shopCategories, storefront } from '~/data/storefront'
+import { storefront } from '~/data/storefront'
+import { categoryHref } from '~~/shared/category'
 import { facetKeys, filterCatalog, normalizePrice, orderCatalog, paginationItems, priceBounds } from '~/utils/catalog'
 import type { CatalogFilters } from '~/utils/catalog'
 
-definePageMeta({ validate: route => !route.params.categorie || shopCategories.some(item => item.path === `${storefront.collections}/${route.params.categorie}`) })
+definePageMeta({ key: route => route.path })
 const { t, formatPrice } = useShopText()
 const route = useRoute()
 const { origin } = useRequestURL()
@@ -14,13 +15,24 @@ const root = useTemplateRef<HTMLElement>('root')
 const toolbar = useTemplateRef<HTMLElement>('toolbar')
 const grid = useTemplateRef<HTMLElement>('grid')
 const sidebar = useTemplateRef<HTMLElement>('sidebar')
-const category = computed(() => shopCategories.find(item => item.path === route.path.replace(/\/$/, '')))
-const title = computed(() => t(category.value?.label ?? 'collections.title'))
-const description = computed(() => t(category.value ? `navigation.collectionDescriptions.${category.value.id}` : 'collections.description'))
-useSeoMeta({ title: () => t('collections.seoTitle', { category: title.value }), description, ogDescription: description })
-useHead(() => ({ link: [{ rel: 'canonical', href: origin + (category.value?.path ?? storefront.collections) }] }))
+const { data: categories, error: categoryError, refresh: refreshCategories } = await useShopCategories()
+const slug = computed(() => (typeof route.params.categorie === 'string' && route.params.categorie) || '')
+const category = computed(() => categories.value?.find(item => item.slug === slug.value))
+if (slug.value && !category.value && import.meta.client) await refreshCategories()
+if (slug.value && !category.value) {
+  throw createError({ statusCode: categoryError.value ? 503 : 404, message: t(categoryError.value ? 'publicCategories.unavailable' : 'publicCategories.missing'), fatal: true })
+}
+watch(category, (value, previous) => {
+  if (!value && previous && !categoryError.value) void navigateTo(storefront.collections, { replace: true })
+})
+const title = computed(() => category.value?.heroTitle || category.value?.name || t('collections.title'))
+const description = computed(() => category.value?.heroDescription || category.value?.description || t('collections.description'))
+useSeoMeta({ title: () => t('collections.seoTitle', { category: title.value }), description, ogDescription: description, ogImage: () => category.value?.image ? new URL(category.value.image, origin).href : undefined })
+useHead(() => ({ link: [{ rel: 'canonical', href: origin + (category.value ? categoryHref(category.value) : storefront.collections) }] }))
 
-const source = computed(() => category.value ? pieces.filter(piece => piece.category === category.value?.id) : pieces)
+const visiblePreviewKeys = computed(() => new Set(categories.value?.map(item => item.previewKey)))
+const source = computed(() => slug.value ? pieces.filter(piece => piece.category === category.value?.previewKey)
+  : pieces.filter(piece => visiblePreviewKeys.value.has(piece.category)))
 const bounds = computed(() => priceBounds(source.value))
 const pageSize = 6
 const drawer = ref(false)
@@ -35,7 +47,7 @@ const filters = computed(() => {
     return rank < 0 ? clothingOrder.length : rank
   }
   return [
-    { key: 'famille' as const, label: t('collections.categoryFilter'), options: category.value ? [] : shopCategories.filter(item => source.value.some(piece => piece.category === item.id)).map(item => option(item.id, t(item.label))) },
+    { key: 'famille' as const, label: t('collections.categoryFilter'), options: category.value ? [] : (categories.value ?? []).map(item => option(item.previewKey ?? item.id, item.name)) },
     { key: 'pointure' as const, label: t('product.shoeSize'), options: sizes.filter(numeric).sort((a, b) => Number(a.replace(',', '.')) - Number(b.replace(',', '.'))).map(size => option(size)) },
     { key: 'taille' as const, label: t('product.size'), options: sizes.filter(size => !numeric(size)).sort((a, b) => clothingRank(a) - clothingRank(b) || a.localeCompare(b)).map(size => option(size)) },
     { key: 'couleur' as const, label: t('commerce.color'), options: [...new Set(source.value.flatMap(piece => piece.colors ?? []))].map(color => option(color)) },
@@ -300,7 +312,7 @@ watch(() => route.query.page, () => {
 
 <template>
   <main ref="root" class="catalog-page">
-    <CatalogHero :title="title" :description="description" :category="category?.id" />
+    <CatalogHero :title="title" :description="description" :category="category" />
     <div class="street-container catalog-layout" :class="{ 'catalog-has-filters': filterable }">
       <aside v-if="filterable" ref="sidebar" class="catalog-sidebar" data-retail-surface="dark" :aria-label="t('shop.filters')">
         <div class="catalog-filter-header">
@@ -327,7 +339,7 @@ watch(() => route.query.page, () => {
         <div v-if="visible.length" ref="grid" class="catalog-products" data-catalog-results>
           <CatalogCard v-for="piece in visible" :key="piece.id" :piece="piece" :data-flip-id="piece.id" variant="catalog" />
         </div>
-        <StreetEmptyState v-else class="catalog-empty" icon="ph:magnifying-glass" :title="t('collections.empty')" :description="source.length ? t('shop.emptyFilters') : undefined" data-catalog-results>
+        <StreetEmptyState v-else class="catalog-empty" icon="ph:magnifying-glass" :title="t(categoryError ? 'publicCategories.unavailable' : 'collections.empty')" :description="source.length ? t('shop.emptyFilters') : undefined" data-catalog-results>
           <StreetTextLink v-if="source.length || category" :to="source.length ? route.path : storefront.collections">{{ t(source.length ? 'shop.reset' : 'navigation.allPieces') }}</StreetTextLink>
         </StreetEmptyState>
         <nav v-if="pages > 1" class="catalog-pagination" :aria-label="t('commerce.pagination')">

@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import type { gsap } from 'gsap'
 import { pieces } from '~/data/lookbook'
-import { storefront, shopCategories } from '~/data/storefront'
+import { storefront } from '~/data/storefront'
+import { exampleCategories } from './example-categories'
 import { streetMotion } from '~/data/street-motion'
 
 definePageMeta({ layout: false })
@@ -23,9 +24,9 @@ const availability = ['available', 'limited', 'unavailable', 'confirm'] as const
 const examples = [pieces[0]!, pieces[1]!]
 const productVariants = ['standard', 'compact', 'featured', 'editorial'] as const
 const productExamples = productVariants.map((variant, index) => ({ variant, piece: examples[index % examples.length]! }))
-const categories = [shopCategories[0], shopCategories[4]]
+const categories = [exampleCategories[0], exampleCategories[4]]
 const categoryIcons = ['ph:sneaker', 'ph:sparkle', 'ph:t-shirt', 'ph:tag', 'ph:shopping-bag']
-const options = computed(() => shopCategories.map((category, index) => ({
+const options = computed(() => exampleCategories.map((category, index) => ({
   value: category.id,
   label: t(category.label),
   description: t('navigation.collectionDescriptions.' + category.id),

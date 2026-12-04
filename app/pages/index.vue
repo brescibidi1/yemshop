@@ -1,27 +1,35 @@
 <script setup lang="ts">
 import type { gsap } from 'gsap'
 import { pieces } from '~/data/lookbook'
-import { shopCategories, storefront } from '~/data/storefront'
+import { storefront } from '~/data/storefront'
+import { categoryHref } from '~~/shared/category'
 import { homeCampaigns } from '~/data/home-campaigns'
 
 const { t } = useShopText()
 const { $gsap } = useNuxtApp()
 const root = useTemplateRef<HTMLElement>('root')
 const route = useRoute()
+const { data: categories, error: categoryError, status: categoryStatus } = await useShopCategories()
+const visibleKeys = computed(() => new Set(categories.value?.map(category => category.previewKey)))
 const active = ref('all')
 watch(() => route.fullPath, () => {
   if (route.query.selection === 'accessoires') active.value = 'accessories'
 }, { immediate: true })
-const universes = [
-  { id: 'all', label: 'navigation.allPieces', path: storefront.collections },
-  { id: 'sneakers', label: 'categories.sneakers', path: shopCategories[0].path },
-  { id: 'shirts', label: 'categories.shirts', path: shopCategories[2].path },
-  { id: 'accessories', label: 'modern.accessories', path: storefront.collections },
-] as const
-const selection = computed(() => pieces.filter(piece => active.value === 'all'
+const accessoryKeys = new Set(['bags', 'caps', 'wallets'])
+const universes = computed(() => [
+  { id: 'all', label: t('navigation.allPieces'), path: storefront.collections },
+  ...(categories.value ?? []).filter(category => category.previewKey === 'sneakers' || category.previewKey === 'shirts')
+    .map(category => ({ id: category.previewKey!, label: category.name, path: categoryHref(category) })),
+  ...(categories.value?.some(category => accessoryKeys.has(category.previewKey ?? ''))
+    ? [{ id: 'accessories', label: t('modern.accessories'), path: storefront.collections }] : []),
+])
+watch(universes, items => {
+  if (!items.some(item => item.id === active.value)) active.value = 'all'
+})
+const selection = computed(() => pieces.filter(piece => visibleKeys.value.has(piece.category) && (active.value === 'all'
   || piece.category === active.value
-  || (active.value === 'accessories' && ['bags', 'caps', 'wallets'].includes(piece.category))).slice(0, 8))
-const selectionLink = computed(() => universes.find(item => item.id === active.value)?.path ?? storefront.collections)
+  || (active.value === 'accessories' && accessoryKeys.has(piece.category)))).slice(0, 8))
+const selectionLink = computed(() => universes.value.find(item => item.id === active.value)?.path ?? storefront.collections)
 const steps = ['explore', 'compose', 'order'] as const
 let context: gsap.Context | undefined
 
@@ -67,26 +75,27 @@ useSeoMeta({ title: () => t('seo.title'), description: () => t('seo.description'
           <h2>{{ t('modern.categories') }}</h2>
           <StreetTextLink :to="storefront.collections + '#categories'" variant="quiet">{{ t('modern.allCategories') }} <Icon name="ph:arrow-up-right" aria-hidden="true" /></StreetTextLink>
         </div>
-        <div class="modern-categories">
-          <NuxtLink v-for="category in shopCategories" :key="category.id" :to="category.path">
-            <img :src="homeCampaigns[category.id]" alt="" width="1000" height="1000" loading="lazy">
-            <span><strong>{{ t(category.label) }}</strong><Icon name="ph:arrow-up-right" aria-hidden="true" /></span>
+        <div v-if="categories?.length" class="modern-categories">
+          <NuxtLink v-for="category in categories" :key="category.id" :to="categoryHref(category)">
+            <img v-if="category.image" :src="category.image" alt="" width="1000" height="1000" loading="lazy">
+            <span><strong>{{ category.name }}</strong><Icon name="ph:arrow-up-right" aria-hidden="true" /></span>
           </NuxtLink>
         </div>
+        <p v-else-if="categoryStatus !== 'pending'" role="status">{{ t(categoryError ? 'publicCategories.unavailable' : 'publicCategories.empty') }}</p>
       </section>
 
       <section id="incontournables" class="scroll-mt-44">
         <div class="modern-heading modern-selection-head">
           <h2>{{ t('modern.essentials') }}</h2>
           <div class="modern-tabs" role="group" :aria-label="t('modern.essentials')">
-            <button v-for="universe in universes" :key="universe.id" type="button" :aria-pressed="active === universe.id" @click="active = universe.id">{{ t(universe.label) }}</button>
+            <button v-for="universe in universes" :key="universe.id" type="button" :aria-pressed="active === universe.id" @click="active = universe.id">{{ universe.label }}</button>
           </div>
           <StreetTextLink :to="selectionLink" variant="quiet">{{ t('modern.fullSelection') }} <Icon name="ph:arrow-up-right" aria-hidden="true" /></StreetTextLink>
         </div>
         <div v-if="selection.length" class="modern-products">
           <CatalogCard v-for="piece in selection" :key="piece.id" :piece="piece" show-cart />
         </div>
-        <StreetEmptyState v-else icon="ph:shopping-bag" :title="t('collections.empty')" />
+        <StreetEmptyState v-else icon="ph:shopping-bag" :title="t(categoryError ? 'publicCategories.unavailable' : 'collections.empty')" />
       </section>
 
       <section class="modern-lifestyle" data-retail-surface="dark">

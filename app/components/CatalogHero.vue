@@ -1,9 +1,9 @@
 <script setup lang="ts">
-import type { Piece } from '~/data/lookbook'
+import type { PublicCategory } from '~~/shared/category'
 import { homeCampaigns } from '~/data/home-campaigns'
 import { storefront } from '~/data/storefront'
 
-defineProps<{ title: string; description: string; category?: Piece['category'] }>()
+defineProps<{ title: string; description: string; category?: PublicCategory }>()
 const { t } = useI18n()
 </script>
 
@@ -21,10 +21,10 @@ const { t } = useI18n()
         <h1 data-catalog-copy>{{ title }}</h1>
         <p data-catalog-copy class="catalog-description">{{ description }}</p>
       </div>
-      <div class="catalog-hero-art" :data-category="category" aria-hidden="true">
+      <div class="catalog-hero-art" :data-category="category?.previewKey" aria-hidden="true">
         <span class="catalog-sweep" data-catalog-art />
-        <img v-if="category" :src="homeCampaigns[category]" width="340" height="210" alt="" data-catalog-art>
-        <template v-else>
+        <img v-if="category?.image" :src="category.image" width="340" height="210" alt="" data-catalog-art>
+        <template v-else-if="!category">
           <img :src="homeCampaigns.sneakers" width="340" height="210" alt="" data-catalog-art>
           <img :src="homeCampaigns.bags" class="catalog-hero-secondary" width="220" height="140" alt="" data-catalog-art>
         </template>

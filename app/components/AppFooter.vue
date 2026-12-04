@@ -1,13 +1,15 @@
 <script setup lang="ts">
-import { shopCategories, storefront } from '~/data/storefront'
+import { storefront } from '~/data/storefront'
+import { categoryHref } from '~~/shared/category'
 
 const { t } = useI18n()
 const whatsapp = useShopWhatsApp()
 const { data: newsletter } = await useFetch('/api/newsletter', { default: () => ({ enabled: false }) })
-const groups = [
+const { data: categories } = useShopCategories()
+const groups = computed(() => [
   { title: 'modern.footerExplore', links: [
     { path: storefront.collections, label: 'navigation.allPieces' },
-    ...shopCategories.slice(0, 3),
+    ...(categories.value ?? []).slice(0, 3).map(category => ({ path: categoryHref(category), label: category.name, literal: true })),
     { path: '/?selection=accessoires#incontournables', label: 'modern.accessories' },
   ] },
   { title: 'modern.footerInformation', links: [
@@ -16,7 +18,7 @@ const groups = [
     { path: storefront.shipping, label: 'footer.shipping' },
     ...(whatsapp ? [{ path: storefront.contact, label: 'modern.contactUs' }] : []),
   ] },
-]
+])
 const legalLinks = [
   { path: storefront.terms, label: 'modern.footerTerms' },
   { path: storefront.privacy, label: 'footer.privacy' },
@@ -73,7 +75,7 @@ async function subscribe() {
           <summary>{{ t(group.title) }} <Icon name="ph:plus" aria-hidden="true" /></summary>
           <h2>{{ t(group.title) }}</h2>
           <nav :aria-label="t(group.title)">
-            <NuxtLink v-for="link in group.links" :key="link.path" :to="link.path">{{ t(link.label) }}</NuxtLink>
+            <NuxtLink v-for="link in group.links" :key="link.path" :to="link.path">{{ 'literal' in link ? link.label : t(link.label) }}</NuxtLink>
           </nav>
         </details>
       </div>
