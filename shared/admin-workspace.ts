@@ -14,6 +14,7 @@ export interface WorkspaceDashboard {
   categories: number
   onlinePromotions: number | null
   recent: WorkspaceProduct[]
+  configurationState?: 'unavailable' | 'uninitialized' | 'ready'
   configuration: {
     whatsapp: string | null
     social: number

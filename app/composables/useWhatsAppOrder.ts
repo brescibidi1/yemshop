@@ -1,8 +1,9 @@
-export function useWhatsAppOrder() {
-  const destination = useShopWhatsApp()
+import { whatsappUrl } from '~~/shared/store-settings'
 
-  return (lines: string[], verified: boolean) => {
-    if (!verified || import.meta.dev || !destination || !lines.length) return ''
+export function useWhatsAppOrder() {
+  return (lines: string[], verifiedNumber?: string) => {
+    const destination = whatsappUrl(verifiedNumber)
+    if (import.meta.dev || !destination || !lines.length) return ''
     return destination + '?text=' + encodeURIComponent(lines.join('\n').toWellFormed())
   }
 }

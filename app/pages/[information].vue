@@ -9,6 +9,8 @@ definePageMeta({
 const route = useRoute()
 const { t } = useI18n()
 const whatsapp = useShopWhatsApp()
+const store = useStorefrontSettings()
+const emailLink = computed(() => store.value?.email ? 'mailto:' + encodeURIComponent(store.value.email).replace('%40', '@') : '')
 const page = computed(() => String(route.params.information))
 const prefix = computed(() => 'institutional.' + page.value)
 useSeoMeta({
@@ -49,10 +51,14 @@ useSeoMeta({
             <NuxtLink :to="storefront.shipping">{{ t('footer.shipping') }}</NuxtLink>
           </section>
         </template>
-        <NuxtLink v-else-if="page === 'contact' && whatsapp" :to="whatsapp" external class="institutional-contact">
-          <WhatsAppLogo /> {{ t('modern.whatsappContact') }}
-        </NuxtLink>
-        <p v-else-if="page === 'contact'">{{ t('institutional.contact.pending') }}</p>
+        <template v-else-if="page === 'contact'">
+          <p v-if="store?.name"><strong>{{ store.name }}</strong></p>
+          <a v-if="emailLink" :href="emailLink">{{ store?.email }}</a>
+          <NuxtLink v-if="whatsapp" :to="whatsapp" external class="institutional-contact">
+            <WhatsAppLogo /> {{ t('modern.whatsappContact') }}
+          </NuxtLink>
+          <p v-if="!emailLink && !whatsapp">{{ t('institutional.contact.pending') }}</p>
+        </template>
         <NuxtLink v-else-if="page === 'conditions-de-vente'" :to="storefront.shipping">{{ t('footer.shipping') }}</NuxtLink>
       </div>
     </div>

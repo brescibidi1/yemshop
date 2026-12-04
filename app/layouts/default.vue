@@ -2,11 +2,13 @@
 const { localeProperties } = useI18n()
 useHead(() => ({ htmlAttrs: { lang: localeProperties.value.language } }))
 const { count, openCart } = useShopCart()
-const { refresh } = await useShopCategories()
+const categories = useShopCategories()
+const settings = usePublicStoreSettings()
+const [{ refresh }, { refresh: refreshSettings }] = await Promise.all([categories, settings])
 const route = useRoute()
-watch(() => route.path, () => { void refresh() })
+watch(() => route.path, () => { void refresh(); void refreshSettings() })
 function refreshCategories() {
-  if (document.visibilityState === 'visible') void refresh()
+  if (document.visibilityState === 'visible') { void refresh(); void refreshSettings() }
 }
 onMounted(() => {
   document.addEventListener('visibilitychange', refreshCategories)

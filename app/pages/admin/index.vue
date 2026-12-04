@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import type { gsap } from 'gsap'
 import type { WorkspaceDashboard, WorkspaceProduct } from '~~/shared/admin-workspace'
+import { formattedStorePhone } from '~~/shared/store-settings'
 import type { AdminSession } from '~~/shared/admin-validation'
 
 definePageMeta({ layout: 'workspace', middleware: 'admin' })
@@ -37,7 +38,7 @@ const indicators = computed(() => [
 const configuration = computed(() => data.value?.configuration)
 const setup = computed(() => {
   const config = configuration.value
-  const unknown = { label: t('overview.configuration.unknown'), state: 'neutral' }
+  const unknown = { label: t(data.value?.configurationState === 'uninitialized' ? 'storeSettings.notInitializedShort' : 'overview.configuration.unknown'), state: 'neutral' }
   const optional = { label: t('overview.configuration.optional'), state: 'neutral' }
   const method = (option: NonNullable<WorkspaceDashboard['configuration']>['delivery'] | undefined) => {
     if (!option) return unknown
@@ -49,7 +50,7 @@ const setup = computed(() => {
     {
       key: 'whatsapp', icon: 'shop-brand:whatsapp',
       detail: config ? config.whatsapp
-        ? { label: config.whatsapp.replace(/^([+]229)(\d{2})(\d{2})(\d{2})(\d{2})(\d{2})$/, '$1 $2 $3 $4 $5 $6'), state: 'positive' }
+        ? { label: formattedStorePhone(config.whatsapp), state: 'positive' }
         : { label: t('overview.configuration.missing'), state: config.ordering ? 'attention' : 'neutral' } : unknown,
     },
     { key: 'social', icon: 'solar:share-linear', detail: config ? config.social
@@ -224,7 +225,7 @@ watch(error, failure => {
 
     <section class="overview-panel overview-configuration" aria-labelledby="overview-configuration-title" :aria-busy="loading" data-overview-module>
       <header class="overview-module-heading">
-        <h2 id="overview-configuration-title">{{ t('overview.configuration.title') }}</h2>
+        <h2 id="overview-configuration-title"><NuxtLink to="/admin/parametres">{{ t('overview.configuration.title') }}</NuxtLink></h2>
         <span v-if="configuration" class="overview-ordering" :data-enabled="configuration.ordering">
           {{ t(configuration.ordering ? 'overview.configuration.orderingOn' : 'overview.configuration.orderingOff') }}
         </span>

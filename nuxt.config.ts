@@ -69,7 +69,7 @@ export default defineNuxtConfig({
     supabaseSecretKey: '',
     supabasePublishableKey: '',
     adminSiteUrl: '',
-    public: { catalogPreview: false, lightLogoUrl: '', whatsappNumber: '', checkoutReception: 'delivery', instagramUsername: '', snapchatUsername: '' },
+    public: { catalogPreview: false, lightLogoUrl: '' },
   },
   i18n: {
     defaultLocale: 'fr',

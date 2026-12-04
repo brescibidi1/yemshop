@@ -1,23 +1,19 @@
 <script setup lang="ts">
-import { NuxtLink } from '#components'
-
 defineProps<{ featured?: boolean }>()
 const { t } = useI18n()
 const channels = useShopSocial()
 </script>
 
 <template>
-  <section class="shop-social" :class="{ 'shop-social-featured': featured }" :aria-label="t('modern.socialHeading')">
+  <section v-if="channels.length" class="shop-social" :class="{ 'shop-social-featured': featured }" :aria-label="t('modern.socialHeading')">
     <h3 v-if="!featured">{{ t('modern.socialHeading') }}</h3>
     <ul>
       <li v-for="channel in channels" :key="channel.id">
-        <component :is="channel.url ? NuxtLink : 'button'"
-          v-bind="channel.url ? { to: channel.url, external: true } : { type: 'button', disabled: true }"
-          :aria-label="channel.name">
+        <NuxtLink :to="channel.url" external :aria-label="channel.name">
           <Icon :name="'shop-brand:' + channel.id" mode="svg" aria-hidden="true" />
           <span v-if="featured">{{ channel.name }}</span>
           <Icon v-if="featured" name="ph:arrow-up-right" aria-hidden="true" class="shop-social-arrow" />
-        </component>
+        </NuxtLink>
       </li>
     </ul>
   </section>

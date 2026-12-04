@@ -17,4 +17,5 @@ export interface CatalogQuoteLine {
 export interface CatalogQuote {
   total: number
   prices: number[]
+  whatsapp?: string
 }

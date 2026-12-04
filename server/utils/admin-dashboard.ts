@@ -2,6 +2,7 @@ import { createError, setResponseHeader, type H3Event } from 'h3'
 import { privilegedClient, requireAdminSession } from './admin-auth'
 import type { Inventory } from '~~/shared/admin-inventory'
 import type { WorkspaceDashboard, WorkspaceProduct } from '~~/shared/admin-workspace'
+import { publicStoreSettings, readStoreSettings } from './store-settings'
 import { resolveInventoryCovers } from './inventory-covers'
 import { publiclyEffectivePromotion, readPromotions } from './admin-promotions'
 
@@ -19,9 +20,7 @@ export async function readWorkspaceDashboard(event: H3Event): Promise<WorkspaceD
   const [catalog, promotions, settings] = await Promise.all([
     db.rpc('admin_inventory', { ...criteria, tab: 'all', promotion_only: false }),
     readPromotions(db),
-    db.from('store_settings')
-      .select('whatsapp_number,instagram_username,snapchat_username,delivery_enabled,delivery_information,pickup_enabled,pickup_information,ordering_enabled')
-      .eq('singleton', true).maybeSingle(),
+    readStoreSettings(db).catch(() => undefined),
   ])
   const inventory = catalog.data as Inventory | null
   if (catalog.error || !inventory) {
@@ -30,7 +29,7 @@ export async function readWorkspaceDashboard(event: H3Event): Promise<WorkspaceD
 
   const recent = await resolveInventoryCovers(db, inventory.products.slice(0, recentLimit))
   const { total, online, hidden, draft, archived } = inventory.counts
-  const configuration = settings.data
+  const configuration = settings && publicStoreSettings(settings)
   return {
     counts: { total, online, hidden: Math.max(0, hidden - draft - archived), draft, archived },
     categories: inventory.categories.length,
@@ -43,13 +42,13 @@ export async function readWorkspaceDashboard(event: H3Event): Promise<WorkspaceD
         image: product.image, state, promotion: product.promotion, availability: product.availability,
       }
     }),
-    configuration: !settings.error && configuration ? {
-      whatsapp: configuration.whatsapp_number,
-      social: Number(/^[a-zA-Z0-9_](?:[a-zA-Z0-9_.]{0,28}[a-zA-Z0-9_])?$/.test(configuration.instagram_username ?? ''))
-        + Number(/^[a-zA-Z][a-zA-Z0-9._-]{2,14}$/.test(configuration.snapchat_username ?? '')),
-      delivery: { enabled: configuration.delivery_enabled, hasInformation: !!configuration.delivery_information?.trim() },
-      pickup: { enabled: configuration.pickup_enabled, hasInformation: !!configuration.pickup_information?.trim() },
-      ordering: configuration.ordering_enabled,
+    configurationState: settings === undefined ? 'unavailable' : settings === null ? 'uninitialized' : 'ready',
+    configuration: configuration ? {
+      whatsapp: configuration.whatsapp,
+      social: Number(Boolean(configuration.instagram)) + Number(Boolean(configuration.snapchat)),
+      delivery: { enabled: configuration.delivery.enabled, hasInformation: Boolean(configuration.delivery.information?.trim()) },
+      pickup: { enabled: configuration.pickup.enabled, hasInformation: Boolean(configuration.pickup.information?.trim()) },
+      ordering: configuration.acceptingOrders,
     } : null,
   }
 }

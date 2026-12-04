@@ -1,6 +1,7 @@
 import { cartLinePricing, cartLineVariant, type CartLine } from '~/composables/useShopCart'
 
-export type Reception = 'delivery' | 'pickup'
+import { formatPhone, type Reception } from '~~/shared/store-settings'
+export { formatPhone, nationalPhone, normalizeCustomerPhone, type Reception } from '~~/shared/store-settings'
 export interface CheckoutDetails {
   name: string
   phone: string
@@ -9,21 +10,6 @@ export interface CheckoutDetails {
   neighborhood: string
   directions: string
   note: string
-}
-
-export function nationalPhone(input: string) {
-  const digits = input.replace(/\D/g, '')
-  if (input.trim().startsWith('+') && !digits.startsWith('229')) return digits
-  if (digits.startsWith('00229')) return digits.slice(5)
-  return digits.startsWith('229') && (input.trim().startsWith('+') || digits.length > 10) ? digits.slice(3) : digits
-}
-
-export function formatPhone(digits: string) {
-  return digits.match(/.{1,2}/g)?.join(' ') ?? ''
-}
-
-export function normalizeCustomerPhone(digits: string) {
-  return /^01\d{8}$/.test(digits) ? '+229' + digits : ''
 }
 
 export function formatCheckoutMessage(

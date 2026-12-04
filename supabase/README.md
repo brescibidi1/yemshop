@@ -36,3 +36,11 @@ Le bandeau « Complète ton look » utilisait l'image `public/images/street-obje
 Versionner `migrations/20261204153547_native_looks.sql` dans le projet dédié SneakLab via le processus habituel de déploiement. La structure correspondante est déjà présente sur le projet hébergé, avec un historique de migrations qui ne contient pas encore cette version. Le script réutilise `looks` et les associations ordonnées `look_products` lorsqu’elles existent et installe la fonction transactionnelle `admin_write_look` sans recréer les données. Les mutations passent par la session admin et le contrôle d'origine existants. Les tables et la fonction sont réservées au serveur.
 
 Créer une composition dans **Catalogue → Looks**, sélectionner et ordonner ses produits, puis l'afficher en boutique. Le mode `NUXT_PUBLIC_CATALOG_PREVIEW` n'affiche aucun look. En mode catalogue réel, l'accueil reprend les looks visibles dans l'ordre indiqué et utilise les prix, photos et règles de disponibilité du catalogue. Si une pièce devient inéligible, l'association reste enregistrée. Le look disparaît de l'accueil dès qu'il reste moins de deux pièces éligibles.
+
+## Paramètres commerciaux
+
+La régie (« Paramètres de la boutique ») réutilise la ligne unique `store_settings`. Aucune migration supplémentaire. Si la ligne manque, l'action d'initialisation crée uniquement la ligne par défaut et conserve toute configuration apparue entre-temps. Les mises à jour autorisées par groupe utilisent `updated_at` pour détecter les écritures concurrentes.
+
+La source de la boutique est `/api/catalog/settings`. Les anciennes variables publiques de numéro WhatsApp, de réseaux et de réception ne sont plus lues. Saisir ces valeurs dans la régie après déploiement. La commande vérifie de nouveau le numéro, l'acceptation des demandes et le mode de réception lors de la validation du panier. L'ouverture de WhatsApp transmet une demande et la confirmation de vente se fait avec la marchande.
+
+La livraison et le retrait gardent des consignes publiques distinctes. Les frais de livraison se confirment sur WhatsApp et ne font pas partie du total des articles. Les textes indépendants des CGV, des retours et de la confidentialité restent gérés dans les pages existantes.

@@ -4,6 +4,8 @@ import { categoryHref } from '~~/shared/category'
 
 const { t } = useI18n()
 const whatsapp = useShopWhatsApp()
+const store = useStorefrontSettings()
+const social = useShopSocial()
 const { data: newsletter } = await useFetch('/api/newsletter', { default: () => ({ enabled: false }) })
 const { data: categories } = useShopCategories()
 const groups = computed(() => [
@@ -16,7 +18,7 @@ const groups = computed(() => [
     { path: '/#comment-commander', label: 'modern.howToOrder' },
     { path: storefront.sizing, label: 'footer.sizing' },
     { path: storefront.shipping, label: 'footer.shipping' },
-    ...(whatsapp ? [{ path: storefront.contact, label: 'modern.contactUs' }] : []),
+    ...(whatsapp.value || store.value?.email ? [{ path: storefront.contact, label: 'modern.contactUs' }] : []),
   ] },
 ])
 const legalLinks = [
@@ -80,7 +82,7 @@ async function subscribe() {
         </details>
       </div>
 
-      <div class="shop-end-community">
+      <div v-if="social.length" class="shop-end-community">
         <div class="shop-end-community-copy">
           <span class="shop-end-community-mark" aria-hidden="true"><Icon name="ph:arrow-up-right-bold" /></span>
           <div>
@@ -92,7 +94,7 @@ async function subscribe() {
       </div>
 
       <div class="shop-end-bottom">
-        <small><span class="shop-end-stitch" aria-hidden="true" />{{ t('modern.copyright', { year, brand: t('brand') }) }}</small>
+        <small><span class="shop-end-stitch" aria-hidden="true" />{{ t('modern.copyright', { year, brand: store?.name || t('brand') }) }}</small>
         <nav :aria-label="t('modern.legalInformation')">
           <NuxtLink v-for="link in legalLinks" :key="link.path" :to="link.path">{{ t(link.label) }}</NuxtLink>
         </nav>

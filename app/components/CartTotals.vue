@@ -8,6 +8,7 @@ const { $gsap } = useNuxtApp()
 const total = useTemplateRef<HTMLElement>('total')
 const root = useTemplateRef<HTMLElement>('root')
 const support = useShopWhatsApp()
+const store = useStorefrontSettings()
 let context: gsap.Context | undefined
 let pulse: gsap.core.Tween | undefined
 onMounted(() => {
@@ -29,7 +30,7 @@ onUnmounted(() => context?.revert())
     <dl>
       <div v-if="savings"><dt>{{ t('cart.beforeDiscount') }}</dt><dd><StreetPriceDisplay :amount="subtotal + savings" /></dd></div>
       <div v-if="savings" class="summary-savings"><dt>{{ t('cart.savings') }}</dt><dd>−<StreetPriceDisplay :amount="savings" /></dd></div>
-      <div><dt>{{ t('cart.delivery') }}</dt><dd>{{ t('cart.deliveryPending') }}</dd></div>
+      <div><dt>{{ t(store?.delivery.enabled ? 'cart.delivery' : 'checkout.reception') }}</dt><dd>{{ t(store?.delivery.enabled ? 'cart.deliveryPending' : store?.pickup.enabled ? 'checkout.pickup' : 'commerce.unavailable') }}</dd></div>
       <div ref="total" class="summary-total"><dt>{{ t('cart.merchandiseTotal') }}</dt><dd><StreetPriceDisplay :amount="subtotal" /></dd></div>
     </dl>
     <CartCheckout />

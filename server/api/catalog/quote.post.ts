@@ -1,4 +1,6 @@
-import { defineEventHandler, readBody } from 'h3'
+import { createError, defineEventHandler, readBody } from 'h3'
+import { privilegedClient } from '../../utils/admin-auth'
+import { publicStoreSettings, readStoreSettings } from '../../utils/store-settings'
 import { inventoryId } from '~~/shared/admin-inventory'
 import { configuredAvailability } from '~~/shared/product-configuration'
 import type { CatalogQuote, CatalogQuoteLine } from '~~/shared/public-catalog'
@@ -36,5 +38,14 @@ export default defineEventHandler(async (event): Promise<CatalogQuote> => {
     return price
   })
   if (!Number.isSafeInteger(total)) throw catalogError(409)
-  return { prices, total }
+  if (body.reception === undefined) return { prices, total }
+  const reception: unknown = body.reception
+  if (reception !== 'delivery' && reception !== 'pickup') throw catalogError(400)
+  const row = await readStoreSettings(privilegedClient(event)).catch(() => { throw catalogError(503) })
+  const settings = row && publicStoreSettings(row)
+  if (!settings?.acceptingOrders || !settings[reception].enabled || !settings.whatsapp
+    || String(useRuntimeConfig(event).public.catalogPreview) === 'true') {
+    throw createError({ statusCode: 422, statusMessage: 'Ordering unavailable' })
+  }
+  return { prices, total, whatsapp: settings.whatsapp }
 })

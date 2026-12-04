@@ -11,12 +11,12 @@ const { t, pieceName, formatPrice } = useShopText()
 const { lines, ready } = useShopCart()
 const direct = useDirectCheckout()
 const { data: catalog, refresh: refreshCatalog } = await useShopCatalog()
-const { public: shopConfig } = useRuntimeConfig()
+const { data: storeData, refresh: refreshSettings } = await usePublicStoreSettings()
+const store = computed(() => storeData.value?.settings)
 const route = useRoute()
 const { $gsap } = useNuxtApp()
 const makeOrder = useWhatsAppOrder()
-const methods = String(useRuntimeConfig().public.checkoutReception).split(',').map(option => option.trim())
-const receptionOptions = (['delivery', 'pickup'] as const).filter(option => methods.includes(option))
+const receptionOptions = computed(() => (['delivery', 'pickup'] as const).filter(option => store.value?.[option].enabled))
 const fromProduct = computed(() => route.query.mode === 'produit')
 const selection = computed(() => {
   if (!fromProduct.value) return lines.value
@@ -33,7 +33,10 @@ function validLine(line: typeof lines.value[number]) {
 }
 const canReview = computed(() => selection.value.some(validLine))
 const unavailable = computed(() => !Number.isSafeInteger(totals.value.subtotal) || selection.value.some(line => !validLine(line)))
-const customer = reactive({ name:'', phone:'', phoneForeign:false, reception: receptionOptions.length === 1 ? receptionOptions[0] : '' as Reception | '', city:'', neighborhood:'', directions:'', note:'' })
+const customer = reactive({ name:'', phone:'', phoneForeign:false, reception: (receptionOptions.value.length === 1 ? receptionOptions.value[0] : '') as Reception | '', city:'', neighborhood:'', directions:'', note:'' })
+watch(receptionOptions, options => {
+  if (!options.includes(customer.reception as Reception)) customer.reception = options.length === 1 ? options[0]! : ''
+})
 const submitted = ref(false)
 const result = ref('')
 const handingOff = ref(false)
@@ -109,14 +112,14 @@ async function submit() {
   if (handingOff.value) return
   submitted.value = true
   result.value = ''
-  if (!receptionOptions.length) { result.value = t('checkout.unavailable'); return }
+  if (!store.value?.acceptingOrders || !receptionOptions.value.length) { result.value = t('checkout.unavailable'); return }
   const invalid = Object.entries(errors.value).find(([, error]) => error)
   if (invalid) {
     void nextTick(() => form.value?.querySelector<HTMLElement>(`[name="${invalid[0]}"]`)?.focus())
     return
   }
   if (unavailable.value || !customer.reception) { result.value = t('checkout.invalidSelection'); return }
-  if (catalog.value?.mode !== 'live' || import.meta.dev || !shopConfig.whatsappNumber) {
+  if (catalog.value?.mode !== 'live' || import.meta.dev) {
     result.value = t('checkout.unavailable')
     return
   }
@@ -126,7 +129,7 @@ async function submit() {
   handingOff.value = true
   try {
     const quote = await $fetch<CatalogQuote>('/api/catalog/quote', {
-      method: 'POST', body: { items: snapshot.map(({ id, variantId, quantity }) => ({ id, variantId, quantity })) },
+      method: 'POST', body: { reception: customerSnapshot.reception, items: snapshot.map(({ id, variantId, quantity }) => ({ id, variantId, quantity })) },
     })
     if (fingerprint !== JSON.stringify(snapshotSelection()) || quote.prices.length !== snapshot.length
       || quote.prices.some((price, index) => price !== snapshot[index]?.price) || quote.total !== totals.value.subtotal) {
@@ -138,13 +141,14 @@ async function submit() {
       result.value = t('publicCatalog.review')
       return
     }
-    const message = formatCheckoutMessage(selection.value, customerSnapshot, quote.total, line => pieceName(line.piece), formatPrice, t('brand'))
-    const url = makeOrder(message, true)
+    const message = formatCheckoutMessage(selection.value, customerSnapshot, quote.total, line => pieceName(line.piece), formatPrice, store.value?.name || t('brand'))
+    const url = makeOrder(message, quote.whatsapp)
     if (!url) { result.value = t('checkout.unavailable'); return }
     if (url.length > 4000) { result.value = t('checkout.messageTooLong'); return }
     window.location.assign(url)
   } catch (error) {
     const status = (error as { statusCode?: number }).statusCode
+    if (status === 422) { await refreshSettings(); result.value = t('checkout.unavailable'); return }
     if (status === 409) await refreshCatalog()
     result.value = t(status === 409 ? 'publicCatalog.selectionChanged' : 'publicCatalog.quoteFailed')
   } finally {
@@ -236,7 +240,12 @@ onUnmounted(() => {
 
 <template>
   <main ref="root" class="street-container checkout" :style="{ '--checkout-top': top + 'px' }">
-    <template v-if="ready && canReview">
+    <section v-if="ready && canReview && !store?.acceptingOrders" class="checkout-empty">
+      <h1>{{ t('checkout.title') }}</h1>
+      <p role="status">{{ t('checkout.unavailable') }}</p>
+      <NuxtLink :to="editLink" class="checkout-submit">{{ t('checkout.editSelection') }}</NuxtLink>
+    </section>
+    <template v-else-if="ready && canReview">
       <header class="checkout-intro">
         <h1>{{ t('checkout.title') }}</h1>
         <p>{{ t('checkout.intro') }}</p>
@@ -271,7 +280,7 @@ onUnmounted(() => {
                 <input v-model="customer.reception" class="sr-only" name="reception" type="radio" :value="option" required :aria-invalid="submitted && !!errors.reception || undefined" :aria-describedby="submitted && errors.reception ? 'checkout-reception-error' : undefined">
                 <span class="checkout-method">
                   <Icon :name="option === 'delivery' ? 'ph:truck' : 'ph:shopping-bag'" aria-hidden="true" />
-                  <span><strong>{{ t('checkout.' + option) }}</strong><small>{{ t('checkout.' + option + 'Copy') }}</small></span>
+                  <span><strong>{{ t('checkout.' + option) }}</strong><small>{{ store?.[option].information || t('checkout.' + option + 'Copy') }}</small></span>
                 </span>
               </label>
             </div>
@@ -281,7 +290,7 @@ onUnmounted(() => {
             <h2>{{ t('checkout.reception') }}</h2>
             <div class="checkout-method">
               <Icon :name="customer.reception === 'delivery' ? 'ph:truck' : 'ph:shopping-bag'" aria-hidden="true" />
-              <span><strong>{{ t('checkout.' + customer.reception) }}</strong><small>{{ t('checkout.' + customer.reception + 'Copy') }}</small></span>
+              <span><strong>{{ t('checkout.' + customer.reception) }}</strong><small>{{ store?.[customer.reception].information || t('checkout.' + customer.reception + 'Copy') }}</small></span>
             </div>
           </section>
 
@@ -343,7 +352,7 @@ onUnmounted(() => {
           <dl class="selection-totals">
             <div v-if="totals.savings"><dt>{{ t('cart.beforeDiscount') }}</dt><dd><StreetPriceDisplay :amount="totals.subtotal + totals.savings" /></dd></div>
             <div v-if="totals.savings" class="selection-savings"><dt>{{ t('cart.savings') }}</dt><dd>−<StreetPriceDisplay :amount="totals.savings" /></dd></div>
-            <div><dt>{{ t(customer.reception ? 'checkout.' + customer.reception : 'checkout.reception') }}</dt><dd>{{ t('cart.deliveryPending') }}</dd></div>
+            <div><dt>{{ t(customer.reception ? 'checkout.' + customer.reception : 'checkout.reception') }}</dt><dd>{{ t(customer.reception === 'pickup' ? 'storeSettings.public.pickupShort' : 'cart.deliveryPending') }}</dd></div>
             <div class="selection-total"><dt>{{ t('cart.merchandiseTotal') }}</dt><dd><StreetPriceDisplay :amount="totals.subtotal" /></dd></div>
           </dl>
           <button ref="submitButton" class="checkout-submit" type="submit" :disabled="handingOff"><WhatsAppLogo /><span class="checkout-submit-desktop">{{ t('checkout.send') }}</span><span class="checkout-submit-mobile">{{ t('checkout.sendMobile') }}</span><Icon name="ph:arrow-up-right" aria-hidden="true" /></button>

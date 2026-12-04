@@ -64,6 +64,7 @@ const notice = useTemplateRef<HTMLElement>('notice')
 const { add, openCart } = useShopCart()
 const { $gsap } = useNuxtApp()
 const directCheckout = useDirectCheckout()
+const store = useStorefrontSettings()
 const unavailable = computed(() => !match.value || piece.value.availability === 'unavailable')
 const sizeOptions = computed(() => piece.value.variants ? [] : piece.value.sizes.map(value => ({ value, disabled: piece.value.unavailableSizes?.includes(value) })))
 const colorOptions = computed(() => piece.value.variants ? [] : (piece.value.colors ?? []).map(value => ({ value, disabled: piece.value.unavailableColors?.includes(value) })))
@@ -107,7 +108,7 @@ function validateSelection() {
 }
 
 function orderDirect() {
-  if (!validateSelection()) return
+  if (!store.value?.acceptingOrders || !validateSelection()) return
   directCheckout.value = { piece: piece.value, size: size.value, color: color.value, quantity: quantity.value, variantId: variantId.value || undefined }
   return navigateTo({ path: storefront.checkout, query: { mode:'produit' } })
 }
@@ -178,7 +179,7 @@ watch([size, color, variantId], () => { missing.value = '' })
               <StreetButton type="submit" variant="accent" :icon="feedback ? 'ph:check-bold' : 'ph:shopping-bag-bold'" :disabled="unavailable">{{ t('shop.addToCart') }}</StreetButton>
             </div>
           </div>
-          <button type="button" class="product-whatsapp" :disabled="unavailable" @click="orderDirect">
+          <button v-if="store?.acceptingOrders" type="button" class="product-whatsapp" :disabled="unavailable" @click="orderDirect">
             <Icon name="ph:arrow-right-bold" aria-hidden="true" /> {{ t('checkout.direct') }}
           </button>
           <div class="product-feedback" role="status">

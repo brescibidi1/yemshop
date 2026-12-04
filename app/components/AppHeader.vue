@@ -7,6 +7,7 @@ const { t } = useI18n()
 const route = useRoute()
 const logoFailed = ref(false)
 const whatsapp = useShopWhatsApp()
+const store = useStorefrontSettings()
 const { data: categories } = useShopCategories()
 const mobile = ref(false)
 watch(() => route.fullPath, () => { mobile.value = false })
@@ -26,11 +27,11 @@ onUnmounted(() => mobileViewport?.removeEventListener('change', closeOnDesktop))
   <header class="commerce-header">
     <div class="commerce-utility">
       <div class="street-container commerce-utility-inner">
-        <span class="commerce-utility-note"><WhatsAppLogo /> {{ t('modern.whatsapp') }}</span>
+        <span class="commerce-utility-note"><WhatsAppLogo v-if="store?.acceptingOrders" /> {{ t(store?.acceptingOrders ? 'modern.whatsapp' : 'storeSettings.public.catalog') }}</span>
         <nav :aria-label="t('footer.practical')">
           <NuxtLink :to="storefront.sizing">{{ t('footer.sizing') }}</NuxtLink>
           <NuxtLink :to="storefront.shipping">{{ t('footer.shipping') }}</NuxtLink>
-          <NuxtLink v-if="whatsapp" :to="storefront.contact">{{ t('footer.contact') }}</NuxtLink>
+          <NuxtLink v-if="whatsapp || store?.email" :to="storefront.contact">{{ t('footer.contact') }}</NuxtLink>
         </nav>
       </div>
     </div>
