@@ -1,11 +1,12 @@
 <script setup lang="ts">
 import type { gsap } from 'gsap'
-import { catalogIsTemporary, pieces } from '~/data/lookbook'
+import { pieceMatchesCategory } from '~/composables/useShopCatalog'
 import { storefront } from '~/data/storefront'
 import { cartLineKey, isCartVariantAvailable, type CartLine } from '~/composables/useShopCart'
 
 const { t, pieceName } = useShopText()
 const { data: publicCategories } = useShopCategories()
+const { data: catalog } = await useShopCatalog()
 const { lines, count, subtotal, ready, replaceVariant } = useShopCart()
 const { $gsap } = useNuxtApp()
 const root = useTemplateRef<HTMLElement>('root')
@@ -21,21 +22,21 @@ const editing = shallowRef<CartLine>()
 const editOpen = ref(false)
 const size = ref('')
 const color = ref('')
+const variantId = ref('')
 const editError = ref(false)
 let restoredLineKey: string | undefined
 const anchor = ref({ left: 0, top: 0 })
 const sticky = computed(() => summaryHeight.value + headerHeight.value + 36 < viewportHeight.value)
-const validSelection = computed(() => editing.value && isCartVariantAvailable(editing.value.piece, size.value, color.value))
+const validSelection = computed(() => editing.value && isCartVariantAvailable(editing.value.piece, size.value, color.value, variantId.value || undefined))
 const complements: Record<CartLine['piece']['category'], string[]> = {
   sneakers: ['shirts', 'caps', 'bags'], heels: ['bags', 'shirts'], shirts: ['sneakers', 'caps', 'heels'],
-  caps: ['shirts', 'sneakers'], bags: ['wallets', 'shirts'], wallets: ['bags'],
+  caps: ['shirts', 'sneakers'], bags: ['wallets', 'shirts'], wallets: ['bags'], other: [],
 }
 const recommendations = computed(() => {
-  if (catalogIsTemporary || !lines.value.length) return []
+  if (catalog.value?.mode !== 'live' || !lines.value.length) return []
   const included = new Set(lines.value.map(line => line.piece.id))
   const categories = new Set(lines.value.flatMap(line => complements[line.piece.category]))
-  const visible = new Set(publicCategories.value?.map(category => category.previewKey))
-  return pieces.filter(piece => visible.has(piece.category) && !included.has(piece.id) && categories.has(piece.category) && piece.availability !== 'unavailable').slice(0, 6)
+  return catalog.value.products.filter(piece => publicCategories.value?.some(category => pieceMatchesCategory(piece, category)) && !included.has(piece.id) && categories.has(piece.category) && piece.availability !== 'unavailable').slice(0, 6)
 })
 let resize: ResizeObserver | undefined
 let footer: HTMLElement | null
@@ -75,6 +76,7 @@ function edit(line: CartLine, trigger: HTMLButtonElement) {
   anchor.value = { left: Math.max(12, Math.min(bounds.left, window.innerWidth - 380)), top: Math.max(12, Math.min(bounds.bottom + 6, window.innerHeight - 405)) }
   size.value = line.size
   color.value = line.color ?? ''
+  variantId.value = line.variantId ?? ''
   editing.value = line
   editError.value = false
   restoredLineKey = undefined
@@ -83,8 +85,8 @@ function edit(line: CartLine, trigger: HTMLButtonElement) {
 
 function save() {
   if (!editing.value || !validSelection.value) return
-  const key = cartLineKey({ ...editing.value, size: size.value, color: color.value })
-  if (!replaceVariant(editing.value, size.value, color.value)) { editError.value = true; return }
+  const key = cartLineKey({ ...editing.value, size: size.value, color: color.value, variantId: variantId.value || undefined })
+  if (!replaceVariant(editing.value, size.value, color.value, variantId.value || undefined)) { editError.value = true; return }
   restoredLineKey = key
   editOpen.value = false
 }
@@ -189,8 +191,9 @@ onUnmounted(() => {
     <StreetDialog v-model="editOpen" :title="t('cart.editTitle')" :placement="mobile ? 'bottom' : 'center'" class="cart-variant-editor" @close="restoreFocus" :style="{ '--cart-editor-left': anchor.left + 'px', '--cart-editor-top': anchor.top + 'px' }">
       <div v-if="editing" class="cart-variant-fields">
         <p>{{ pieceName(editing.piece) }}</p>
-        <StreetSizeSelector v-if="editing.piece.sizes.length" v-model="size" appearance="product" :label="t(editing.piece.category === 'sneakers' || editing.piece.category === 'heels' ? 'cart.shoeSize' : 'cart.size')" required :options="editing.piece.sizes.map(value => ({ value, disabled: editing?.piece.unavailableSizes?.includes(value) }))" />
-        <StreetSizeSelector v-if="editing.piece.colors?.length" v-model="color" appearance="product" :label="t('cart.color')" required swatches :options="editing.piece.colors.map(value => ({ value, disabled: editing?.piece.unavailableColors?.includes(value) }))" />
+        <StreetSizeSelector v-if="editing.piece.variants" v-model="variantId" appearance="product" :label="t('publicCatalog.variant')" required :options="editing.piece.variants.map(variant => ({ value: variant.id, label: variant.label, disabled: !variant.available }))" />
+        <StreetSizeSelector v-else-if="editing.piece.sizes.length" v-model="size" appearance="product" :label="t(editing.piece.category === 'sneakers' || editing.piece.category === 'heels' ? 'cart.shoeSize' : 'cart.size')" required :options="editing.piece.sizes.map(value => ({ value, disabled: editing?.piece.unavailableSizes?.includes(value) }))" />
+        <StreetSizeSelector v-if="!editing.piece.variants && editing.piece.colors?.length" v-model="color" appearance="product" :label="t('cart.color')" required swatches :options="editing.piece.colors.map(value => ({ value, disabled: editing?.piece.unavailableColors?.includes(value) }))" />
         <p v-if="editError" role="alert">{{ t('cart.editError') }}</p>
       </div>
       <template #actions>

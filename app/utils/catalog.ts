@@ -23,7 +23,7 @@ export function normalizePrice(filters: CatalogFilters, bounds: PriceBounds): Ca
 
 export function filterCatalog(pieces: Piece[], filters: CatalogFilters) {
   return pieces.filter(piece =>
-    (!filters.famille || piece.category === filters.famille)
+    (!filters.famille || (piece.categoryId ?? piece.category) === filters.famille)
     && (!filters.pointure || piece.sizes.includes(filters.pointure))
     && (!filters.taille || piece.sizes.includes(filters.taille))
     && (!filters.couleur || piece.colors?.includes(filters.couleur))

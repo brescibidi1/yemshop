@@ -1,16 +1,16 @@
 <script setup lang="ts">
 import type { gsap } from 'gsap'
-import { pieces } from '~/data/lookbook'
+import { pieceMatchesCategory } from '~/composables/useShopCatalog'
 import { storefront } from '~/data/storefront'
 import { categoryHref } from '~~/shared/category'
 
-const { t, pieceName, formatPrice } = useShopText()
+const { t, pieceName, pieceDescription, pieceAlt, formatPrice } = useShopText()
 const { $gsap } = useNuxtApp()
 const trigger = useTemplateRef<HTMLButtonElement>('trigger')
 const resultsBody = useTemplateRef<HTMLElement>('resultsBody')
 const { data: categories } = useShopCategories()
 const discovery = computed(() => (categories.value ?? []).slice(0, 5))
-const categoryNames = computed(() => new Map(categories.value?.map(category => [category.previewKey, category.name])))
+const { data: products } = useShopCatalog()
 let motion: gsap.Context | undefined
 let reducedMotion: MediaQueryList | undefined
 let closing = false
@@ -29,15 +29,15 @@ function normalize(value: string) {
 }
 
 const terms = computed(() => normalize(query.value).split(' ').filter(Boolean))
-const catalog = computed(() => pieces.flatMap(piece => {
+const catalog = computed(() => (products.value?.products ?? []).flatMap(piece => {
   const name = pieceName(piece)
-  const category = categoryNames.value.get(piece.category)
+  const category = categories.value?.find(category => pieceMatchesCategory(piece, category))?.name
   if (!category) return []
   const phrases = [
     name,
     category,
-    t(`pieces.${piece.id}.description`),
-    t(`pieces.${piece.id}.imageAlt`),
+    pieceDescription(piece),
+    pieceAlt(piece),
     piece.reference,
   ].map(normalize)
   return {

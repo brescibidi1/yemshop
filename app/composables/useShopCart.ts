@@ -1,28 +1,38 @@
 import type { Piece } from '~/data/lookbook'
 import { productDiscount, validPrice } from '~/utils/shopPricing'
 
-export interface CartLine { piece: Piece; size: string; quantity: number; color?: string }
+export interface CartLine { piece: Piece; size: string; quantity: number; color?: string; variantId?: string }
 
-export function cartLineKey({ piece, size, color }: CartLine) {
-  return JSON.stringify([piece.id, size, color ?? ''])
+export function cartLineKey({ piece, size, color, variantId }: CartLine) {
+  return JSON.stringify(variantId ? [piece.id, variantId] : [piece.id, size, color ?? ''])
 }
 
-export function isCartVariantAvailable(piece: Piece, size: string, color: string) {
+export function isCartVariantAvailable(piece: Piece, size: string, color: string, variantId?: string) {
+  if (piece.variants) return piece.availability !== 'unavailable' && piece.variants.some(variant => variant.id === variantId && variant.available)
+  if (variantId) return false
   return piece.availability !== 'unavailable'
     && (piece.sizes.length ? piece.sizes.includes(size) && !piece.unavailableSizes?.includes(size) : !size)
     && (piece.colors?.length ? piece.colors.includes(color) && !piece.unavailableColors?.includes(color) : !color)
 }
 
-export function cartLineTotal({ piece, quantity }: CartLine) {
-  return validPrice(piece.price) ? piece.price * quantity : 0
+export function cartLineVariant(line: CartLine) {
+  return line.piece.variants?.find(variant => variant.id === line.variantId)
+}
+
+export function cartLinePricing(line: CartLine) { return cartLineVariant(line) ?? line.piece }
+
+export function cartLineTotal(line: CartLine) {
+  const { price } = cartLinePricing(line)
+  return validPrice(price) ? price * line.quantity : 0
 }
 
 export function cartTotals(lines: readonly CartLine[]) {
   return lines.reduce((totals, line) => {
-    const discount = productDiscount(line.piece)
+    const pricing = cartLinePricing(line)
+    const discount = productDiscount(pricing)
     totals.count += line.quantity
     totals.subtotal += cartLineTotal(line)
-    if (discount) totals.savings += (discount.previousPrice - line.piece.price) * line.quantity
+    if (discount) totals.savings += (discount.previousPrice - pricing.price) * line.quantity
     return totals
   }, { count: 0, subtotal: 0, savings: 0 })
 }
@@ -37,10 +47,10 @@ export function useShopCart() {
   const subtotal = computed(() => totals.value.subtotal)
   const savings = computed(() => totals.value.savings)
 
-  function add(piece: Piece, size: string, quantity = 1, color = '') {
-    if (!isCartVariantAvailable(piece, size, color) || !validPrice(piece.price)) return
+  function add(piece: Piece, size: string, quantity = 1, color = '', variantId?: string) {
+    if (!isCartVariantAvailable(piece, size, color, variantId) || !validPrice(piece.price)) return
     if (!Number.isSafeInteger(quantity) || quantity < 1) return
-    const entry = { piece, size, quantity, color }
+    const entry = { piece, size, quantity, color, variantId }
     const line = lines.value.find(item => cartLineKey(item) === cartLineKey(entry))
     if (line) {
       if (!Number.isSafeInteger(line.quantity + quantity)) return
@@ -49,9 +59,9 @@ export function useShopCart() {
     hasChanged.value = true
   }
 
-  function replaceVariant(line: CartLine, size: string, color: string) {
-    if (!lines.value.includes(line) || !isCartVariantAvailable(line.piece, size, color) || !validPrice(line.piece.price)) return false
-    const replacement = { ...line, size, color }
+  function replaceVariant(line: CartLine, size: string, color: string, variantId?: string) {
+    if (!lines.value.includes(line) || !isCartVariantAvailable(line.piece, size, color, variantId) || !validPrice(line.piece.price)) return false
+    const replacement = { ...line, size, color, variantId }
     const match = lines.value.find(item => item !== line && cartLineKey(item) === cartLineKey(replacement))
     if (match && !Number.isSafeInteger(match.quantity + line.quantity)) return false
     lines.value = match

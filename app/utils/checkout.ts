@@ -1,4 +1,4 @@
-import type { CartLine } from '~/composables/useShopCart'
+import { cartLinePricing, cartLineVariant, type CartLine } from '~/composables/useShopCart'
 
 export type Reception = 'delivery' | 'pickup'
 export interface CheckoutDetails {
@@ -38,10 +38,11 @@ export function formatCheckoutMessage(
       `${index + 1}. ${nameOf(line)}`,
       ...fields([
         ['Référence', line.piece.reference ?? ''],
+        ['Variante', cartLineVariant(line)?.label ?? ''],
         [['sneakers', 'heels'].includes(line.piece.category) ? 'Pointure' : 'Taille', line.size],
         ['Couleur', line.color ?? ''],
         ['Quantité', String(line.quantity)],
-        ['Prix unitaire', price(line.piece.price)],
+        ['Prix unitaire', price(cartLinePricing(line).price)],
       ], '• '), '',
     ]),
     `*Total des articles : ${price(total)}*`, '', '*MES INFORMATIONS*', '',

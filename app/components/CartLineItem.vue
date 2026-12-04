@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { CartLine } from '~/composables/useShopCart'
-import { cartLineTotal, isCartVariantAvailable } from '~/composables/useShopCart'
+import { cartLinePricing, cartLineTotal, cartLineVariant, isCartVariantAvailable } from '~/composables/useShopCart'
 import { productDiscount } from '~/utils/shopPricing'
 import { storefront } from '~/data/storefront'
 
@@ -8,8 +8,10 @@ const props = defineProps<{ line: CartLine; quick?: boolean }>()
 const emit = defineEmits<{ navigate: []; edit: [line: CartLine, trigger: HTMLButtonElement] }>()
 const { t, pieceName } = useShopText()
 const { add, removeOne, removeLine } = useShopCart()
-const unavailable = computed(() => !isCartVariantAvailable(props.line.piece, props.line.size, props.line.color ?? ''))
-const discount = computed(() => productDiscount(props.line.piece))
+const { data: categories } = useShopCategories()
+const category = computed(() => categories.value?.find(item => props.line.piece.categoryId ? item.id === props.line.piece.categoryId : item.previewKey === props.line.piece.category)?.name)
+const unavailable = computed(() => !isCartVariantAvailable(props.line.piece, props.line.size, props.line.color ?? '', props.line.variantId))
+const discount = computed(() => productDiscount(cartLinePricing(props.line)))
 const name = computed(() => pieceName(props.line.piece))
 const destination = computed(() => storefront.products + '/' + props.line.piece.slug)
 </script>
@@ -20,19 +22,20 @@ const destination = computed(() => storefront.products + '/' + props.line.piece.
       <img v-if="line.piece.images[0]" :src="line.piece.images[0]" alt="" width="120" height="120" loading="lazy">
     </NuxtLink>
     <div class="line-details">
-      <p v-if="!quick" class="line-meta">{{ t('categories.' + line.piece.category) }}</p>
+      <p v-if="!quick && category" class="line-meta">{{ category }}</p>
       <NuxtLink :to="destination" class="line-title" @click="emit('navigate')">{{ name }}</NuxtLink>
-      <p v-if="line.size || line.color" class="line-meta">{{ [line.size && t('modern.cartSize', { size: line.size }), line.color].filter(Boolean).join(' · ') }}</p>
+      <p v-if="cartLineVariant(line)" class="line-meta">{{ cartLineVariant(line)?.label }}</p>
+      <p v-else-if="line.size || line.color" class="line-meta">{{ [line.size && t('modern.cartSize', { size: line.size }), line.color].filter(Boolean).join(' · ') }}</p>
       <p v-if="unavailable" class="line-unavailable">{{ t('cart.itemUnavailable') }}</p>
       <div class="line-prices" :data-discount="!!discount || undefined">
-        <StreetPriceDisplay :amount="line.piece.price" />
+        <StreetPriceDisplay :amount="cartLinePricing(line).price" />
         <del v-if="discount"><StreetPriceDisplay :amount="discount.previousPrice" /></del>
         <span v-if="!quick && line.quantity > 1" class="line-meta">{{ t('cart.perUnit') }}</span>
       </div>
     </div>
     <div class="line-controls">
-        <StreetQuantityStepper class="line-stepper" :model-value="line.quantity" :max="unavailable ? line.quantity : Number.MAX_SAFE_INTEGER" :label="t('modern.cartQuantity', { name })" @step="$event > 0 ? add(line.piece, line.size, 1, line.color) : line.quantity > 1 && removeOne(line)" />
-        <button v-if="!quick && (line.piece.sizes.length || line.piece.colors?.length)" type="button" class="line-edit" aria-haspopup="dialog" @click="emit('edit', line, $event.currentTarget as HTMLButtonElement)">{{ t('cart.edit') }}</button>
+        <StreetQuantityStepper class="line-stepper" :model-value="line.quantity" :max="unavailable ? line.quantity : Number.MAX_SAFE_INTEGER" :label="t('modern.cartQuantity', { name })" @step="$event > 0 ? add(line.piece, line.size, 1, line.color, line.variantId) : line.quantity > 1 && removeOne(line)" />
+        <button v-if="!quick && (line.piece.variants?.length || line.piece.sizes.length || line.piece.colors?.length)" type="button" class="line-edit" aria-haspopup="dialog" @click="emit('edit', line, $event.currentTarget as HTMLButtonElement)">{{ t('cart.edit') }}</button>
     </div>
     <div class="line-end">
       <StreetIconButton class="line-remove" icon="ph:trash" :label="t('modern.removeLine', { name })" @click="removeLine(line)" />

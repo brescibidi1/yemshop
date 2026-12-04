@@ -23,7 +23,7 @@ const studioIcons = [
   'add-square-linear', 'document-text-linear', 'document-text-bold-duotone', 'maximize-square-linear',
   'star-linear', 'star-bold-duotone', 'pen-bold-duotone', 'gallery-bold-duotone', 'widget-2-bold-duotone',
 ]
-const productDetailIcons = ['upload-linear', 'layers-linear', 'calendar-linear']
+const productDetailIcons = ['upload-linear', 'layers-linear', 'calendar-linear', 'calculator-linear', 'tag-bold-duotone', 'menu-dots-bold-duotone']
 const adminIcons = [...accessIcons, ...workspaceNavigationIcons, ...overviewIcons, ...categoryIcons, ...inventoryIcons, ...studioIcons, ...productDetailIcons]
 
 export default defineNuxtConfig({
@@ -69,7 +69,7 @@ export default defineNuxtConfig({
     supabaseSecretKey: '',
     supabasePublishableKey: '',
     adminSiteUrl: '',
-    public: { lightLogoUrl: '', whatsappNumber: '', checkoutReception: 'delivery', instagramUsername: '', snapchatUsername: '' },
+    public: { catalogPreview: false, lightLogoUrl: '', whatsappNumber: '', checkoutReception: 'delivery', instagramUsername: '', snapchatUsername: '' },
   },
   i18n: {
     defaultLocale: 'fr',

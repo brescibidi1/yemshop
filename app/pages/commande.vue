@@ -1,26 +1,35 @@
 <script setup lang="ts">
 import type { gsap } from 'gsap'
 import { storefront } from '~/data/storefront'
-import { cartLineKey, cartTotals, isCartVariantAvailable } from '~/composables/useShopCart'
+import { cartLineKey, cartLinePricing, cartLineVariant, cartTotals, isCartVariantAvailable } from '~/composables/useShopCart'
 import { formatCheckoutMessage, formatPhone, nationalPhone, normalizeCustomerPhone, type Reception } from '~/utils/checkout'
+import type { CatalogQuote } from '~~/shared/public-catalog'
 import { productDiscount, validPrice } from '~/utils/shopPricing'
 
 definePageMeta({ layout: 'checkout' })
 const { t, pieceName, formatPrice } = useShopText()
 const { lines, ready } = useShopCart()
 const direct = useDirectCheckout()
+const { data: catalog, refresh: refreshCatalog } = await useShopCatalog()
+const { public: shopConfig } = useRuntimeConfig()
 const route = useRoute()
 const { $gsap } = useNuxtApp()
 const makeOrder = useWhatsAppOrder()
 const methods = String(useRuntimeConfig().public.checkoutReception).split(',').map(option => option.trim())
 const receptionOptions = (['delivery', 'pickup'] as const).filter(option => methods.includes(option))
 const fromProduct = computed(() => route.query.mode === 'produit')
-const selection = computed(() => fromProduct.value ? (direct.value ? [direct.value] : []) : lines.value)
+const selection = computed(() => {
+  if (!fromProduct.value) return lines.value
+  if (!direct.value) return []
+  const line = direct.value
+  const piece = catalog.value?.products.find(item => item.id === line.piece.id)
+  return [{ ...line, piece: piece ?? { ...line.piece, availability: 'unavailable' as const } }]
+})
 const editLink = computed(() => fromProduct.value && direct.value ? storefront.products + '/' + direct.value.piece.slug : storefront.cart)
 const totals = computed(() => cartTotals(selection.value))
 function validLine(line: typeof lines.value[number]) {
-  return validPrice(line.piece.price) && Number.isSafeInteger(line.quantity) && line.quantity > 0
-    && isCartVariantAvailable(line.piece, line.size, line.color ?? '')
+  return validPrice(cartLinePricing(line).price) && Number.isSafeInteger(line.quantity) && line.quantity > 0
+    && isCartVariantAvailable(line.piece, line.size, line.color ?? '', line.variantId)
 }
 const canReview = computed(() => selection.value.some(validLine))
 const unavailable = computed(() => !Number.isSafeInteger(totals.value.subtotal) || selection.value.some(line => !validLine(line)))
@@ -90,7 +99,13 @@ function phoneKey(event: KeyboardEvent) {
   }
 }
 
-function submit() {
+function snapshotSelection() {
+  return selection.value.map(line => ({
+    id: line.piece.id, variantId: line.variantId, quantity: line.quantity, price: cartLinePricing(line).price,
+  }))
+}
+
+async function submit() {
   if (handingOff.value) return
   submitted.value = true
   result.value = ''
@@ -101,14 +116,40 @@ function submit() {
     return
   }
   if (unavailable.value || !customer.reception) { result.value = t('checkout.invalidSelection'); return }
-  const message = formatCheckoutMessage(selection.value, {
-    ...customer, reception: customer.reception, phone: normalizeCustomerPhone(customer.phone),
-  }, totals.value.subtotal, line => pieceName(line.piece), formatPrice, t('brand'))
-  const url = makeOrder(message)
-  if (!url) { result.value = t('checkout.unavailable'); return }
-  if (url.length > 4000) { result.value = t('checkout.messageTooLong'); return }
+  if (catalog.value?.mode !== 'live' || import.meta.dev || !shopConfig.whatsappNumber) {
+    result.value = t('checkout.unavailable')
+    return
+  }
+  const snapshot = snapshotSelection()
+  const fingerprint = JSON.stringify(snapshot)
+  const customerSnapshot = { ...customer, reception: customer.reception, phone: normalizeCustomerPhone(customer.phone) }
   handingOff.value = true
-  window.location.assign(url)
+  try {
+    const quote = await $fetch<CatalogQuote>('/api/catalog/quote', {
+      method: 'POST', body: { items: snapshot.map(({ id, variantId, quantity }) => ({ id, variantId, quantity })) },
+    })
+    if (fingerprint !== JSON.stringify(snapshotSelection()) || quote.prices.length !== snapshot.length
+      || quote.prices.some((price, index) => price !== snapshot[index]?.price) || quote.total !== totals.value.subtotal) {
+      await refreshCatalog()
+      result.value = t('publicCatalog.priceChanged')
+      return
+    }
+    if (JSON.stringify(customerSnapshot) !== JSON.stringify({ ...customer, phone: normalizeCustomerPhone(customer.phone) })) {
+      result.value = t('publicCatalog.review')
+      return
+    }
+    const message = formatCheckoutMessage(selection.value, customerSnapshot, quote.total, line => pieceName(line.piece), formatPrice, t('brand'))
+    const url = makeOrder(message, true)
+    if (!url) { result.value = t('checkout.unavailable'); return }
+    if (url.length > 4000) { result.value = t('checkout.messageTooLong'); return }
+    window.location.assign(url)
+  } catch (error) {
+    const status = (error as { statusCode?: number }).statusCode
+    if (status === 409) await refreshCatalog()
+    result.value = t(status === 409 ? 'publicCatalog.selectionChanged' : 'publicCatalog.quoteFailed')
+  } finally {
+    handingOff.value = false
+  }
 }
 
 function resetHandoff() { handingOff.value = false }
@@ -286,10 +327,11 @@ onUnmounted(() => {
               <span v-else class="selection-image" aria-hidden="true" />
               <div class="selection-product">
                 <strong>{{ pieceName(line.piece) }}</strong>
-                <small v-if="line.size || line.color">{{ [line.size, line.color].filter(Boolean).join(' · ') }}</small>
+                <small v-if="cartLineVariant(line)">{{ cartLineVariant(line)?.label }}</small>
+                <small v-else-if="line.size || line.color">{{ [line.size, line.color].filter(Boolean).join(' · ') }}</small>
                 <span class="selection-price">
-                  <StreetPriceDisplay :amount="line.piece.price" />
-                  <del v-if="productDiscount(line.piece)"><StreetPriceDisplay :amount="productDiscount(line.piece)!.previousPrice" /></del>
+                  <StreetPriceDisplay :amount="cartLinePricing(line).price" />
+                  <del v-if="productDiscount(cartLinePricing(line))"><StreetPriceDisplay :amount="productDiscount(cartLinePricing(line))!.previousPrice" /></del>
                 </span>
               </div>
               <span class="selection-quantity" :aria-label="t('checkout.quantity', { count: line.quantity })">×{{ line.quantity }}</span>

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { gsap } from 'gsap'
-import { pieces } from '~/data/lookbook'
+import { pieceMatchesCategory } from '~/composables/useShopCatalog'
 import { storefront } from '~/data/storefront'
 import { categoryHref } from '~~/shared/category'
 import { facetKeys, filterCatalog, normalizePrice, orderCatalog, paginationItems, priceBounds } from '~/utils/catalog'
@@ -30,9 +30,11 @@ const description = computed(() => category.value?.heroDescription || category.v
 useSeoMeta({ title: () => t('collections.seoTitle', { category: title.value }), description, ogDescription: description, ogImage: () => category.value?.image ? new URL(category.value.image, origin).href : undefined })
 useHead(() => ({ link: [{ rel: 'canonical', href: origin + (category.value ? categoryHref(category.value) : storefront.collections) }] }))
 
-const visiblePreviewKeys = computed(() => new Set(categories.value?.map(item => item.previewKey)))
-const source = computed(() => slug.value ? pieces.filter(piece => piece.category === category.value?.previewKey)
-  : pieces.filter(piece => visiblePreviewKeys.value.has(piece.category)))
+const { data: catalog, error: catalogError } = await useShopCatalog()
+if (catalogError.value) throw createError({ statusCode: 503, message: t('publicCategories.unavailable') })
+const source = computed(() => (catalog.value?.products ?? []).filter(piece =>
+  category.value ? pieceMatchesCategory(piece, category.value)
+    : categories.value?.some(item => pieceMatchesCategory(piece, item))))
 const bounds = computed(() => priceBounds(source.value))
 const pageSize = 6
 const drawer = ref(false)
@@ -47,7 +49,7 @@ const filters = computed(() => {
     return rank < 0 ? clothingOrder.length : rank
   }
   return [
-    { key: 'famille' as const, label: t('collections.categoryFilter'), options: category.value ? [] : (categories.value ?? []).map(item => option(item.previewKey ?? item.id, item.name)) },
+    { key: 'famille' as const, label: t('collections.categoryFilter'), options: category.value ? [] : (categories.value ?? []).map(item => option(catalog.value?.mode === 'preview' ? item.previewKey ?? item.id : item.id, item.name)) },
     { key: 'pointure' as const, label: t('product.shoeSize'), options: sizes.filter(numeric).sort((a, b) => Number(a.replace(',', '.')) - Number(b.replace(',', '.'))).map(size => option(size)) },
     { key: 'taille' as const, label: t('product.size'), options: sizes.filter(size => !numeric(size)).sort((a, b) => clothingRank(a) - clothingRank(b) || a.localeCompare(b)).map(size => option(size)) },
     { key: 'couleur' as const, label: t('commerce.color'), options: [...new Set(source.value.flatMap(piece => piece.colors ?? []))].map(color => option(color)) },
@@ -97,7 +99,8 @@ const chips = computed(() => {
 const categoryCounts = computed(() => {
   const counts: Record<string, number> = {}
   for (const piece of filterCatalog(source.value, { ...selected.value, famille: undefined })) {
-    counts[piece.category] = (counts[piece.category] ?? 0) + 1
+    const key = piece.categoryId ?? piece.category
+    counts[key] = (counts[key] ?? 0) + 1
   }
   return counts
 })

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { gsap } from 'gsap'
-import { pieces } from '~/data/lookbook'
+import { pieceMatchesCategory } from '~/composables/useShopCatalog'
 import { storefront } from '~/data/storefront'
 import { categoryHref } from '~~/shared/category'
 import { homeCampaigns } from '~/data/home-campaigns'
@@ -10,7 +10,7 @@ const { $gsap } = useNuxtApp()
 const root = useTemplateRef<HTMLElement>('root')
 const route = useRoute()
 const { data: categories, error: categoryError, status: categoryStatus } = await useShopCategories()
-const visibleKeys = computed(() => new Set(categories.value?.map(category => category.previewKey)))
+const { data: catalog } = await useShopCatalog()
 const active = ref('all')
 watch(() => route.fullPath, () => {
   if (route.query.selection === 'accessoires') active.value = 'accessories'
@@ -26,7 +26,7 @@ const universes = computed(() => [
 watch(universes, items => {
   if (!items.some(item => item.id === active.value)) active.value = 'all'
 })
-const selection = computed(() => pieces.filter(piece => visibleKeys.value.has(piece.category) && (active.value === 'all'
+const selection = computed(() => (catalog.value?.products ?? []).filter(piece => categories.value?.some(category => pieceMatchesCategory(piece, category)) && (active.value === 'all'
   || piece.category === active.value
   || (active.value === 'accessories' && accessoryKeys.has(piece.category)))).slice(0, 8))
 const selectionLink = computed(() => universes.value.find(item => item.id === active.value)?.path ?? storefront.collections)

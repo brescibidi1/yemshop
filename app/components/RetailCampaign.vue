@@ -1,13 +1,13 @@
 <script setup lang="ts">
 import type { gsap } from 'gsap'
-import { pieces } from '~/data/lookbook'
 import { storefront } from '~/data/storefront'
 
 const { t, pieceName } = useShopText()
 const { $gsap } = useNuxtApp()
 const root = useTemplateRef<HTMLElement>('root')
 const { data: categories } = useShopCategories()
-const featured = computed(() => categories.value?.some(category => category.previewKey === 'sneakers') ? pieces.find(piece => piece.category === 'sneakers' && piece.availability !== 'unavailable' && piece.images.length) : undefined)
+const { data: catalog } = useShopCatalog()
+const featured = computed(() => categories.value?.some(category => category.previewKey === 'sneakers') ? catalog.value?.products.find(piece => piece.category === 'sneakers' && piece.availability !== 'unavailable' && piece.images.length) : undefined)
 let context: gsap.Context | undefined
 
 onMounted(() => {

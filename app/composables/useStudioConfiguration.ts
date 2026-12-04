@@ -1,18 +1,5 @@
 import { combinationKey, combinations, emptyConfiguration, type ConfigurationResult, type ProductConfiguration, type ProductVariant } from '~~/shared/product-configuration'
-import type { StudioProduct } from '~~/shared/product-studio'
-
-export function readStudioConfiguration(product: StudioProduct): ProductConfiguration {
-  const ordered = <T extends { sort_order: number }>(rows: T[]) => [...rows].sort((a,b) => a.sort_order - b.sort_order)
-  return {
-    availability: product.availability, stock_quantity: product.stock_quantity,
-    options: ordered(product.product_options).map(({ id, name, values }) => ({
-      id, name, values: ordered(values).map(({ id, label }) => ({ id, label })),
-    })),
-    variants: [...product.product_variants].sort((a,b) => a.id.localeCompare(b.id)),
-    specifications: ordered(product.product_specifications).map(({ id, label, value }) => ({ id, label, value })),
-    highlights: ordered(product.product_highlights).map(({ id, body }) => ({ id, body })),
-  }
-}
+import { readStudioConfiguration, type StudioProduct } from '~~/shared/product-studio'
 
 export function useStudioConfiguration(product: Ref<StudioProduct | null>) {
   const model = ref<ProductConfiguration>(emptyConfiguration())

@@ -1,27 +1,34 @@
 <script setup lang="ts">
 import type { gsap } from 'gsap'
-import { pieces } from '~/data/lookbook'
+import { pieceMatchesCategory } from '~/composables/useShopCatalog'
 import { storefront } from '~/data/storefront'
 import { categoryHref } from '~~/shared/category'
 
-definePageMeta({ key: route => route.path, validate: route => pieces.some(piece => piece.slug === route.params.slug) })
+definePageMeta({ key: route => route.path })
 
 const route = useRoute()
 const { origin } = useRequestURL()
-const { t, pieceName } = useShopText()
-const piece = pieces.find(entry => entry.slug === route.params.slug)!
+const { t, pieceName, pieceDescription, pieceAlt, formatPrice } = useShopText()
+const { data: catalog, error: catalogError, refresh: refreshCatalog } = await useShopCatalog()
+const match = computed(() => catalog.value?.products.find(item => item.slug === route.params.slug))
+if (!match.value && import.meta.client) await refreshCatalog()
+const initial = match.value
+if (!initial) throw createError({ statusCode: catalogError.value ? 503 : 404, message: t(catalogError.value ? 'publicCategories.unavailable' : 'publicCategories.missingProduct'), fatal: true })
+const piece = computed(() => match.value ?? initial)
+watch(match, value => {
+  if (!value && !catalogError.value) void navigateTo(storefront.collections, { replace: true })
+})
 const { data: categories, error: categoryError, refresh: refreshCategories } = await useShopCategories()
-const category = computed(() => categories.value?.find(entry => entry.previewKey === piece.category))
+const category = computed(() => categories.value?.find(entry => pieceMatchesCategory(piece.value, entry)))
 if (!category.value && import.meta.client) await refreshCategories()
 if (!category.value) throw createError({ statusCode: categoryError.value ? 503 : 404, message: t(categoryError.value ? 'publicCategories.unavailable' : 'publicCategories.missingProduct'), fatal: true })
 watch(category, (value, previous) => {
   if (!value && previous && !categoryError.value) void navigateTo(storefront.collections, { replace: true })
 })
-const visibleKeys = computed(() => new Set(categories.value?.map(entry => entry.previewKey)))
-const hasDetails = Object.entries(piece.details ?? {}).some(([section, content]) => section !== 'delivery' && Boolean(content?.length))
-const description = t(`pieces.${piece.id}.description`)
-const name = pieceName(piece)
-const canonical = origin + storefront.products + '/' + piece.slug
+const hasDetails = computed(() => Object.entries(piece.value.details ?? {}).some(([section, content]) => section !== 'delivery' && Boolean(content?.length)))
+const description = computed(() => pieceDescription(piece.value))
+const name = computed(() => pieceName(piece.value))
+const canonical = origin + storefront.products + '/' + piece.value.slug
 const complements = {
   sneakers: ['shirts', 'caps', 'bags'],
   heels: ['bags', 'shirts'],
@@ -29,13 +36,23 @@ const complements = {
   caps: ['shirts', 'sneakers'],
   bags: ['wallets', 'shirts'],
   wallets: ['bags'],
+  other: [],
 }
-const related = computed(() => pieces.filter(entry => visibleKeys.value.has(entry.category) && entry.id !== piece.id &&
-    (entry.category === piece.category || complements[piece.category].includes(entry.category)))
-  .sort((a, b) => Number(b.category === piece.category) - Number(a.category === piece.category))
-  .slice(0, 4))
+const related = computed(() => {
+  const family = piece.value.categoryId ?? piece.value.category
+  const sameFamily = (entry: typeof initial) => (entry.categoryId ?? entry.category) === family
+  return (catalog.value?.products ?? []).filter(entry => entry.id !== piece.value.id
+    && categories.value?.some(category => pieceMatchesCategory(entry, category))
+    && (sameFamily(entry) || complements[piece.value.category].includes(entry.category)))
+    .sort((a, b) => Number(sameFamily(b)) - Number(sameFamily(a)))
+    .slice(0, 4)
+})
 const size = ref('')
 const color = ref('')
+const variantId = ref('')
+const selectedVariant = computed(() => piece.value.variants?.find(variant => variant.id === variantId.value))
+const variantOptions = computed(() => piece.value.variants?.map(variant => ({ value: variant.id, label: variant.label, disabled: !variant.available })))
+const pricing = computed(() => selectedVariant.value ?? piece.value)
 const quantity = ref(1)
 const missing = ref('')
 const feedback = ref(false)
@@ -47,9 +64,9 @@ const notice = useTemplateRef<HTMLElement>('notice')
 const { add, openCart } = useShopCart()
 const { $gsap } = useNuxtApp()
 const directCheckout = useDirectCheckout()
-const unavailable = piece.availability === 'unavailable'
-const sizeOptions = piece.sizes.map(value => ({ value, disabled: piece.unavailableSizes?.includes(value) }))
-const colorOptions = (piece.colors ?? []).map(value => ({ value, disabled: piece.unavailableColors?.includes(value) }))
+const unavailable = computed(() => !match.value || piece.value.availability === 'unavailable')
+const sizeOptions = computed(() => piece.value.variants ? [] : piece.value.sizes.map(value => ({ value, disabled: piece.value.unavailableSizes?.includes(value) })))
+const colorOptions = computed(() => piece.value.variants ? [] : (piece.value.colors ?? []).map(value => ({ value, disabled: piece.value.unavailableColors?.includes(value) })))
 let context: gsap.Context | undefined
 let observer: IntersectionObserver | undefined
 let feedbackTimer: ReturnType<typeof setTimeout> | undefined
@@ -74,15 +91,16 @@ onUnmounted(() => {
 })
 
 useSeoMeta({
-  title: name + ' — SneakLab', description, ogTitle: name, ogDescription: description,
-  ogImage: piece.images[0] ? new URL(piece.images[0], origin).href : undefined,
+  title: () => name.value + ' — SneakLab', description, ogTitle: name, ogDescription: description,
+  ogImage: () => piece.value.images[0] ? new URL(piece.value.images[0], origin).href : undefined,
 })
 useHead({ link: [{ rel: 'canonical', href: canonical }] })
 
 function validateSelection() {
-  if (unavailable) return false
-  missing.value = sizeOptions.length && !sizeOptions.some(option => option.value === size.value && !option.disabled) ? 'size'
-    : colorOptions.length && !colorOptions.some(option => option.value === color.value && !option.disabled) ? 'color' : ''
+  if (unavailable.value) return false
+  missing.value = variantOptions.value && !selectedVariant.value?.available ? 'variant'
+    : sizeOptions.value.length && !sizeOptions.value.some(option => option.value === size.value && !option.disabled) ? 'size'
+      : colorOptions.value.length && !colorOptions.value.some(option => option.value === color.value && !option.disabled) ? 'color' : ''
   if (!missing.value) return true
   root.value?.querySelector<HTMLElement>(`[data-variant="${missing.value}"] input:enabled`)?.focus()
   return false
@@ -90,13 +108,13 @@ function validateSelection() {
 
 function orderDirect() {
   if (!validateSelection()) return
-  directCheckout.value = { piece, size: size.value, color: color.value, quantity: quantity.value }
+  directCheckout.value = { piece: piece.value, size: size.value, color: color.value, quantity: quantity.value, variantId: variantId.value || undefined }
   return navigateTo({ path: storefront.checkout, query: { mode:'produit' } })
 }
 
 async function order() {
   if (!validateSelection()) return
-  add(piece, size.value, quantity.value, color.value)
+  add(piece.value, size.value, quantity.value, color.value, variantId.value || undefined)
   feedback.value = true
   clearTimeout(feedbackTimer)
   feedbackTimer = setTimeout(() => { feedback.value = false }, 2400)
@@ -105,7 +123,7 @@ async function order() {
     context?.add(() => $gsap.fromTo(notice.value, { y: 5, opacity: .6 }, { y: 0, opacity: 1, duration: .22, overwrite: 'auto' }))
   }
 }
-watch([size, color], () => { missing.value = '' })
+watch([size, color, variantId], () => { missing.value = '' })
 </script>
 
 <template>
@@ -121,16 +139,18 @@ watch([size, color], () => { missing.value = '' })
     </nav>
 
     <div class="product-layout">
-      <ProductGallery :key="piece.id" :images="piece.images" :presentation="piece.imagePresentation" :name="name" :alt="t(`pieces.${piece.id}.imageAlt`)" />
+      <ProductGallery :key="piece.id" :images="piece.images" :presentation="piece.imagePresentation" :name="name" :alt="pieceAlt(piece)" />
       <div class="product-details">
         <div class="product-identification">
           <div class="product-identity-row">
-            <NuxtLink :to="category.path" class="product-category">{{ t(category.label) }} <Icon name="ph:arrow-up-right-bold" aria-hidden="true" /></NuxtLink>
+            <NuxtLink :to="category ? categoryHref(category) : storefront.collections" class="product-category">{{ category?.name }} <Icon name="ph:arrow-up-right-bold" aria-hidden="true" /></NuxtLink>
             <span class="product-reference">{{ piece.reference }}</span>
           </div>
           <h1>{{ name }}</h1>
           <div class="product-price-row">
-            <StreetPriceDisplay :amount="piece.price" class="product-price" />
+            <span v-if="piece.fromPrice && !selectedVariant" class="product-price">{{ t('publicCatalog.from', { price: formatPrice(pricing.price) }) }}</span>
+            <StreetPriceDisplay v-else :amount="pricing.price" class="product-price" />
+            <del v-if="pricing.previousPrice !== undefined">{{ formatPrice(pricing.previousPrice) }}</del>
             <StreetAvailabilityIndicator v-if="piece.availability" :state="piece.availability" />
             <span v-else class="product-availability"><Icon name="ph:info" aria-hidden="true" />{{ t('productInformation.availability') }}</span>
           </div>
@@ -139,7 +159,10 @@ watch([size, color], () => { missing.value = '' })
         </div>
 
         <form class="product-options" @submit.prevent="order">
-          <div v-if="sizeOptions.length" data-variant="size">
+          <div v-if="variantOptions" data-variant="variant">
+            <StreetSizeSelector v-model="variantId" appearance="product" :options="variantOptions" :label="t('publicCatalog.variant')" :disabled="unavailable" :error="missing === 'variant' ? t('publicCatalog.chooseVariant') : undefined" />
+          </div>
+          <div v-else-if="sizeOptions.length" data-variant="size">
             <StreetSizeSelector v-model="size" appearance="product" :options="sizeOptions" :label="t(piece.category === 'shirts' ? 'product.size' : 'product.shoeSize')" :disabled="unavailable" :error="missing === 'size' ? t('shop.chooseSize') : undefined">
               <template #label-action>
                 <NuxtLink :to="storefront.sizing" class="product-size-guide"><Icon name="ph:ruler" aria-hidden="true" />{{ t('footer.sizing') }}</NuxtLink>
@@ -173,11 +196,12 @@ watch([size, color], () => { missing.value = '' })
     <ProductInformation v-if="hasDetails" :details="piece.details" />
 
     <ProductRail v-if="related.length" :pieces="related" :title="t('shop.related')" class="product-related" />
-    <StreetTextLink v-else :to="category.path" class="shop-return">{{ t('shop.backCategory') }}</StreetTextLink>
+    <StreetTextLink v-else :to="category ? categoryHref(category) : storefront.collections" class="shop-return">{{ t('shop.backCategory') }}</StreetTextLink>
 
     <Transition name="product-sticky">
       <div v-if="sticky && !footerVisible && !unavailable" class="product-bottom">
-        <StreetPriceDisplay :amount="piece.price" />
+        <span v-if="piece.fromPrice && !selectedVariant">{{ t('publicCatalog.from', { price: formatPrice(pricing.price) }) }}</span>
+        <StreetPriceDisplay v-else :amount="pricing.price" />
         <StreetButton type="button" variant="accent" icon="ph:shopping-bag" @click="order">{{ t('shop.addToCart') }}</StreetButton>
       </div>
     </Transition>

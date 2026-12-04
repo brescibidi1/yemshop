@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import { pieces } from '~/data/lookbook'
 
 const { t, pieceName } = useShopText()
-const sizeRows = pieces.filter(piece => piece.sizes.length)
+const { data: catalog } = await useShopCatalog()
+const sizeRows = computed(() => catalog.value?.products.filter(piece => piece.sizes.length) ?? [])
 
 useSeoMeta({
   title: () => t('information.sizing.seoTitle'),

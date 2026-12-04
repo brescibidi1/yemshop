@@ -3,7 +3,7 @@ import type { gsap } from 'gsap'
 import { inventoryActions, inventoryCan, inventoryId, type InventoryAction } from '~~/shared/admin-inventory'
 import { configuredAvailability, configuredPrice, variantLabel, type ProductVariant } from '~~/shared/product-configuration'
 import { studioImageUrl } from '~~/shared/product-media'
-import { studioMoney, type StudioData } from '~~/shared/product-studio'
+import { readStudioConfiguration, studioMoney, type StudioData } from '~~/shared/product-studio'
 import { validPrice } from '~/utils/shopPricing'
 
 definePageMeta({ layout: 'workspace', middleware: 'admin', key: route => route.path })

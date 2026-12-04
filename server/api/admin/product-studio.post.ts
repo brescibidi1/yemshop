@@ -1,15 +1,12 @@
 import { defineEventHandler, readBody } from 'h3'
 import { inventoryId } from '~~/shared/admin-inventory'
+import { timestampPattern, validPromotion, validXof } from '~~/shared/promotions'
 import { studioSlugPattern } from '~~/shared/product-studio'
 import { studioClient, studioError, studioFields } from '../../utils/product-studio'
 
 function field(value: unknown, max: number) {
   if (typeof value !== 'string' || !value.trim() || value.length > max) studioError(400, 'invalidFields')
   return value.trim()
-}
-
-function money(value: unknown): value is number {
-  return typeof value === 'number' && Number.isInteger(value) && value >= 0 && value <= 2147483647
 }
 
 export default defineEventHandler(async event => {
@@ -27,8 +24,8 @@ export default defineEventHandler(async event => {
   const promotion = body.promotion
   const version = body.version
   if (!inventoryId.test(id) || !inventoryId.test(categoryId) || !studioSlugPattern.test(slug)
-    || !money(price) || (promotion !== null && (!money(promotion) || promotion >= price))
-    || (version !== null && (typeof version !== 'string' || !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,6})?(?:Z|[+-]\d{2}:\d{2})$/.test(version) || !Number.isFinite(Date.parse(version))))
+    || !validXof(price) || (promotion !== null && !validPromotion(price, promotion))
+    || (version !== null && (typeof version !== 'string' || !timestampPattern.test(version) || !Number.isFinite(Date.parse(version))))
     || (body.description !== undefined && (typeof body.description !== 'string' || body.description.length > 32000))) studioError(400, 'invalidFields')
 
   const { data: category, error: categoryError } = await db.from('categories').select('is_visible').eq('id', categoryId).maybeSingle()

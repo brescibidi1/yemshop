@@ -1,3 +1,4 @@
+import type { PublicVariant } from '~~/shared/public-catalog'
 import { developmentPieces } from './development-catalog'
 
 export interface ProductDetails {
@@ -14,7 +15,14 @@ export interface Piece {
   id: string
   reference: string
   slug: string
-  category: 'sneakers' | 'heels' | 'shirts' | 'caps' | 'bags' | 'wallets'
+  category: 'sneakers' | 'heels' | 'shirts' | 'caps' | 'bags' | 'wallets' | 'other'
+  categoryId?: string
+  name?: string
+  description?: string
+  imageAlt?: string
+  variants?: PublicVariant[]
+  fromPrice?: boolean
+  hasOffer?: boolean
   price: number
   previousPrice?: number
   isNew?: boolean
@@ -31,6 +39,4 @@ export interface Piece {
   availability?: 'available' | 'unavailable'
 }
 
-// Available in preview builds for physical-device testing. Replace with the verified source at launch.
-export const catalogIsTemporary = true
 export const pieces: Piece[] = developmentPieces

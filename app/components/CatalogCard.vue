@@ -2,10 +2,11 @@
 import type { gsap } from 'gsap'
 import type { Piece } from '~/data/lookbook'
 import { storefront } from '~/data/storefront'
+import { pieceMatchesCategory } from '~/composables/useShopCatalog'
 import { productDiscount } from '~/utils/shopPricing'
 
 const props = defineProps<{ piece: Piece; variant?: 'standard' | 'featured' | 'compact' | 'catalog'; showCart?: boolean }>()
-const { t, pieceName, formatPrice } = useShopText()
+const { t, pieceName, pieceAlt, formatPrice } = useShopText()
 const { add, openCart } = useShopCart()
 const { $gsap } = useNuxtApp()
 const root = useTemplateRef<HTMLElement>('root')
@@ -13,14 +14,15 @@ const alternate = useTemplateRef<HTMLElement>('alternate')
 let motion: gsap.core.Timeline | undefined
 let context: gsap.Context | undefined
 const { data: categories } = useShopCategories()
-const categoryName = computed(() => categories.value?.find(category => category.previewKey === props.piece.category)?.name)
+const categoryName = computed(() => categories.value?.find(category => pieceMatchesCategory(props.piece, category))?.name)
 const name = computed(() => pieceName(props.piece))
 const destination = computed(() => storefront.products + '/' + props.piece.slug)
-const requiresChoice = computed(() => props.piece.sizes.length || props.piece.colors?.length)
+const requiresChoice = computed(() => props.piece.variants || props.piece.sizes.length || props.piece.colors?.length)
 const discount = computed(() => productDiscount(props.piece))
 const badge = computed(() => {
   if (props.piece.availability === 'unavailable') return { tone: 'out', label: t('catalogCard.outOfStock') }
   if (discount.value) return { tone: 'sale', label: discount.value.percent < 1 ? t('catalogCard.smallDiscount') : t('catalogCard.discount', { percent: Math.round(discount.value.percent) }) }
+  if (props.piece.hasOffer) return { tone: 'sale', label: t('publicCatalog.onOffer') }
   if (props.piece.limitedAvailability) return { tone: 'limited', label: t('catalogCard.limited') }
   if (props.piece.isNew) return { tone: 'new', label: t('catalogCard.new') }
 })
@@ -52,9 +54,9 @@ onUnmounted(() => { clearTimeout(reset); context?.revert() })
 <template>
   <article ref="root" class="catalog-card" :data-catalog="variant === 'catalog' || undefined" @pointerenter="motion?.play()" @pointerleave="motion?.reverse()">
     <div class="catalog-card-media">
-      <CatalogCardGallery v-if="variant === 'catalog'" :images="piece.images" :destination="destination" :name="name" :alt="t(`pieces.${piece.id}.imageAlt`)" />
+      <CatalogCardGallery v-if="variant === 'catalog'" :images="piece.images" :destination="destination" :name="name" :alt="pieceAlt(piece)" />
       <NuxtLink v-else :to="destination" class="catalog-card-image" :aria-label="t('commerce.viewItem', { name })">
-        <img v-if="piece.images[0] && !imageFailed" :src="piece.images[0]" :alt="t(`pieces.${piece.id}.imageAlt`)" loading="lazy" decoding="async" width="512" height="512" @error="imageFailed = true">
+        <img v-if="piece.images[0] && !imageFailed" :src="piece.images[0]" :alt="pieceAlt(piece)" loading="lazy" decoding="async" width="512" height="512" @error="imageFailed = true">
         <Icon v-else name="ph:image" :aria-label="t('commerce.imageMissing')" role="img" />
         <img v-if="piece.images[1] && piece.images[1] !== piece.images[0]" ref="alternate" class="catalog-card-alternate" :src="piece.images[1]" alt="" loading="lazy" decoding="async" width="512" height="512" @error="($event.target as HTMLImageElement).hidden = true">
       </NuxtLink>
@@ -65,7 +67,8 @@ onUnmounted(() => { clearTimeout(reset); context?.revert() })
       <NuxtLink :to="destination" class="catalog-card-link"><h3>{{ name }}</h3></NuxtLink>
       <div class="catalog-card-prices" :data-discount="discount ? '' : undefined">
         <del v-if="discount" class="catalog-card-previous">{{ formatPrice(discount.previousPrice) }}</del>
-        <StreetPriceDisplay :amount="piece.price" />
+        <span v-if="piece.fromPrice" class="street-price">{{ t('publicCatalog.from', { price: formatPrice(piece.price) }) }}</span>
+        <StreetPriceDisplay v-else :amount="piece.price" />
       </div>
       <NuxtLink v-if="requiresChoice || piece.availability === 'unavailable'" class="catalog-card-control catalog-card-view" :to="destination" :aria-label="t('commerce.viewItem', { name })">
         <Icon name="ph:arrow-up-right" aria-hidden="true" />
