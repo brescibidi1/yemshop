@@ -4,6 +4,7 @@ import { promotionPercent, type PromotionProduct, type PromotionResults } from '
 
 definePageMeta({ layout: 'workspace', middleware: 'admin' })
 const { t } = useI18n()
+const preview = String(useRuntimeConfig().public.catalogPreview) === 'true'
 const { $gsap } = useNuxtApp()
 const root = useTemplateRef<HTMLElement>('root')
 const term = ref('')
@@ -152,6 +153,7 @@ onUnmounted(() => { clearTimeout(debounce); context?.revert() })
       </div>
       <div v-else-if="!data?.rows.length" class="promo-empty">
         <Icon name="solar:tag-bold-duotone" aria-hidden="true" /><h3>{{ t(hasFilter ? 'promotions.noResults' : 'promotions.empty') }}</h3>
+        <p v-if="!hasFilter">{{ t('promotions.emptyHint') }}</p>
         <button class="promo-button" type="button" @click="hasFilter ? reset() : openEditor($event, 'create')">{{ t(hasFilter ? 'inventory.clearFilters' : 'promotions.new') }}</button>
       </div>
       <template v-else>
@@ -191,7 +193,7 @@ onUnmounted(() => { clearTimeout(debounce); context?.revert() })
         <button v-if="active.publication !== 'archived'" class="workspace-layer-item" type="button" @click="fromMenu('edit')"><Icon name="solar:pen-linear" aria-hidden="true" />{{ t('promotions.edit') }}</button>
         <NuxtLink class="workspace-layer-item" :to="'/admin/produits/' + active.id" @click="menu = false"><Icon name="solar:box-minimalistic-linear" aria-hidden="true" />{{ t('promotions.viewProduct') }}</NuxtLink>
         <NuxtLink v-if="active.publication !== 'archived'" class="workspace-layer-item" :to="'/admin/produits/' + active.id + '/modifier'" @click="menu = false"><Icon name="solar:document-text-linear" aria-hidden="true" />{{ t('inventory.edit') }}</NuxtLink>
-        <NuxtLink v-if="active.publicEligible" class="workspace-layer-item" :to="'/produits/' + active.slug" @click="menu = false"><Icon name="solar:shop-linear" aria-hidden="true" />{{ t('workspace.viewStore') }}</NuxtLink>
+        <NuxtLink v-if="active.publicEligible && !preview" class="workspace-layer-item" :to="'/produits/' + active.slug" @click="menu = false"><Icon name="solar:shop-linear" aria-hidden="true" />{{ t('workspace.viewStore') }}</NuxtLink>
         <button v-if="active.publication !== 'archived'" class="workspace-layer-item promo-destructive" type="button" @click="fromMenu('remove')"><Icon name="solar:close-circle-linear" aria-hidden="true" />{{ t('promotions.deactivate') }}</button>
       </div>
     </AdminWorkspaceLayer>

@@ -11,6 +11,7 @@
   },
   "promotions": {
     "refreshPrices": "Actualiser les prix",
+    "emptyHint": "Choisis un produit et fixe son prix remisé ou son pourcentage de réduction.",
     "intro": "Crée et ajuste les remises de ton catalogue.",
     "new": "Nouvelle promotion",
     "bulk": "Remise en lot",

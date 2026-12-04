@@ -27,6 +27,7 @@ export function presentPromotion(row: PromotionRow): PromotionProduct {
     }]
   })
   if (target.price !== null) offers.unshift(target)
+  offers.sort((a, b) => Number(b.usable) - Number(a.usable))
   const cover = [...row.product_images].sort((a, b) => Number(b.is_primary) - Number(a.is_primary) || a.sort_order - b.sort_order)[0]
   return {
     id: row.id, slug: row.slug, name: row.name, reference: row.reference,
