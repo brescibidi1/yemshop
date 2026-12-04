@@ -35,7 +35,7 @@ function position() {
   if (!layer.value.matches(':popover-open')) return
   const rect = anchor.value.getBoundingClientRect()
   const width = layer.value.offsetWidth
-  if (props.appearance === 'shell' && props.variant !== 'options') {
+  if (props.appearance === 'shell' && !props.variant) {
     layer.value.style.setProperty('--layer-max-height', Math.max(0, height - 16) + 'px')
     const panelHeight = layer.value.offsetHeight
     layer.value.style.left = Math.max(left + 8, Math.min(rect.right + 12, right - width - 8)) + 'px'

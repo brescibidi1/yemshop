@@ -19,7 +19,8 @@ const props = defineProps<{
   disabled?: boolean
   searchable?: boolean
   name?: string
-  appearance?: 'catalog' | 'workspace'
+  appearance?: 'catalog' | 'workspace' | 'native'
+  hideLabel?: boolean
 }>()
 const value = defineModel<string>()
 const { t } = useI18n()
@@ -55,9 +56,10 @@ function positionPanel() {
   const below = viewportBottom - Math.max(bounds.bottom, viewportTop) - gap * 2
   const above = Math.min(bounds.top, viewportBottom) - viewportTop - gap * 2
   let preferredWidth = Math.max(bounds.width, 224)
-  if (props.appearance === 'catalog') {
+  if (props.appearance === 'catalog' || props.appearance === 'native') {
     element.style.width = 'max-content'
-    preferredWidth = Math.max(bounds.width, Math.min(element.offsetWidth, bounds.width + 32))
+    const allowance = props.appearance === 'native' ? 76 : 32
+    preferredWidth = Math.max(bounds.width, Math.min(element.offsetWidth, bounds.width + allowance))
   }
   const width = Math.min(preferredWidth, document.documentElement.clientWidth - gap * 2)
 
@@ -232,7 +234,7 @@ onUnmounted(() => context?.revert())
 
 <template>
   <div ref="root" class="street-field" :data-appearance="appearance" @keydown="onKeydown" @focusout="onFocusOut">
-    <label :id="id + '-label'" class="street-label" :for="id">{{ label }}</label>
+    <label :id="id + '-label'" class="street-label" :class="{ 'sr-only': hideLabel }" :for="id">{{ label }}</label>
     <input v-if="name" type="hidden" :name="name" :value="value" :disabled="disabled">
     <button
       :id="id"
@@ -254,13 +256,14 @@ onUnmounted(() => context?.revert())
     >
       <Icon v-if="selected?.icon" :name="selected.icon" class="street-icon" aria-hidden="true" />
       <span :class="{ 'street-muted': !selected && !disabled }">{{ selected?.label ?? placeholder ?? t('foundation.select.placeholder') }}</span>
-      <Icon :name="open && appearance !== 'catalog' ? 'ph:caret-up' : 'ph:caret-down'" class="street-icon select-chevron" aria-hidden="true" />
+      <Icon :name="appearance === 'native' ? (open ? 'solar:alt-arrow-up-linear' : 'solar:alt-arrow-down-linear')
+        : (open && appearance !== 'catalog' ? 'ph:caret-up' : 'ph:caret-down')" class="street-icon select-chevron" aria-hidden="true" />
     </button>
     <p v-if="description" :id="id + '-message'" class="street-field-message" :data-invalid="error ? '' : undefined">{{ description }}</p>
 
     <div ref="panel" class="select-panel" popover="manual" :inert="!open">
       <div v-if="searchable" class="select-search">
-        <Icon name="ph:magnifying-glass" class="street-icon" aria-hidden="true" />
+        <Icon :name="appearance === 'native' ? 'solar:magnifier-linear' : 'ph:magnifying-glass'" class="street-icon" aria-hidden="true" />
         <input
           ref="search"
           v-model="query"
@@ -290,7 +293,7 @@ onUnmounted(() => context?.revert())
         >
           <Icon v-if="option.icon" :name="option.icon" class="street-icon" aria-hidden="true" />
           <span class="option-copy"><strong>{{ option.label }}</strong><span v-if="option.description">{{ option.description }}</span></span>
-          <Icon v-if="value === option.value" name="ph:check-bold" class="street-icon selected-check" aria-hidden="true" />
+          <Icon v-if="value === option.value" :name="appearance === 'native' ? 'solar:check-circle-bold-duotone' : 'ph:check-bold'" class="street-icon selected-check" aria-hidden="true" />
         </li>
       </ul>
       <p v-if="!filtered.length" class="select-empty" role="status">{{ t('foundation.select.empty') }}</p>

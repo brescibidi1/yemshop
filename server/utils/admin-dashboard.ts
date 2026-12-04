@@ -2,7 +2,7 @@ import { createError, setResponseHeader, type H3Event } from 'h3'
 import { privilegedClient, requireAdminSession } from './admin-auth'
 import type { Inventory } from '~~/shared/admin-inventory'
 import type { WorkspaceDashboard, WorkspaceProduct } from '~~/shared/admin-workspace'
-import { studioImageUrl } from '~~/shared/product-media'
+import { resolveInventoryCovers } from './inventory-covers'
 
 const recentLimit = 4
 
@@ -27,13 +27,7 @@ export async function readWorkspaceDashboard(event: H3Event): Promise<WorkspaceD
     throw createError({ statusCode: 503, statusMessage: 'dashboard_unavailable' })
   }
 
-  const recent = inventory.products.slice(0, recentLimit)
-  const storedCovers = recent.filter(product => product.image && !studioImageUrl({ id: '', asset_path: product.image }))
-  const { data: covers } = storedCovers.length
-    ? await db.from('product_images').select('id,product_id,asset_path')
-      .in('product_id', storedCovers.map(product => product.id))
-      .in('asset_path', storedCovers.map(product => product.image!))
-    : { data: [] }
+  const recent = await resolveInventoryCovers(db, inventory.products.slice(0, recentLimit))
   const { total, online, hidden, draft, archived } = inventory.counts
   const configuration = settings.data
   return {
@@ -41,14 +35,11 @@ export async function readWorkspaceDashboard(event: H3Event): Promise<WorkspaceD
     categories: inventory.categories.length,
     onlinePromotions: promotions.error ? null : (promotions.data as Inventory | null)?.matches ?? null,
     recent: recent.map(product => {
-      const cover = covers?.find(item => item.product_id === product.id && item.asset_path === product.image)
-      const image = cover ? studioImageUrl(cover, product.id)
-        : product.image ? studioImageUrl({ id: '', asset_path: product.image }) : ''
       const state: WorkspaceProduct['state'] = product.online ? 'online'
         : product.publication === 'published' ? 'hidden' : product.publication
       return {
         id: product.id, name: product.name, category: product.category, price: product.price,
-        image: image || null, state, promotion: product.promotion, availability: product.availability,
+        image: product.image, state, promotion: product.promotion, availability: product.availability,
       }
     }),
     configuration: !settings.error && configuration ? {

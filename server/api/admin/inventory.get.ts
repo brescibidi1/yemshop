@@ -1,6 +1,7 @@
 import { createError, defineEventHandler, getQuery, setResponseHeader } from 'h3'
 import { inventoryAvailability, inventoryId, inventorySorts, inventoryTabs, type Inventory } from '~~/shared/admin-inventory'
 import { privilegedClient, requireAdminSession } from '../../utils/admin-auth'
+import { resolveInventoryCovers } from '../../utils/inventory-covers'
 
 export default defineEventHandler(async event => {
   setResponseHeader(event,'Cache-Control','private, no-store')
@@ -28,11 +29,13 @@ export default defineEventHandler(async event => {
   const category=read('category')
   const minimum=integer('min',2147483647), maximum=integer('max',2147483647)
   if(needle.length>100 || (category && !inventoryId.test(category)) || (minimum!==null && maximum!==null && minimum>maximum)) throw invalid()
-  const {data,error}=await privilegedClient(event).rpc('admin_inventory',{
+  const db=privilegedClient(event)
+  const {data,error}=await db.rpc('admin_inventory',{
     needle,category:category||null,tab:choice('tab',inventoryTabs,'all'),
     availability_filter:choice('availability',inventoryAvailability,''),promotion_only:choice('promo',['1'],'')==='1',
     minimum,maximum,ordering:choice('sort',inventorySorts,'newest'),requested_page:integer('page',100000)||1,
   })
   if(error || !data) throw createError({statusCode:503,statusMessage:'inventory_unavailable'})
-  return data as Inventory
+  const inventory=data as Inventory
+  return {...inventory, products:await resolveInventoryCovers(db,inventory.products)}
 })

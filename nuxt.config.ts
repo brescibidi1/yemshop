@@ -15,7 +15,11 @@ const overviewIcons = [
 const categoryIcons = [
   'magnifier-linear', 'sort-vertical-linear', 'alt-arrow-up-linear', 'alt-arrow-down-linear', 'trash-bin-trash-linear', 'camera-linear',
 ]
-const adminIcons = [...accessIcons, ...workspaceNavigationIcons, ...overviewIcons, ...categoryIcons]
+const inventoryIcons = [
+  'archive-linear', 'restart-linear', 'filter-linear', 'list-linear', 'widget-2-linear', 'check-square-linear',
+  'alt-arrow-left-linear', 'tag-linear',
+]
+const adminIcons = [...accessIcons, ...workspaceNavigationIcons, ...overviewIcons, ...categoryIcons, ...inventoryIcons]
 
 export default defineNuxtConfig({
   compatibilityDate: '2025-07-15',
