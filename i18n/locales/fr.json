@@ -103,6 +103,43 @@
     }
   },
   "studio": {
+    "native": {
+      "sections": { "identity": "Identité", "photo": "Photos", "pricing": "Tarification", "variants": "Variantes", "availability": "Stock", "details": "Détails" },
+      "intros": {
+        "identity": "Présente ton produit tel qu’il apparaîtra en boutique.",
+        "photo": "Choisis la couverture et l’ordre des photos dans la fiche produit.",
+        "variants": "Propose plusieurs tailles, couleurs ou autres déclinaisons.",
+        "availability": "Choisis la disponibilité affichée en boutique et suis les quantités si besoin.",
+        "details": "Ajoute les informations qui aident à choisir le produit."
+      },
+      "states": { "new": "Non enregistré", "draft": "Brouillon", "published": "En ligne", "hidden": "Catégorie masquée", "archived": "Archivé" },
+      "readiness": {
+        "missing": "À compléter avant de publier",
+        "local": "Prêt à publier · modifications à enregistrer",
+        "pending": "Enregistrement en cours…",
+        "mediaPending": "Traitement des photos en cours…",
+        "mediaFailed": "Vérifie les photos avant de poursuivre.",
+        "failed": "Vérifie les modifications avant de poursuivre.",
+        "saved": "Brouillon enregistré · prêt à publier",
+        "published": "Produit en ligne",
+        "publishedDirty": "Modifications à enregistrer",
+        "archived": "Produit archivé"
+      },
+      "context": "Aperçu et publication",
+      "publication": "Publication",
+      "publish": "Publier le produit",
+      "save": "Enregistrer",
+      "saveDraft": "Enregistrer le brouillon",
+      "effectivePrice": "Prix affiché en boutique",
+      "photoCount": "{count} / {limit} photos",
+      "customValues": "Valeurs personnalisées",
+      "variantCount": "{count} variante | {count} variantes",
+      "trackStock": "Suivre une quantité",
+      "whatsappStock": "L’ouverture de WhatsApp ne confirme pas une vente et ne modifie pas le stock.",
+      "specifications": "Caractéristiques",
+      "emptySpecifications": "Précise la matière, la coupe ou les dimensions si elles sont utiles.",
+      "emptyHighlights": "Mets en avant un détail qui distingue le produit."
+    },
     "shell": {
       "journey": "Parcours de création",
       "environment": "Product Studio",
@@ -196,7 +233,7 @@
     "loadFailed": "Impossible de charger le Studio produit.",
     "saveFailed": "Impossible d’enregistrer le produit. Réessaie.",
     "categoryFailed": "Impossible de créer la catégorie. Réessaie.",
-    "invalidFields": "Renseigne le nom, la catégorie, le slug et un prix valide.",
+    "invalidFields": "Vérifie le nom, la catégorie, l’adresse du produit et le prix.",
     "invalidCategory": "Vérifie le nom ou la disponibilité de la catégorie.",
     "missingProduct": "Ce produit est introuvable.",
     "hiddenCategory": "Un produit en ligne doit appartenir à une catégorie visible.",

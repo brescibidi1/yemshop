@@ -241,6 +241,7 @@ async function mutate() {
         </div>
         <StreetSelect class="inventory-category" appearance="native" hide-label :label="t('inventory.category')"
           :model-value="query('category') ?? ''" :options="categoryOptions" :searchable="categoryOptions.length > 9"
+          :display-label="mobile && !query('category') ? t('workspace.categories') : undefined"
           :disabled="!data" @update:model-value="change({ category: $event || undefined })" />
         <button type="button" class="inventory-button inventory-secondary inventory-filter" :aria-expanded="layerOpen && layer === 'filters'"
           :aria-controls="layerId" :aria-label="t('inventory.layers.filters')" @click="openLayer('filters', $event)">

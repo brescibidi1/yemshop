@@ -66,25 +66,25 @@ function useCover(item: MediaEntry) {
     <input ref="gallery" hidden type="file" :accept="productMedia.mime.join(',')" multiple @change="picked">
     <input ref="camera" hidden type="file" accept="image/*" capture="environment" @change="picked">
     <div class="photo-studio-toolbar">
-      <span class="photo-count">{{ images.length }} / {{ productMedia.count }} {{ t('media.photos') }}</span>
+      <span class="photo-count">{{ t('studio.native.photoCount', { count: images.length, limit: productMedia.count }) }}</span>
       <button v-if="images.length" type="button" class="workspace-button" :disabled="!canEdit || images.length >= productMedia.count" @click="choose">
-        <Icon name="ph:plus" aria-hidden="true" />{{ t('media.add') }}
+        <Icon name="solar:add-square-linear" aria-hidden="true" />{{ t('media.add') }}
       </button>
     </div>
 
     <div v-if="!selected" class="photo-empty">
-      <Icon name="ph:image-square" aria-hidden="true" />
+      <Icon name="solar:gallery-linear" aria-hidden="true" />
       <p>{{ t('media.empty') }}</p>
       <small>{{ t('media.formats') }}</small>
-      <button type="button" class="workspace-button" :disabled="!canEdit" @click="choose"><Icon name="ph:plus" aria-hidden="true" />{{ t('media.add') }}</button>
+      <button type="button" class="workspace-button" :disabled="!canEdit" @click="choose"><Icon name="solar:add-square-linear" aria-hidden="true" />{{ t('media.add') }}</button>
     </div>
     <template v-else>
       <div class="photo-board">
         <div class="photo-main">
           <img v-if="selected.url" :src="selected.url" :alt="selected.name">
-          <Icon v-else name="ph:image-square" class="photo-placeholder" aria-hidden="true" />
-          <span v-if="selected.id === cover" class="photo-cover"><Icon name="ph:star" aria-hidden="true" />{{ t('media.cover') }}</span>
-          <button v-if="selected.url" class="photo-zoom" type="button" :aria-label="t('media.fullscreen')" @click="show('view', $event)"><Icon name="ph:arrows-out" aria-hidden="true" /></button>
+          <Icon v-else name="solar:gallery-linear" class="photo-placeholder" aria-hidden="true" />
+          <span v-if="selected.id === cover" class="photo-cover"><Icon name="solar:star-linear" aria-hidden="true" />{{ t('media.cover') }}</span>
+          <button v-if="selected.url" class="photo-zoom" type="button" :aria-label="t('media.fullscreen')" @click="show('view', $event)"><Icon name="solar:maximize-square-linear" aria-hidden="true" /></button>
         </div>
         <ul class="photo-thumbnails" :aria-label="t('media.photos')">
           <li v-for="(item, index) in images" :key="item.id" @dragover.prevent @drop.prevent="drop(index)">
@@ -93,38 +93,39 @@ function useCover(item: MediaEntry) {
               @dragstart="dragId = item.id; $event.dataTransfer?.setData('text/plain', item.id)" @dragend="dragId = ''"
               @click="selectedId = item.id">
               <img v-if="item.url" :src="item.url" alt="" draggable="false">
-              <Icon v-else name="ph:image-square" aria-hidden="true" />
-              <span v-if="item.status === 'failed'" class="photo-thumbnail-status" data-error><Icon name="ph:warning-circle-fill" aria-hidden="true" /></span>
-              <span v-else-if="item.id === cover" class="photo-thumbnail-status"><Icon name="ph:star-fill" aria-hidden="true" /></span>
+              <Icon v-else name="solar:gallery-linear" aria-hidden="true" />
+              <span v-if="item.status === 'failed'" class="photo-thumbnail-status" data-error><Icon name="solar:danger-circle-bold-duotone" aria-hidden="true" /></span>
+              <span v-else-if="item.id === cover" class="photo-thumbnail-status"><Icon name="solar:star-bold-duotone" aria-hidden="true" /></span>
             </button>
           </li>
         </ul>
       </div>
       <div class="photo-actions">
         <button type="button" class="workspace-button" :disabled="!canEdit || selected.id === cover || !selected.url" @click="useCover(selected)">
-          <Icon name="ph:star" aria-hidden="true" />{{ t('media.makeCover') }}
+          <Icon name="solar:star-linear" aria-hidden="true" />{{ t('media.makeCover') }}
         </button>
-        <button type="button" class="workspace-button photo-icon" :aria-label="t('media.earlier')" :disabled="!canEdit || position <= 0" @click="reorder(selected.id, position - 1)"><Icon name="ph:arrow-left" aria-hidden="true" /></button>
-        <button type="button" class="workspace-button photo-icon" :aria-label="t('media.later')" :disabled="!canEdit || position >= images.length - 1" @click="reorder(selected.id, position + 1)"><Icon name="ph:arrow-right" aria-hidden="true" /></button>
-        <button type="button" class="workspace-button photo-icon photo-remove" :aria-label="t('media.remove')" :disabled="!canEdit" @click="requestRemove"><Icon name="ph:trash" aria-hidden="true" /></button>
+        <button type="button" class="workspace-button photo-icon" :aria-label="t('media.earlier')" :disabled="!canEdit || position <= 0" @click="reorder(selected.id, position - 1)"><Icon name="solar:alt-arrow-left-linear" aria-hidden="true" /></button>
+        <button type="button" class="workspace-button photo-icon" :aria-label="t('media.later')" :disabled="!canEdit || position >= images.length - 1" @click="reorder(selected.id, position + 1)"><Icon name="solar:alt-arrow-right-linear" aria-hidden="true" /></button>
+        <button type="button" class="workspace-button photo-icon photo-remove" :aria-label="t('media.remove')" :disabled="!canEdit" @click="requestRemove"><Icon name="solar:trash-bin-trash-linear" aria-hidden="true" /></button>
       </div>
       <div class="photo-status" role="status">
         <strong>{{ t('media.status.' + selected.status) }}</strong>
+        <progress v-if="selected.status === 'uploading'" :aria-label="t('media.status.uploading')" />
         <span v-if="selected.error">{{ t('media.' + selected.error) }}</span>
       </div>
     </template>
     <div v-if="message" class="photo-feedback">
-      <StreetInlineFeedback tone="error">{{ t('media.' + message) }}</StreetInlineFeedback>
+      <div class="studio-feedback" data-error role="alert"><Icon name="solar:danger-circle-bold-duotone" aria-hidden="true" />{{ t('media.' + message) }}</div>
       <button v-if="['galleryIncomplete', 'galleryFailed'].includes(message) && images.every(item => item.path || item.blob)"
         type="button" class="workspace-button" :disabled="!canEdit" @click="emit('retry')">{{ t('media.retry') }}</button>
     </div>
 
     <AdminWorkspaceLayer v-model="open" v-model:anchor="anchor" :label="layerId" :desktop="false" :above="false" :center="desktop"
-      variant="filters" class="studio-layer photo-layer" :data-photo-layer="layer"
+      variant="filters" appearance="shell" class="studio-layer workspace-shell-layer photo-layer" :data-photo-layer="layer"
       :title="t(layer === 'remove' ? 'media.remove' : 'studio.sections.photo')">
       <div v-if="layer === 'add'" class="photo-source">
-        <button type="button" class="workspace-button" @click="camera?.click()"><Icon name="ph:camera" aria-hidden="true" />{{ t('media.camera') }}</button>
-        <button type="button" class="workspace-button" @click="gallery?.click()"><Icon name="ph:images" aria-hidden="true" />{{ t('media.library') }}</button>
+        <button type="button" class="workspace-button" @click="camera?.click()"><Icon name="solar:camera-linear" aria-hidden="true" />{{ t('media.camera') }}</button>
+        <button type="button" class="workspace-button" @click="gallery?.click()"><Icon name="solar:gallery-linear" aria-hidden="true" />{{ t('media.library') }}</button>
       </div>
       <p v-else-if="layer === 'remove'">{{ t('media.removeConfirm') }}</p>
       <img v-else-if="selected?.url" class="photo-full" :src="selected.url" :alt="selected.name">

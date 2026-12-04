@@ -18,7 +18,18 @@ const root = useTemplateRef<HTMLElement>('root')
 const panel = useTemplateRef<HTMLElement>('panel')
 const section = ref<StudioSection>('identity')
 const configurationSection = computed<StudioSection>(() => ['variants','availability','details'].includes(section.value) ? section.value : 'variants')
-const index = computed(() => studioSections.indexOf(section.value))
+const sectionIcons = {
+  identity: 'solar:pen-linear',
+  photo: 'solar:gallery-linear',
+  pricing: 'solar:tag-linear',
+  variants: 'solar:widget-2-linear',
+  availability: 'solar:box-minimalistic-linear',
+  details: 'solar:document-text-linear',
+} satisfies Record<StudioSection, string>
+const activeSectionIcons = {
+  identity: 'solar:pen-bold-duotone', photo: 'solar:gallery-bold-duotone', pricing: 'solar:tag-bold-duotone',
+  variants: 'solar:widget-2-bold-duotone', availability: 'solar:box-minimalistic-bold-duotone', details: 'solar:document-text-bold-duotone',
+} satisfies Record<StudioSection, string>
 const advancedTrigger = useTemplateRef<HTMLButtonElement>('advancedTrigger')
 const advancedDraft = reactive({ reference: '', slug: '' })
 const advancedChecked = ref(false)
@@ -37,13 +48,21 @@ const options = computed(() => categories.value.map(item => ({
 })))
 const title = computed(() => t(props.id ? 'studio.editTitle' : 'studio.newTitle'))
 const mayPublish = computed(() => !product.value || product.value.publication === 'draft')
-const last = computed(() => index.value === studioSections.length - 1)
 const locked = computed(() => submitting.value || mediaBusy.value || archived.value)
-const mobileSaveLabel = computed(() => t(mayPublish.value ? 'studio.shell.draft' : 'studio.shell.save'))
-const visibleIdentity = computed(() => editor.name.trim() || t(props.id ? 'studio.editIntro' : 'studio.newIntro'))
 const availability = computed(() => configuredAvailability(configurationPreview.value))
-const sectionLabel = (item: StudioSection) => t(item === 'identity' ? 'studio.identityTitle' : 'studio.sections.' + item)
-const stepNumber = (position: number) => String(position + 1).padStart(2, '0')
+const sectionLabel = (item: StudioSection) => t('studio.native.sections.' + item)
+const heading = computed(() => props.id ? editor.name.trim() || title.value : title.value)
+const state = computed(() => product.value?.publication ?? 'draft')
+const stateLabel = computed(() => !product.value ? 'new' : liveCategoryInvalid.value ? 'hidden' : state.value)
+const visibleNotice = computed(() => notice.value?.key !== 'invalidFields'
+  || (section.value === 'identity' && !identityReady.value) || (section.value === 'pricing' && !pricingReady.value)
+  ? notice.value : undefined)
+const activeOptions = computed(() => configuration.model.value.options.map(option => ({
+  id: option.id,
+  name: option.name.trim(),
+  values: option.values.map(value => value.label.trim()).filter(Boolean),
+})).filter(option => option.name && option.values.length))
+const hasFailure = computed(() => Boolean((notice.value?.error && notice.value.key !== 'invalidFields') || configuration.message.value))
 const saveLabel = computed(() => t(submitting.value ? 'studio.saving' : product.value?.publication === 'published' ? 'studio.saveChanges' : 'studio.saveDraft'))
 const layer = ref<'steps' | 'category' | 'advanced' | 'preview' | 'discard' | 'variants' | 'categoryVisibility'>('category')
 const layerOpen = ref(false)
@@ -55,7 +74,7 @@ const categoryError = ref('')
 const categoryBusy = ref(false)
 const keyboard = ref(false)
 let context: gsap.Context | undefined
-const savedProduct = useState<string | null>("studio-saved-product", () => null)
+const savedProduct = useState<{ id: string; published: boolean } | null>('studio-saved-product', () => null)
 let allowLeave = false
 let settleLeave: ((allow: boolean) => void) | undefined
 
@@ -66,31 +85,20 @@ const missing = computed(() => [
   ...(!configuration.ready.value ? [{ key:'variants', section:'variants' as const }] : []),
 ])
 const readyTone = computed(() => archived.value ? 'archived'
-  : product.value?.publication === 'published' && !unsaved.value && !missing.value.length ? 'published'
+  : mediaBusy.value ? 'mediaPending'
+  : submitting.value ? 'pending'
+  : media.message.value || media.images.value.some(item => item.status === 'failed') ? 'mediaFailed'
+  : hasFailure.value ? 'failed'
   : missing.value.length ? 'missing'
-  : media.message.value || configuration.message.value || notice.value?.error ? 'pending'
-  : unsaved.value || !product.value ? 'local' : 'saved')
-const optional = computed(() => [
-  { section:'photo' as const, value: mediaDirty.value ? 'pending' : media.images.value.length ? 'configured' : 'optional' },
-  { section:'availability' as const, value: configuration.availabilityDirty.value ? 'pending'
-    : configuration.model.value.stock_quantity != null || configuration.model.value.availability !== 'confirmation'
-      || configuration.variants.value.some(item => item.stock_quantity !== null || item.availability !== null) ? 'configured' : 'optional' },
-  ...(!configuration.model.value.options.length ? [{ section:'variants' as const, value:'optional' }] : []),
-  { section:'details' as const, value: configuration.detailsDirty.value ? 'pending'
-    : configuration.model.value.specifications.length || configuration.model.value.highlights.length ? 'configured' : 'optional' },
-])
-function requirementsMet(item: StudioSection) {
-  if (item === 'identity') return identityReady.value && Boolean(category.value?.is_visible)
-  if (item === 'pricing') return pricingReady.value
-  return item === 'variants' && configuration.model.value.options.length > 0 && configuration.ready.value && !configuration.variantsDirty.value
-}
+  : state.value === 'published' ? unsaved.value ? 'publishedDirty' : 'published'
+  : !product.value || unsaved.value ? 'local' : 'saved')
+
 function openFromSheet(item: StudioSection) {
   layerOpen.value = false
   void move(item)
 }
 
 async function move(item: StudioSection) {
-  if (item === section.value) return
   section.value = item
   await nextTick()
   panel.value?.focus({ preventScroll: true })
@@ -200,11 +208,16 @@ async function submit(publish = false, confirmed = false) {
     notice.value = { key: publish ? 'published' : 'saved', error: false }
     if (!props.id) {
       allowLeave = true
-      savedProduct.value = product.value.id
+      savedProduct.value = { id: product.value.id, published: publish }
       await navigateTo('/admin/produits/' + product.value.id + '/modifier', { replace: true })
     }
   } catch (cause) {
     const code = (cause as { data?: { statusMessage?: string } }).data?.statusMessage
+    if (code === 'publicationIncomplete') {
+      configuration.message.value = 'publicationIncomplete'
+      await move('variants')
+      return
+    }
     notice.value = { key: code === 'staleProduct' ? 'staleProduct' : code === 'hiddenCategory' ? 'hiddenCategory' : 'publicationFailed', error:true }
   } finally {
     submitting.value = false
@@ -257,6 +270,9 @@ watch(layerOpen, open => { if (!open && settleLeave) finishNavigation(false) })
 watch(unsaved, changed => {
   if (changed && notice.value?.key === 'saved') notice.value = undefined
 })
+watch([identityReady, pricingReady], ([identity, pricing]) => {
+  if (identity && pricing && notice.value?.key === 'invalidFields') notice.value = undefined
+})
 const beforeUnload = (event: BeforeUnloadEvent) => {
   if (!unsaved.value && !submitting.value) return
   event.preventDefault()
@@ -269,8 +285,8 @@ function measure() {
 }
 
 onMounted(() => {
-  if (props.id && savedProduct.value === props.id) {
-    notice.value = { key: 'saved', error: false }
+  if (props.id && savedProduct.value?.id === props.id) {
+    notice.value = { key: savedProduct.value.published ? 'published' : 'saved', error: false }
     savedProduct.value = null
   }
   viewport = window.matchMedia('(min-width: 901px)')
@@ -283,30 +299,22 @@ onMounted(() => {
 
 watch([section, () => editor.promo], ([nextSection], [oldSection]) => {
   if (!context || matchMedia('(prefers-reduced-motion: reduce)').matches) return
-  const target = nextSection === oldSection ? panel.value?.querySelector('.studio-promo-fields') : panel.value
+  const target = nextSection === oldSection ? panel.value?.querySelector('.studio-promo-fields') : panel.value?.querySelector('fieldset')
   if (!target) return
   context.add(() => {
     $gsap.killTweensOf(target)
     $gsap.fromTo(target, { opacity: .72, y: 4 }, { opacity: 1, y: 0, duration: .19, ease: 'power2.out', clearProps: 'opacity,transform' })
+    if (nextSection !== oldSection) {
+      const icon = root.value?.querySelector('.studio-tabs [aria-current] .iconify, .studio-section-picker > .iconify:first-child')
+      if (icon) $gsap.fromTo(icon, { opacity: .65 }, { opacity: 1, duration: .2, overwrite: true, clearProps: 'opacity' })
+    }
   })
 }, { flush: 'post' })
 
-watch(index, (next, previous) => {
+watch([readyTone, notice], () => {
   if (!context || matchMedia('(prefers-reduced-motion: reduce)').matches) return
-  const bar = root.value?.querySelector('.studio-position span')
-  const active = root.value?.querySelector('.studio-steps [aria-current="step"] .studio-step-label')
-  context.add(() => {
-    if (bar?.getClientRects().length) {
-      $gsap.fromTo(bar,{ scaleX:(previous+1)/studioSections.length },{ scaleX:(next+1)/studioSections.length,duration:.22,overwrite:true,clearProps:'transform' })
-    }
-    if (active?.getClientRects().length) $gsap.fromTo(active,{ x:3 },{ x:0,duration:.18,overwrite:true,clearProps:'transform' })
-  })
-}, { flush:'post' })
-
-watch(readyTone, () => {
-  if (!context || matchMedia('(prefers-reduced-motion: reduce)').matches) return
-  const target = root.value?.querySelector('.studio-preparation-status')
-  if (target?.getClientRects().length) context.add(() => $gsap.fromTo(target,{ opacity:.76 },{ opacity:1,duration:.16,overwrite:true,clearProps:'opacity' }))
+  const targets = root.value?.querySelectorAll('.studio-preparation-status, .studio-feedback')
+  if (targets?.length) context.add(() => $gsap.fromTo(targets, { opacity: .78 }, { opacity: 1, duration: .16, overwrite: true, clearProps: 'opacity' }))
 }, { flush:'post' })
 
 onUnmounted(() => {
@@ -317,78 +325,72 @@ onUnmounted(() => {
   settleLeave?.(false)
 })
 </script>
-
 <template>
-  <div ref="root" class="product-studio street-objects">
-    <header class="studio-pocket">
-      <NuxtLink to="/admin/produits" :aria-label="t('studio.back')"><Icon name="ph:arrow-left" /></NuxtLink>
-      <h1>{{ id ? editor.name.trim() || title : title }}</h1>
-      <button type="button" :aria-label="t('studio.preview')" :disabled="status !== 'success'" @click="openLayer('preview', $event)"><Icon name="ph:eye" /></button>
-    </header>
-    <div class="studio-heading">
-      <div class="studio-heading-copy"><h1><span class="studio-slash" aria-hidden="true">//</span>{{ title }}</h1><p>{{ visibleIdentity }}</p></div>
-      <div v-if="status === 'success'" class="studio-heading-actions">
-        <button class="workspace-button studio-preview-trigger" type="button" @click="openLayer('preview', $event)"><Icon name="ph:eye" />{{ t('studio.preview') }}</button>
-        <button :class="mayPublish ? 'workspace-button' : 'workspace-primary'" type="button" :disabled="locked" @click="submit()">{{ saveLabel }}</button>
-        <button v-if="mayPublish" class="workspace-primary" type="button" :disabled="locked" @click="submit(true)"><Icon name="ph:arrow-up-right" />{{ t('config.publish') }}</button>
+  <div ref="root" class="product-studio studio-native">
+    <header class="studio-heading">
+      <NuxtLink class="studio-plain-icon" to="/admin/produits" :aria-label="t('studio.back')" :title="t('studio.back')"><Icon name="solar:alt-arrow-left-linear" aria-hidden="true" /></NuxtLink>
+      <div class="studio-heading-copy">
+        <h1>{{ heading }}</h1>
+        <span v-if="status === 'success'" class="studio-state" :data-state="stateLabel">{{ t('studio.native.states.' + stateLabel) }}</span>
       </div>
-    </div>
+      <div v-if="status === 'success'" class="studio-heading-actions">
+        <button class="studio-plain-icon studio-preview-trigger" type="button" :aria-label="t('studio.preview')" :title="t('studio.preview')" aria-haspopup="dialog" @click="openLayer('preview', $event)"><Icon name="solar:eye-linear" aria-hidden="true" /></button>
+        <button v-if="!archived" class="studio-button" :class="{ 'studio-button-primary': !mayPublish }" type="button" :disabled="locked" @click="submit()">{{ saveLabel }}</button>
+        <button v-if="mayPublish" class="studio-button studio-button-primary" type="button" :disabled="locked" @click="submit(true)">{{ t('studio.native.publish') }}</button>
+      </div>
+    </header>
+
     <div v-if="status === 'error'" class="studio-panel studio-load" role="alert">
       <p>{{ t('studio.' + studioIssue(error, 'loadFailed')) }}</p>
-      <button class="workspace-button" type="button" @click="refresh()">{{ t('studio.retry') }}</button>
-      <NuxtLink class="workspace-button" to="/admin/produits">{{ t('studio.back') }}</NuxtLink>
+      <button class="studio-button" type="button" @click="refresh()">{{ t('studio.retry') }}</button>
     </div>
     <p v-else-if="status !== 'success'" class="studio-panel studio-load" role="status">{{ t('studio.loading') }}</p>
-    <template v-else>
-      <StreetInlineFeedback v-if="notice || archived" class="studio-feedback" :tone="notice?.error ? 'error' : archived ? 'warning' : 'success'">{{ t('studio.' + (notice?.key ?? 'archived')) }}</StreetInlineFeedback>
-      <div class="studio-grid">
-        <nav class="studio-steps" :aria-label="t('studio.sectionsLabel')">
-          <h2>{{ t('studio.shell.journey') }}</h2>
-          <ol>
-            <li v-for="(item, position) in studioSections" :key="item">
-              <button type="button" :aria-current="section === item ? 'step' : undefined" :aria-label="t('studio.sections.' + item)" @click="move(item)">
-                <span class="studio-step-index" aria-hidden="true">{{ stepNumber(position) }}</span>
-                <span class="studio-step-label"><strong>{{ t('studio.sections.' + item) }}</strong><small>{{ t('studio.notes.' + item) }}</small></span>
-                <Icon v-if="requirementsMet(item)" name="ph:check" class="studio-step-check" :aria-label="t('studio.shell.conditionMet')" />
-              </button>
-            </li>
-          </ol>
-        </nav>
-        <nav class="studio-mobile-journey" :aria-label="t('studio.sectionsLabel')">
-          <div class="studio-mobile-journey-meta">
-            <div><span>{{ t('studio.shell.environment') }}</span><strong>{{ stepNumber(index) }} <small>/ {{ stepNumber(studioSections.length - 1) }}</small></strong></div>
-            <button type="button" class="workspace-button" aria-haspopup="dialog" :aria-expanded="layerOpen && layer === 'steps'" @click="openLayer('steps',$event)"><Icon name="ph:list-bullets" />{{ t('studio.shell.steps') }}</button>
-          </div>
-          <strong class="studio-mobile-section-title">{{ sectionLabel(section) }}</strong>
-          <div class="studio-position" aria-hidden="true"><span :style="{ '--studio-position':(index+1)/studioSections.length }" /></div>
-        </nav>
 
-        <section ref="panel" class="studio-panel studio-editor" tabindex="-1" aria-labelledby="studio-section-title">
-          <h2 id="studio-section-title"><span class="studio-slash" aria-hidden="true">//</span>{{ t(section === 'identity' ? 'studio.identityTitle' : 'studio.sections.' + section) }}</h2>
+    <template v-else>
+      <nav class="studio-tabs" :aria-label="t('studio.sectionsLabel')">
+        <button v-for="item in studioSections" :key="item" type="button" aria-controls="studio-editing-panel" :aria-current="section === item ? 'true' : undefined" @click="move(item)">
+          <Icon :name="section === item ? activeSectionIcons[item] : sectionIcons[item]" aria-hidden="true" />{{ sectionLabel(item) }}
+        </button>
+      </nav>
+      <button class="studio-section-picker" type="button" aria-haspopup="dialog" :aria-expanded="layerOpen && layer === 'steps'" @click="openLayer('steps',$event)">
+        <Icon :name="activeSectionIcons[section]" aria-hidden="true" />
+        <span>{{ sectionLabel(section) }}</span>
+        <Icon name="solar:alt-arrow-down-linear" aria-hidden="true" />
+      </button>
+      <div v-if="visibleNotice || archived" class="studio-feedback" :data-error="visibleNotice?.error || undefined" :role="visibleNotice?.error ? 'alert' : 'status'">
+        <Icon :name="visibleNotice?.error ? 'solar:danger-circle-bold-duotone' : archived ? 'solar:info-circle-linear' : 'solar:check-circle-bold-duotone'" aria-hidden="true" />
+        <span>{{ t('studio.' + (visibleNotice?.key ?? 'archived')) }}</span>
+      </div>
+      <div class="studio-grid">
+        <section id="studio-editing-panel" ref="panel" class="studio-panel studio-editor" tabindex="-1" aria-labelledby="studio-section-title">
+          <header class="studio-section-heading">
+            <h2 id="studio-section-title">{{ sectionLabel(section) }}</h2>
+            <p v-if="section !== 'pricing'">{{ t('studio.native.intros.' + section) }}</p>
+          </header>
           <fieldset :disabled="submitting || mediaBusy || archived">
             <div v-if="section === 'identity'" class="studio-fields studio-identity">
               <StreetTextInput :model-value="editor.name" appearance="workspace" :label="t('studio.name')" maxlength="200" :placeholder="t('studio.namePlaceholder')"
                 :error="attempted && !editor.name.trim() ? t('studio.required') : undefined" @update:model-value="setName" />
               <div class="studio-category">
                 <div class="studio-category-row">
-                  <StreetSelect v-model="editor.categoryId" appearance="workspace" :label="t('studio.category')" :options="options"
+                  <StreetSelect v-model="editor.categoryId" appearance="native" :label="t('studio.category')" :options="options"
                     :searchable="options.length > 8" :disabled="archived || submitting || !options.length" :placeholder="t(options.length ? 'studio.chooseCategory' : 'studio.noCategories')"
                     :error="attempted && !editor.categoryId ? t('studio.required') : undefined" />
                   <button v-if="product?.publication !== 'published'" class="studio-category-add" type="button"
                     :data-empty="!options.length || undefined" aria-haspopup="dialog" :aria-label="t('studio.createCategory')" :title="t('studio.createCategory')"
-                    @click="openLayer('category', $event)"><Icon name="ph:plus" aria-hidden="true" /></button>
+                    @click="openLayer('category', $event)"><Icon name="solar:add-square-linear" aria-hidden="true" /></button>
                 </div>
                 <p v-if="!options.length && product?.publication !== 'published'" class="studio-identity-hint">{{ t('studio.categoryFirst') }}</p>
                 <p v-else-if="category && !category.is_visible" class="studio-identity-hint">{{ t('config.categoryNotice') }}</p>
               </div>
               <StreetTextarea v-model="editor.description" :label="t('studio.identityDescription')"
                 :placeholder="t('studio.descriptionPlaceholder')" maxlength="32000" />
-              <button ref="advancedTrigger" class="studio-identity-settings" type="button" aria-haspopup="dialog"
+              <button ref="advancedTrigger" class="studio-identity-settings" type="button" :aria-haspopup="desktop ? undefined : 'dialog'" :aria-controls="layerId"
                 :aria-expanded="layer === 'advanced' && layerOpen" @click="openAdvanced()">
-                <Icon name="ph:sliders-horizontal" class="studio-settings-icon" aria-hidden="true" />
+                <Icon name="solar:settings-linear" class="studio-settings-icon" aria-hidden="true" />
                 <span class="studio-settings-copy"><strong>{{ t('studio.advanced') }}</strong><small>{{ t('studio.advancedIntro') }}</small></span>
                 <span v-if="customAdvanced" class="studio-settings-custom">{{ t('studio.advancedCustom') }}</span>
-                <Icon name="ph:caret-right" aria-hidden="true" />
+                <Icon name="solar:alt-arrow-right-linear" aria-hidden="true" />
               </button>
             </div>
 
@@ -401,7 +403,7 @@ onUnmounted(() => {
                 <div v-if="editor.promo" class="studio-promo-fields">
                   <AdminStudioCurrencyInput v-model="editor.promoPrice" :label="t('studio.promoPrice')" :error="attempted && validPromo === null ? t('studio.promoInvalid') : undefined" />
                   <div v-if="price !== null && price > 0 && validPromo !== null" class="studio-savings">
-                    <Icon name="ph:tag" /><span>{{ t('studio.savings') }}</span><StreetPriceDisplay :amount="price - validPromo" />
+                    <span>{{ t('studio.native.effectivePrice') }}</span><StreetPriceDisplay :amount="validPromo" />
                     <strong>−{{ studioMoney.format(Math.round((price - validPromo) / price * 1000) / 10) }} %</strong>
                   </div>
                 </div>
@@ -409,49 +411,44 @@ onUnmounted(() => {
             </div>
             <AdminProductConfigurationFields v-else :config="configuration" :section="section" :base="price" :promo="validPromo" />
           </fieldset>
-          <p v-if="unsaved" class="studio-unsaved" role="status"><Icon name="ph:circle-fill" />{{ t('studio.unsaved') }}</p>
         </section>
 
-        <aside class="studio-aside" :aria-label="t('studio.preview')">
-          <section class="studio-preview-panel">
+        <aside class="studio-aside" :aria-label="t('studio.native.context')">
+          <section class="studio-panel studio-preview-panel">
             <header class="studio-card-heading">
               <h2>{{ t('studio.preview') }}</h2>
-              <button type="button" :aria-label="t('studio.shell.expandPreview')" aria-haspopup="dialog" @click="openLayer('preview',$event)"><Icon name="ph:arrows-out" /></button>
+              <button class="studio-plain-icon" type="button" :aria-label="t('studio.shell.expandPreview')" aria-haspopup="dialog" @click="openLayer('preview',$event)"><Icon name="solar:maximize-square-linear" aria-hidden="true" /></button>
             </header>
-            <AdminProductStudioPreview studio :name="editor.name" :category="category?.name" :price="price" :promotion="validPromo" :cover="coverImage" :availability="availability" @photos="move('photo')" />
+            <AdminProductStudioPreview studio :name="editor.name" :category="category?.name" :price="price" :promotion="validPromo"
+              :cover="coverImage" :availability="availability" :options="activeOptions" @photos="move('photo')" />
           </section>
-          <AdminStudioPreparation :state="readyTone" :missing="missing" :optional="optional" :archived="archived" @jump="move" />
+          <AdminStudioPreparation :state="readyTone" :missing="missing" @jump="move" />
         </aside>
       </div>
-      <footer class="studio-actions" :class="{ 'studio-keyboard': keyboard }">
-        <div class="studio-actions-meta">
-          <span role="status"><Icon :name="submitting || mediaBusy ? 'ph:clock' : unsaved ? 'ph:dot-outline-fill' : 'ph:check-circle'" aria-hidden="true" />{{ t(submitting || mediaBusy ? 'studio.saving' : unsaved ? 'studio.shell.unsaved' : product ? 'studio.shell.saved' : 'studio.shell.new') }}</span>
-          <button v-if="mayPublish && !last" type="button" class="studio-text-action" :disabled="locked" @click="submit(true)">{{ t('studio.shell.publish') }}<Icon name="ph:arrow-up-right" aria-hidden="true" /></button>
-        </div>
-        <div class="studio-action-row">
-          <button v-if="index > 0" type="button" class="studio-action-back" :aria-label="t('studio.previous')" @click="move(studioSections[index-1]!)"><Icon name="ph:arrow-left" /></button>
-          <button v-if="(!last || mayPublish) && !archived" class="studio-action-secondary" type="button" :disabled="locked" @click="submit()">{{ mobileSaveLabel }}</button>
-          <button v-if="!last" class="studio-action-primary" type="button" @click="move(studioSections[index+1]!)">{{ t('studio.next') }}<Icon name="ph:arrow-right" /></button>
-          <button v-else-if="!archived" class="studio-action-primary" type="button" :disabled="locked" @click="submit(mayPublish)">{{ t(mayPublish ? 'studio.shell.publish' : 'studio.shell.save') }}<Icon :name="mayPublish ? 'ph:arrow-up-right' : 'ph:check'" /></button>
-          <button v-else class="studio-action-primary" type="button" @click="openLayer('steps',$event)">{{ t('studio.shell.steps') }}</button>
+      <footer v-if="!archived" class="studio-actions" :class="{ 'studio-keyboard': keyboard }">
+        <p role="status">{{ t('studio.native.readiness.' + readyTone) }}</p>
+        <div>
+          <button class="studio-button" :class="{ 'studio-button-primary': !mayPublish }" type="button" :disabled="locked" @click="submit()">
+            {{ t(submitting ? 'studio.saving' : mayPublish ? 'studio.native.saveDraft' : 'studio.native.save') }}
+          </button>
+          <button v-if="mayPublish" class="studio-button studio-button-primary" type="button" :disabled="locked" @click="submit(true)">{{ t('studio.native.publish') }}</button>
         </div>
       </footer>
     </template>
 
-    <AdminWorkspaceLayer v-model="layerOpen" v-model:anchor="anchor" :label="layerId" :desktop="false" :above="false"
-      :center="desktop" variant="filters" class="studio-layer" :data-studio-layer="layer" @close="layer === 'advanced' && advancedTrigger?.focus({preventScroll:true})"
-      :title="t(layer === 'advanced' ? 'studio.advanced' : layer === 'steps' ? 'studio.shell.journey' : layer === 'categoryVisibility' ? 'config.enableCategory' : layer === 'variants' ? 'config.confirmRemovals' : 'studio.' + (layer === 'category' ? 'createCategory' : layer === 'preview' ? 'preview' : 'discardTitle'))">
-      <div class="product-studio studio-layer-content street-objects">
-        <ol v-if="layer === 'steps'" class="studio-step-sheet">
-          <li v-for="(item, position) in studioSections" :key="item">
-            <button type="button" :aria-current="item === section ? 'step' : undefined" @click="openFromSheet(item)">
-              <span class="studio-step-index" aria-hidden="true">{{ stepNumber(position) }}</span>
-              <span>{{ t('studio.sections.' + item) }}</span>
-              <Icon v-if="requirementsMet(item)" name="ph:check" :aria-label="t('studio.shell.conditionMet')" />
-              <Icon v-else-if="item === section" name="ph:caret-right" aria-hidden="true" />
+    <AdminWorkspaceLayer v-model="layerOpen" v-model:anchor="anchor" :label="layerId" :desktop="desktop && layer === 'advanced'" :above="false"
+      :center="desktop" variant="filters" appearance="shell" class="studio-layer workspace-shell-layer" :data-studio-layer="layer"
+      @close="layer === 'advanced' && advancedTrigger?.focus({preventScroll:true})"
+      :title="t(layer === 'advanced' ? 'studio.advanced' : layer === 'steps' ? 'studio.sectionsLabel' : layer === 'categoryVisibility' ? 'config.enableCategory' : layer === 'variants' ? 'config.confirmRemovals' : 'studio.' + (layer === 'category' ? 'createCategory' : layer === 'preview' ? 'preview' : 'discardTitle'))">
+      <div class="studio-native studio-layer-content">
+        <ul v-if="layer === 'steps'" class="studio-step-sheet">
+          <li v-for="item in studioSections" :key="item">
+            <button type="button" :aria-current="item === section ? 'true' : undefined" @click="openFromSheet(item)">
+              <Icon :name="item === section ? activeSectionIcons[item] : sectionIcons[item]" aria-hidden="true" /><span>{{ sectionLabel(item) }}</span>
+              <Icon v-if="item === section" name="solar:check-circle-bold-duotone" aria-hidden="true" />
             </button>
           </li>
-        </ol>
+        </ul>
         <form v-else-if="layer === 'advanced'" :id="layerId + '-advanced'" class="studio-settings-form" @submit.prevent="applyAdvanced">
           <StreetTextInput v-model="advancedDraft.reference" appearance="workspace" :label="t('studio.internalReference')" maxlength="100"
             :placeholder="id ? undefined : t('studio.referencePlaceholder')" :hint="id ? undefined : t('studio.referenceHint')"
@@ -464,8 +461,10 @@ onUnmounted(() => {
             :disabled="categoryBusy" :error="categoryError ? t('studio.' + categoryError) : undefined" required />
           <p>{{ t('studio.categoryHint') }}</p>
         </form>
-        <template v-else-if="layer === 'preview'"><AdminProductStudioPreview studio :name="editor.name" :category="category?.name" :price="price" :promotion="validPromo" :cover="coverImage" :availability="availability" @photos="openFromSheet('photo')" /><AdminProductConfigurationOverview :configuration="configurationPreview" :price="price" :promo="validPromo" :photos="media.images.value" />
-          <AdminStudioPreparation :state="readyTone" :missing="missing" :optional="optional" :archived="archived" @jump="openFromSheet" />
+        <template v-else-if="layer === 'preview'">
+          <AdminProductStudioPreview studio :name="editor.name" :category="category?.name" :price="price" :promotion="validPromo"
+            :cover="coverImage" :availability="availability" :options="activeOptions" @photos="openFromSheet('photo')" />
+          <AdminStudioPreparation :state="readyTone" :missing="missing" @jump="openFromSheet" />
         </template>
         <p v-else-if="layer === 'variants'">{{ t('config.removalPending',{count:configuration.removed.value.length}) }}</p>
         <p v-else-if="layer === 'categoryVisibility'">{{ t('config.categoryExplanation',{name:category?.name}) }}</p>
@@ -487,7 +486,7 @@ onUnmounted(() => {
         </template>
         <template v-else-if="layer === 'discard'">
           <button class="workspace-button" type="button" @click="finishNavigation(true)">{{ t('studio.discard') }}</button>
-          <button class="workspace-primary" type="button" @click="finishNavigation(false)">{{ t('studio.keepEditing') }}</button>
+          <button class="workspace-button studio-dialog-primary" type="button" @click="finishNavigation(false)">{{ t('studio.keepEditing') }}</button>
         </template>
       </template>
     </AdminWorkspaceLayer>

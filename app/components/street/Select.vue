@@ -21,6 +21,7 @@ const props = defineProps<{
   name?: string
   appearance?: 'catalog' | 'workspace' | 'native'
   hideLabel?: boolean
+  displayLabel?: string
 }>()
 const value = defineModel<string>()
 const { t } = useI18n()
@@ -255,7 +256,7 @@ onUnmounted(() => context?.revert())
       @click="open ? hide(true) : show()"
     >
       <Icon v-if="selected?.icon" :name="selected.icon" class="street-icon" aria-hidden="true" />
-      <span :class="{ 'street-muted': !selected && !disabled }">{{ selected?.label ?? placeholder ?? t('foundation.select.placeholder') }}</span>
+      <span :class="{ 'street-muted': !selected && !disabled }">{{ displayLabel ?? selected?.label ?? placeholder ?? t('foundation.select.placeholder') }}</span>
       <Icon :name="appearance === 'native' ? (open ? 'solar:alt-arrow-up-linear' : 'solar:alt-arrow-down-linear')
         : (open && appearance !== 'catalog' ? 'ph:caret-up' : 'ph:caret-down')" class="street-icon select-chevron" aria-hidden="true" />
     </button>

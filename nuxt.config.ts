@@ -19,7 +19,11 @@ const inventoryIcons = [
   'archive-linear', 'restart-linear', 'filter-linear', 'list-linear', 'widget-2-linear', 'check-square-linear',
   'alt-arrow-left-linear', 'tag-linear',
 ]
-const adminIcons = [...accessIcons, ...workspaceNavigationIcons, ...overviewIcons, ...categoryIcons, ...inventoryIcons]
+const studioIcons = [
+  'add-square-linear', 'document-text-linear', 'document-text-bold-duotone', 'maximize-square-linear',
+  'star-linear', 'star-bold-duotone', 'pen-bold-duotone', 'gallery-bold-duotone', 'widget-2-bold-duotone',
+]
+const adminIcons = [...accessIcons, ...workspaceNavigationIcons, ...overviewIcons, ...categoryIcons, ...inventoryIcons, ...studioIcons]
 
 export default defineNuxtConfig({
   compatibilityDate: '2025-07-15',
