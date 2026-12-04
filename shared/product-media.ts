@@ -27,7 +27,7 @@ export interface GalleryResult {
   version: string
 }
 
-export function studioImageUrl(item: StudioImage, productId?: string) {
+export function studioImageUrl(item: Pick<StudioImage, 'id' | 'asset_path'>, productId?: string) {
   if (/^\/images\/[\w./-]+$/.test(item.asset_path) && !item.asset_path.includes('..')) return item.asset_path
   if (productId && item.id) return '/api/admin/product-media/' + productId + '/' + item.id
   return ''

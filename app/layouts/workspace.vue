@@ -195,7 +195,7 @@ onUnmounted(() => {
         </button>
       </nav>
       <NuxtLink class="workspace-mobile-add" to="/admin/produits/nouveau" :aria-label="t('workspace.addProduct')">
-        <Icon name="solar:add-square-linear" mode="svg" aria-hidden="true" />{{ t('workspace.add') }}
+        <Icon name="solar:add-circle-linear" mode="svg" aria-hidden="true" />
       </NuxtLink>
     </div>
 

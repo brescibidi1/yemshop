@@ -11,5 +11,5 @@ export const workspaceNavigationIcons = [
   ...[...Object.values(workspaceDestinationIcons), 'menu-dots'].flatMap(name => [
     `${name}-linear`, `${name}-bold-duotone`,
   ]),
-  'add-square-linear', 'shop-linear', 'logout-2-linear', 'close-circle-linear', 'alt-arrow-right-linear',
+  'add-circle-linear', 'shop-linear', 'logout-2-linear', 'close-circle-linear', 'alt-arrow-right-linear',
 ]

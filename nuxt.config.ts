@@ -9,7 +9,10 @@ const accessIcons = [
   'letter-linear', 'lock-keyhole-linear', 'eye-linear', 'eye-closed-linear', 'danger-circle-bold-duotone', 'user-plus-linear',
   'user-linear', 'check-circle-bold-duotone', 'info-circle-linear', 'danger-triangle-bold-duotone', 'shield-check-linear', 'letter-bold-duotone',
 ]
-const adminIcons = [...accessIcons, ...workspaceNavigationIcons]
+const overviewIcons = [
+  'document-add-bold-duotone', 'archive-bold-duotone', 'share-linear', 'delivery-linear', 'gallery-linear', 'pen-linear',
+]
+const adminIcons = [...accessIcons, ...workspaceNavigationIcons, ...overviewIcons]
 
 export default defineNuxtConfig({
   compatibilityDate: '2025-07-15',

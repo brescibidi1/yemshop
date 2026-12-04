@@ -31,8 +31,8 @@
   --admin-rail-width: 76px;
   --admin-topbar-height: 64px;
   --admin-mobile-bar: 56px;
-  --admin-dock-height: 62px;
-  --workspace-dock: calc(var(--admin-dock-height) + 16px);
+  --admin-dock-height: 52px;
+  --workspace-dock: calc(var(--admin-dock-height) + 10px);
 
   display: grid;
   grid-template-columns: var(--admin-rail-width) minmax(0, 1fr);
@@ -338,9 +338,9 @@
     z-index: 4;
     inset: auto 0 0;
     display: grid;
-    grid-template-columns: minmax(0, 1fr) 65px;
-    gap: 8px;
-    padding: 7px max(12px, env(safe-area-inset-right)) calc(8px + env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+    grid-template-columns: minmax(0, 1fr) 48px;
+    gap: 6px;
+    padding: 4px max(10px, env(safe-area-inset-right)) calc(5px + env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left));
     border-top: 1px solid var(--admin-border);
     background: var(--admin-canvas);
   }
@@ -353,7 +353,7 @@
     align-items: stretch;
     min-width: 0;
     height: var(--admin-dock-height);
-    padding: 4px;
+    padding: 2px;
     border: 1px solid var(--admin-border);
     border-radius: var(--admin-radius-panel);
     background: var(--admin-surface);
@@ -363,8 +363,8 @@
     content: "";
     position: absolute;
     z-index: -1;
-    inset: 4px auto 4px 4px;
-    width: calc((100% - 8px) / 3);
+    inset: 4px auto 4px 2px;
+    width: calc((100% - 4px) / 3);
     transform: translateX(calc(var(--dock-index) * 100%));
     border-radius: var(--admin-radius-control);
     background: var(--admin-mineral);
@@ -376,7 +376,7 @@
     display: grid;
     align-content: center;
     justify-items: center;
-    gap: 3px;
+    gap: 2px;
     min-width: 0;
     border-radius: var(--admin-radius-control);
     color: var(--admin-muted);
@@ -387,7 +387,7 @@
   }
 
   .workspace-dock-module > .is-current { color: var(--admin-ink); font-weight: 720; }
-  .workspace-mobile-nav .iconify { width: 22px; height: 22px; }
+  .workspace-mobile-nav .iconify { width: 20px; height: 20px; }
   .workspace-dock-module > .is-current .iconify { color: var(--admin-accent); }
 
   .workspace-mobile-add {
@@ -399,6 +399,7 @@
   }
 
   .workspace-mobile-add:hover { background: var(--admin-rail-hover); }
+  .workspace-mobile-add .iconify { width: 23px; height: 23px; }
   .workspace .workspace-mobile-nav .workspace-mobile-add:focus-visible { outline-color: #fac4a5; outline-offset: -3px; }
   .workspace-dock-module > :is(a, button):active, .workspace-mobile-add:active { scale: .96; }
 }

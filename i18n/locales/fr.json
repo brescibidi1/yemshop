@@ -398,6 +398,55 @@
     "catalogEligible": "Articles publiés · diffusion non vérifiée",
     "catalogEmpty": "Aucun produit publié visible"
   },
+  "overview": {
+    "intro": "Suis ton catalogue et les réglages de ta boutique.",
+    "catalog": "Catalogue",
+    "indicators": "Repères boutique",
+    "indicator": {
+      "categories": "Catégories",
+      "promotions": "Promos en ligne"
+    },
+    "states": {
+      "online": "En ligne",
+      "draft": "Brouillons",
+      "hidden": "Masqués",
+      "archived": "Archivés"
+    },
+    "inventory": "Voir l’inventaire",
+    "product": "Produit",
+    "price": "Prix",
+    "publication": "Publication",
+    "availability": "Disponibilité",
+    "stock": {
+      "available": "Disponible",
+      "unavailable": "Indisponible",
+      "confirmation": "À confirmer",
+      "untracked": "Stock non suivi"
+    },
+    "quick": {
+      "drafts": "Brouillons",
+      "unavailable": "Produits indisponibles",
+      "archives": "Archives"
+    },
+    "configuration": {
+      "title": "Configuration boutique",
+      "whatsapp": "WhatsApp",
+      "social": "Réseaux sociaux",
+      "delivery": "Livraison",
+      "pickup": "Retrait",
+      "unknown": "Non vérifié",
+      "optional": "Facultatif",
+      "disabled": "Hors service",
+      "documented": "Informations ajoutées",
+      "infoMissing": "Détails à renseigner",
+      "missing": "Non renseigné",
+      "orderingOn": "Commandes activées",
+      "orderingOff": "Commandes désactivées"
+    },
+    "emptyTitle": "Aucun produit pour le moment",
+    "emptyBody": "Crée ta première fiche pour commencer ton catalogue.",
+    "viewProduct": "Voir la fiche"
+  },
   "admin": {
     "brand": "Espace de gestion",
     "navigation": {

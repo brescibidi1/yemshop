@@ -35,7 +35,7 @@ function position() {
   if (!layer.value.matches(':popover-open')) return
   const rect = anchor.value.getBoundingClientRect()
   const width = layer.value.offsetWidth
-  if (props.appearance === 'shell') {
+  if (props.appearance === 'shell' && props.variant !== 'options') {
     layer.value.style.setProperty('--layer-max-height', Math.max(0, height - 16) + 'px')
     const panelHeight = layer.value.offsetHeight
     layer.value.style.left = Math.max(left + 8, Math.min(rect.right + 12, right - width - 8)) + 'px'
@@ -51,7 +51,7 @@ function position() {
   const space = above ? aboveSpace : belowSpace
   const fitsBesideTrigger = props.variant !== 'filters' || space >= Math.min(desired,220)
   layer.value.style.setProperty('--layer-max-height',Math.max(0,fitsBesideTrigger ? space : height-16)+'px')
-  const x = props.above || props.variant === 'options' ? rect.left : rect.right-width
+  const x = props.appearance !== 'shell' && (props.above || props.variant === 'options') ? rect.left : rect.right-width
   layer.value.style.left = Math.max(left+8,Math.min(x,right-width-8))+'px'
   const y = above ? rect.top-layer.value.offsetHeight-7 : rect.bottom+7
   layer.value.style.top = Math.max(top+8,Math.min(y,top+height-layer.value.offsetHeight-8))+'px'
