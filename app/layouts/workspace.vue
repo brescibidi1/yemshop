@@ -9,6 +9,7 @@ const groups = useWorkspaceNavigation()
 const { path, active, title: current } = useWorkspaceRoute(groups)
 const studioTitle = computed(() => path.value === '/admin/produits/nouveau' ? t('studio.newTitle')
   : /^\/admin\/produits\/[^/]+\/modifier$/.test(path.value) ? t('studio.editTitle') : null)
+const lookEditor = computed(() => route.meta.lookEditor === true)
 const breadcrumbGroup = computed(() => path.value === '/admin' ? undefined
   : groups.value.find(group => group.items.some(item => active(item.to)))?.label)
 const storeLink = computed(() => ({ to: '/', label: t('workspace.viewStore') }))
@@ -124,7 +125,7 @@ onUnmounted(() => {
 </script>
 
 <template>
-  <div ref="root" class="workspace street-objects">
+  <div ref="root" class="workspace street-objects" :data-look-editor="lookEditor || undefined">
     <aside ref="rail" class="workspace-rail" @keydown.esc="dismissTooltip()">
       <nav class="workspace-rail-nav" :aria-label="t('workspace.navigation')" @scroll.passive="dismissTooltip()">
         <div v-for="group in primaryGroups" :key="group.label" class="workspace-rail-group" role="group" :aria-label="group.label">
@@ -171,7 +172,7 @@ onUnmounted(() => {
           <Icon name="solar:shop-linear" mode="svg" aria-hidden="true" />{{ storeLink.label }}
         </NuxtLink>
       </header>
-      <header class="workspace-mobile-top">
+      <header v-if="!lookEditor" class="workspace-mobile-top">
         <AdminWorkspaceBrand />
         <strong class="workspace-mobile-context">{{ studioTitle ?? current }}</strong>
         <button type="button" class="workspace-mobile-account" aria-haspopup="dialog"
@@ -184,7 +185,7 @@ onUnmounted(() => {
       <main id="workspace-main" class="workspace-main"><slot /></main>
     </div>
 
-    <div class="workspace-mobile-nav">
+    <div v-if="!lookEditor" class="workspace-mobile-nav">
       <nav class="workspace-dock-module" :aria-label="t('workspace.navigation')" :style="{ '--dock-index': dockIndex }">
         <NuxtLink v-for="item in mobileDestinations" :key="item.to" :to="item.to"
           :class="{ 'is-current': active(item.to) }" :aria-current="path === item.to ? 'page' : active(item.to) ? 'location' : undefined">

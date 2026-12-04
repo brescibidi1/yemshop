@@ -3,6 +3,7 @@ import { privilegedClient, requireAdminSession } from './admin-auth'
 import type { Inventory } from '~~/shared/admin-inventory'
 import type { WorkspaceDashboard, WorkspaceProduct } from '~~/shared/admin-workspace'
 import { resolveInventoryCovers } from './inventory-covers'
+import { publiclyEffectivePromotion, readPromotions } from './admin-promotions'
 
 const recentLimit = 4
 
@@ -17,7 +18,7 @@ export async function readWorkspaceDashboard(event: H3Event): Promise<WorkspaceD
 
   const [catalog, promotions, settings] = await Promise.all([
     db.rpc('admin_inventory', { ...criteria, tab: 'all', promotion_only: false }),
-    db.rpc('admin_inventory', { ...criteria, tab: 'online', promotion_only: true }),
+    readPromotions(db),
     db.from('store_settings')
       .select('whatsapp_number,instagram_username,snapchat_username,delivery_enabled,delivery_information,pickup_enabled,pickup_information,ordering_enabled')
       .eq('singleton', true).maybeSingle(),
@@ -33,7 +34,7 @@ export async function readWorkspaceDashboard(event: H3Event): Promise<WorkspaceD
   return {
     counts: { total, online, hidden: Math.max(0, hidden - draft - archived), draft, archived },
     categories: inventory.categories.length,
-    onlinePromotions: promotions.error ? null : (promotions.data as Inventory | null)?.matches ?? null,
+    onlinePromotions: promotions?.filter(publiclyEffectivePromotion).length ?? null,
     recent: recent.map(product => {
       const state: WorkspaceProduct['state'] = product.online ? 'online'
         : product.publication === 'published' ? 'hidden' : product.publication

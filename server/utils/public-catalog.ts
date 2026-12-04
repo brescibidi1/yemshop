@@ -7,7 +7,7 @@ import { studioImageUrl } from '~~/shared/product-media'
 import { validPromotion, validXof } from '~~/shared/promotions'
 import type { Piece } from '~/data/lookbook'
 
-type CatalogRow = Omit<PromotionRow, 'category'> & {
+export type CatalogRow = Omit<PromotionRow, 'category'> & {
   category: PromotionRow['category'] & { preview_key: string | null }
   description: string[]
   care_instructions: string[]
@@ -20,10 +20,12 @@ export function catalogError(statusCode: number) {
   return createError({ statusCode, statusMessage: statusCode === 409 ? 'Selection changed' : 'Catalog unavailable' })
 }
 
+export const catalogProductFields = promotionFields
+  + ',description,care_instructions,created_at,product_specifications(id,label,value,sort_order),product_highlights(id,body,sort_order)'
+
 export function catalogQuery(event: H3Event) {
   return privilegedClient(event).from('products')
-    .select(promotionFields.replace('id,name,is_visible)', 'id,name,is_visible,preview_key)')
-      + ',description,care_instructions,created_at,product_specifications(id,label,value,sort_order),product_highlights(id,body,sort_order)')
+    .select(catalogProductFields)
     .eq('publication', 'published').eq('category.is_visible', true)
 }
 

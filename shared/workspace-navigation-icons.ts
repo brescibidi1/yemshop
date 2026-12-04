@@ -3,6 +3,7 @@ export const workspaceDestinationIcons: Readonly<Record<string, string>> = {
   '/admin/produits': 'box-minimalistic',
   '/admin/categories': 'folder-2',
   '/admin/promotions': 'tag',
+  '/admin/looks': 'gallery-wide',
   '/admin/parametres': 'settings',
   '/admin/compte': 'user-circle',
 }

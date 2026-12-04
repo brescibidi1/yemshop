@@ -23,7 +23,8 @@ const results = ref<PromotionOutcome[]>([])
 const partial = computed(() => results.value.some(row => row.outcome === 'saved'))
 const checks = computed(() => new Map(results.value.map(row => [row.id, row.outcome])))
 const product = computed(() => selected.value[0])
-const exchange = computed(() => product.value?.offers.find(item => (item.variant ?? '') === variant.value) ?? product.value?.target)
+const scopes = computed(() => product.value ? props.mode === 'create' ? eligibleScopes(product.value) : product.value.offers : [])
+const exchange = computed(() => props.mode === 'bulk' ? product.value?.target : scopes.value.find(item => (item.variant ?? '') === variant.value))
 const modeIsPicker = computed(() => props.mode !== 'bulk' ? !selected.value.length : true)
 const canEdit = computed(() => Boolean(product.value && product.value.publication !== 'archived' && exchange.value))
 const amount = ref(exchange.value?.price == null ? '' : studioMoney.format(exchange.value.price))
@@ -35,8 +36,13 @@ const picker = shallowRef<PromotionResults>()
 const pickerForm = computed(() => ({ mode: 'picker', q: query.value, page: page.value }))
 const knownOffer = computed(() => exchange.value?.price !== null && exchange.value?.price !== undefined)
 
+function eligibleScopes(item: PromotionProduct) {
+  return [item.target, ...item.variantTargets].filter(scope => scope.regular > 0 && (scope.usable || scope.price !== null))
+}
+
 function blocked(item: PromotionProduct) {
   if (item.publication === 'archived') return 'promotions.ineligibleArchived'
+  if (props.mode !== 'bulk' && eligibleScopes(item).length) return ''
   if (item.target.regular === 0) return 'promotions.ineligiblePrice'
   if (!item.target.usable && item.target.price === null) return item.varied && item.target.affected === 0 && item.availability !== 'unavailable'
     ? 'promotions.ineligibleVariants' : 'promotions.ineligibleStock'
@@ -51,9 +57,7 @@ function choose(item: PromotionProduct) {
     selected.value = existing ? selected.value.filter(row => row.id !== item.id) : [...selected.value, item]
   } else {
     selected.value = [item]
-    variant.value = ''
-    amount.value = item.target.price === null ? '' : studioMoney.format(item.target.price)
-    alternative.value = ''
+    selectTarget(eligibleScopes(item)[0]?.variant)
   }
   replace.value = false
   error.value = ''
@@ -199,13 +203,13 @@ onUnmounted(() => { clearTimeout(searchTimer); requestNumber.value++; context?.r
     <div v-if="product && mode !== 'bulk'" class="promo-selected">
       <AdminPromotionPhoto :src="product.image" class="promo-thumb" />
       <span><strong>{{ product.name }}</strong><small>{{ product.category.name }}</small></span>
-      <button v-if="mode === 'create'" type="button" class="promo-button" :disabled="working" @click="selected = []">{{ t('promotions.changeProduct') }}</button>
+      <button v-if="mode === 'create'" type="button" class="promo-button" :disabled="working" @click="selected = []; void retrieve()">{{ t('promotions.changeProduct') }}</button>
     </div>
 
     <template v-if="selected.length">
-      <StreetSelect v-if="mode !== 'bulk' && mode !== 'create' && product?.offers.length && product.offers.length > 1" appearance="native"
+      <StreetSelect v-if="mode !== 'bulk' && scopes.length > 1" appearance="native"
         :model-value="variant" :label="t('promotions.offerScope')"
-        :options="product.offers.map(item => ({ value: item.variant ?? '', label: item.label ?? t('promotions.baseScope') }))" :disabled="working" @update:model-value="selectTarget" />
+        :options="scopes.map(item => ({ value: item.variant ?? '', label: item.label ?? t('promotions.baseScope') }))" :disabled="working" @update:model-value="selectTarget" />
 
       <p v-if="mode !== 'bulk' && exchange?.variant" class="promo-scope">{{ t('promotions.variantScope', { name: exchange.label }) }}</p>
       <p v-else-if="mode !== 'bulk' && product?.varied" class="promo-scope">{{ t('promotions.inheritedScope', exchange?.affected ?? 0) }}</p>

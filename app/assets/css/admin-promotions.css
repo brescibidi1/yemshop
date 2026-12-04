@@ -94,10 +94,17 @@
 .promo-method button { min-height: 43px; border-radius: 8px; padding-inline: 6px; color: var(--admin-muted); text-align: center; font-weight: 630; font-size: .8rem; }
 .promo-method [aria-pressed="true"] { background: var(--admin-surface); color: var(--admin-ink); box-shadow: 0 1px 4px #241e1a19; }
 .promo-method-field { width: min(100%, 230px); }
+.workspace .promo-layer {
+  --urban-field: 44px;
+  --urban-radius: var(--admin-radius-control);
+  --urban-surface: var(--admin-surface);
+  --urban-border: var(--admin-border);
+  --urban-outline: var(--admin-focus);
+  color-scheme: light;
+}
 .workspace .promo-layer .street-label { font: 640 .8rem/1.22 var(--admin-font); }
-.workspace .promo-layer .street-control { min-height: 44px; background: var(--admin-surface); border: 1px solid var(--admin-border); border-radius: var(--admin-radius-control); }
-.workspace .promo-layer .street-control:focus-within { border-color: var(--admin-focus); outline: 1px solid var(--admin-focus); outline-offset: -1px; }
-.workspace .promo-layer .street-control input { outline: 0; box-shadow: none; background: var(--admin-surface); }
+.workspace .promo-layer .street-affix { color: var(--admin-muted); }
+.workspace .promo-layer [data-appearance=workspace] .street-control[data-invalid] { border-color: var(--admin-critical); }
 .promo-calculation { display: grid; gap: 7px; padding: 12px; border-radius: 11px; background: var(--admin-mineral); }
 .promo-calculation h3 { font: 690 .94rem/1.3 var(--admin-font); }
 .promo-calculation dl > div { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: 3px 8px; border-bottom: 1px solid var(--admin-border); padding: 5px 0; }
@@ -123,7 +130,7 @@
 @media(max-width: 900px) {
   .promo-header { padding: 11px; align-items: flex-start; }
   .promo-header p { font-size: .73rem; }
-  .promo-header .promo-primary { max-width: 145px; padding-inline: 7px; }
+  .promo-header .promo-primary { max-width: 154px; padding-inline: 7px; font-size: .75rem; }
   .promo-stats dl > div { grid-template-columns: auto minmax(0, 1fr); padding: 7px 6px; gap: 3px 4px; }
   .promo-stats dd { grid-column: 1/-1; font-size: 1.12rem; }
   .promo-stats dt { font-size: .68rem; }
@@ -133,9 +140,10 @@
   .promo-toolbar > .street-field { min-width: 0; flex-basis: 39%; max-width: none; }
   .promo-search { flex-basis: 100%; }
   .workspace :is(.promo-workspace,.promo-layer) .promo-search input,
-  .workspace .promo-layer .street-control input { font-size: 16px; }
+  .workspace .promo-layer [data-appearance=workspace] .street-control { font-size: 16px; }
   .promo-gallery { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 7px; }
   .promo-card-body { padding: 7px; }
+  .promo-card-prices { flex-direction: column; align-items: flex-start; gap: 1px; }
   .promo-card-prices strong { font-size: .94rem; }
   .promo-card-prices del { font-size: .67rem; }
   .promo-card-body h3 { font-size: .86rem; }

@@ -86,7 +86,9 @@ async function fromMenu(type: 'edit' | 'remove') {
 function invalidate() {
   clearNuxtData(['admin-inventory', 'workspace-dashboard'])
   void refreshNuxtData('public-products')
-  return refresh()
+  return refresh().then(() => {
+    if (page.value > 1 && status.value === 'success' && !data.value?.rows.length) page.value--
+  })
 }
 
 async function complete(type: typeof mode.value) {

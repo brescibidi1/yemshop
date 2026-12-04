@@ -50,6 +50,7 @@ export interface PromotionProduct {
   availability: Availability
   version: string
   target: PromotionTarget
+  variantTargets: PromotionTarget[]
   offers: PromotionTarget[]
   varied: boolean
   publicEligible: boolean

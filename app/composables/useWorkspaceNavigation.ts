@@ -6,6 +6,7 @@ export function useWorkspaceNavigation() {
       {to:'/admin/produits',label:t('workspace.products')},
       {to:'/admin/categories',label:t('workspace.categories')},
       {to:'/admin/promotions',label:t('workspace.promotions')},
+      {to:'/admin/looks',label:t('looks.title')},
     ] },
     { label:t('workspace.groups.store'), items:[{to:'/admin/parametres',label:t('workspace.short.settings')}] },
     { label:t('workspace.groups.account'), items:[{to:'/admin/compte',label:t('workspace.account')}] },

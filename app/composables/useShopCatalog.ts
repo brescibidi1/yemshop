@@ -1,3 +1,4 @@
+import type { PublicLook } from '~~/shared/looks'
 import type { Piece } from '~/data/lookbook'
 import type { PublicCategory } from '~~/shared/category'
 
@@ -6,7 +7,7 @@ export function pieceMatchesCategory(piece: Piece, category: PublicCategory) {
 }
 
 export function useShopCatalog() {
-  return useFetch<{ mode: 'preview' | 'live'; products: Piece[] }>('/api/catalog/products', {
+  return useFetch<{ mode: 'preview' | 'live'; products: Piece[]; looks: PublicLook[] }>('/api/catalog/products', {
     key: 'public-products', deep: false, dedupe: 'defer',
   })
 }
