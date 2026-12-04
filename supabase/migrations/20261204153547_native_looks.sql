@@ -1,4 +1,4 @@
-create table public.looks (
+create table if not exists public.looks (
   id uuid primary key default gen_random_uuid(),
   name text not null check (name = btrim(name) and char_length(name) between 1 and 100),
   description text not null default '' check (char_length(description) <= 300),
@@ -7,7 +7,7 @@ create table public.looks (
   revision uuid not null default gen_random_uuid()
 );
 
-create table public.look_products (
+create table if not exists public.look_products (
   look_id uuid not null references public.looks(id) on delete cascade,
   product_id uuid not null references public.products(id) on delete cascade,
   position integer not null check (position between 1 and 12),
@@ -15,15 +15,15 @@ create table public.look_products (
   unique (look_id, position)
 );
 
-create index look_products_by_product on public.look_products (product_id);
-create index looks_by_public_order on public.looks (display_order, id) where is_visible;
+create index if not exists look_products_by_product on public.look_products (product_id);
+create index if not exists looks_by_public_order on public.looks (display_order, id) where is_visible;
 
 alter table public.looks enable row level security;
 alter table public.look_products enable row level security;
 revoke all on public.looks, public.look_products from public, anon, authenticated;
 grant select, insert, update, delete on public.looks, public.look_products to service_role;
 
-create function public.admin_write_look(
+create or replace function public.admin_write_look(
   target uuid, expected uuid, look_name text, look_description text,
   look_order integer, show_look boolean, product_ids uuid[], remove_look boolean
 ) returns uuid language plpgsql security invoker set search_path = '' as $$

@@ -98,16 +98,7 @@ useSeoMeta({ title: () => t('seo.title'), description: () => t('seo.description'
         <StreetEmptyState v-else icon="ph:shopping-bag" :title="t(categoryError ? 'publicCategories.unavailable' : 'collections.empty')" />
       </section>
 
-      <section class="modern-lifestyle" data-retail-surface="dark">
-        <div class="modern-lifestyle-copy">
-          <h2>{{ t('modern.complete') }}<br><em>{{ t('modern.yourLook') }}</em></h2>
-          <p>{{ t('modern.lifestyleCopy') }}</p>
-          <NuxtLink class="modern-button" :to="storefront.collections + '#categories'">{{ t('modern.exploreLooks') }} <Icon name="ph:arrow-up-right" aria-hidden="true" /></NuxtLink>
-        </div>
-        <div class="modern-lifestyle-art" data-lifestyle-art aria-hidden="true">
-          <img :src="homeCampaigns.lifestyle" alt="" width="1600" height="800" loading="lazy">
-        </div>
-      </section>
+      <ShopLookFeature v-if="catalog?.looks?.length" :looks="catalog.looks" :products="catalog.products" />
 
       <section id="comment-commander" class="modern-order" data-order-scene aria-labelledby="ordering-title">
         <div class="modern-order-heading" data-order-heading>

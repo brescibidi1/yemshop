@@ -2,7 +2,6 @@ const homepage = '/images/street-objects/homepage'
 
 export const homeCampaigns = {
   accessories: homepage + '/campaign-accessories.webp',
-  lifestyle: homepage + '/campaign-complete-look.webp',
   sneakers: homepage + '/category-sneakers.webp',
   heels: homepage + '/category-heels.webp',
   shirts: homepage + '/category-tshirts.webp',

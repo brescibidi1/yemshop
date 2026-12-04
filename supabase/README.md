@@ -28,3 +28,11 @@ Le fichier `seed.sql` cible une base Supabase locale jetable après les migratio
 RLS est activée sur les onze nouvelles tables. Les rôles anonymes et authentifiés n’ont aucun accès à ce stade. Les opérations serveur utilisent un rôle privilégié, et la table de jointure des variantes est maintenue uniquement par son déclencheur privé. Aucun compte administrateur n’est créé par la migration. Le schéma privé ne doit pas être exposé dans la Data API. Les politiques publiques, les permissions d’administration et celles de Storage relèvent de R07.2.
 
 L’URL du projet est `https://khkmenjrpldpcncckzdt.supabase.co`. Les variables serveur existantes sont `NUXT_SUPABASE_URL` et `NUXT_SUPABASE_SECRET_KEY`. La clé reste dans la configuration du serveur. La migration antérieure de newsletter est indépendante du lot catalogue et doit être traitée séparément si ce projet reprend également la collecte des inscriptions.
+
+## Looks de l'accueil
+
+Le bandeau « Complète ton look » utilisait l'image `public/images/street-objects/homepage/campaign-complete-look.webp` et renvoyait vers les catégories. Cette image n'identifiait aucun produit par UUID. La migration ne reprend aucune association. Les suggestions du panier et des fiches produit gardent leur logique propre.
+
+Versionner `migrations/20261204153547_native_looks.sql` dans le projet dédié SneakLab via le processus habituel de déploiement. La structure correspondante est déjà présente sur le projet hébergé, avec un historique de migrations qui ne contient pas encore cette version. Le script réutilise `looks` et les associations ordonnées `look_products` lorsqu’elles existent et installe la fonction transactionnelle `admin_write_look` sans recréer les données. Les mutations passent par la session admin et le contrôle d'origine existants. Les tables et la fonction sont réservées au serveur.
+
+Créer une composition dans **Catalogue → Looks**, sélectionner et ordonner ses produits, puis l'afficher en boutique. Le mode `NUXT_PUBLIC_CATALOG_PREVIEW` n'affiche aucun look. En mode catalogue réel, l'accueil reprend les looks visibles dans l'ordre indiqué et utilise les prix, photos et règles de disponibilité du catalogue. Si une pièce devient inéligible, l'association reste enregistrée. Le look disparaît de l'accueil dès qu'il reste moins de deux pièces éligibles.

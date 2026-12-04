@@ -162,7 +162,7 @@ onUnmounted(() => { clearTimeout(delay); context?.revert() })
         </button>
       </div>
     </AdminWorkspaceLayer>
-    <AdminWorkspaceLayer v-model="confirm" :label="confirmId" :anchor="anchor" :desktop="false" :center="desktop" appearance="shell" variant="options"
+    <AdminWorkspaceLayer v-model="confirm" :label="confirmId" :anchor="anchor" :desktop="false" :above="false" :center="desktop" appearance="shell" variant="options"
       :title="t('looks.deleteTitle')" class="workspace-shell-layer look-layer">
       <p class="look-confirm-copy">{{ t('looks.deleteCopy', { name: activeLook?.name }) }}</p>
       <p v-if="notice && failure" class="look-notice" data-error role="alert">{{ t(notice) }}</p>

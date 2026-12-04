@@ -25,6 +25,7 @@ const pickerId = useId()
 const discardId = useId()
 const anchor = shallowRef<HTMLElement | null>(null)
 const addButton = useTemplateRef<HTMLButtonElement>('add')
+const backButton = useTemplateRef<HTMLAnchorElement>('back')
 const root = useTemplateRef<HTMLElement>('editor')
 const list = useTemplateRef<HTMLOListElement>('pieces')
 const notice = useTemplateRef<HTMLElement>('notice')
@@ -98,8 +99,8 @@ async function move(from: number, to: number, focus = true) {
   if (focus) {
     await nextTick()
     const row = list.value?.children[to]
-    row?.querySelector<HTMLElement>(to < from ? '.look-up:enabled' : '.look-down:enabled')?.focus()
-      ?? (document.activeElement === document.body ? row?.querySelector<HTMLElement>('button:enabled')?.focus() : undefined)
+    const control = row?.querySelector<HTMLElement>(to < from ? '.look-up:enabled' : '.look-down:enabled')
+    ;(control ?? row?.querySelector<HTMLElement>('button:enabled'))?.focus()
   }
 }
 function remove(index: number) {
@@ -203,7 +204,9 @@ onUnmounted(() => {
 <template>
   <div ref="editor" class="looks-workspace look-studio street-objects" :data-keyboard="mobileKeyboard || undefined">
     <header class="look-heading look-studio-heading">
-      <NuxtLink class="look-icon" to="/admin/looks" :aria-label="t('looks.back')"><Icon name="solar:alt-arrow-left-linear" mode="svg" aria-hidden="true" /></NuxtLink>
+      <NuxtLink v-slot="{ href, navigate }" to="/admin/looks" custom>
+        <a ref="back" :href="href" class="look-icon" :aria-label="t('looks.back')" @click="navigate"><Icon name="solar:alt-arrow-left-linear" mode="svg" aria-hidden="true" /></a>
+      </NuxtLink>
       <div><h1>{{ heading }}</h1><p v-if="form.name.trim()">{{ form.name.trim() }}</p></div>
       <span v-if="hydrated" class="look-status" :data-state="form.visible ? (eligible ? 'online' : 'partial') : 'hidden'">
         {{ t(form.visible ? (eligible ? 'looks.state.online' : 'looks.state.partial') : 'looks.state.hidden') }}
@@ -280,11 +283,11 @@ onUnmounted(() => {
       </footer>
     </template>
 
-    <AdminWorkspaceLayer v-model="picker" v-model:anchor="anchor" :label="pickerId" :desktop="false" appearance="shell" variant="filters"
+    <AdminWorkspaceLayer v-model="picker" v-model:anchor="anchor" :label="pickerId" :desktop="false" :above="false" appearance="shell" variant="filters"
       :title="t('looks.picker')" class="workspace-shell-layer look-layer look-picker-layer">
       <AdminLookPicker v-if="picker" :products="products" @confirm="add" />
     </AdminWorkspaceLayer>
-    <AdminWorkspaceLayer v-model="discard" :label="discardId" :desktop="false" :center="true" appearance="shell" variant="options"
+    <AdminWorkspaceLayer v-model="discard" :label="discardId" :anchor="backButton" :desktop="false" :above="false" :center="true" appearance="shell" variant="options"
       :title="t('looks.discardTitle')" class="workspace-shell-layer look-layer">
       <p class="look-confirm-copy">{{ t('looks.discardCopy') }}</p>
       <div class="look-confirm-actions">
