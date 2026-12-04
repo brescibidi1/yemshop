@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { availabilityValues, configurationLimits, configuredAvailability, configuredPrice, optionPresets, variantLabel, type ProductVariant } from '~~/shared/product-configuration'
 import type { StudioConfigurationEditor } from '~/composables/useStudioConfiguration'
-const props = defineProps<{ config: StudioConfigurationEditor; section: string; base: number | null; promo: number | null }>()
+const props = defineProps<{ config: StudioConfigurationEditor; section: string; base: number | null; promo: number | null; retryable?: boolean }>()
+const emit = defineEmits<{ retry: [] }>()
 const { t } = useI18n()
 const { model, matrix, variants, newIds, removed, message, generate } = props.config
 const preset = ref('other')
@@ -64,14 +65,18 @@ function editPrice(variant: ProductVariant, value: number|null) {
 
 <template>
   <div class="studio-configuration">
-    <div v-if="message" class="studio-feedback" data-error role="alert"><Icon name="solar:danger-circle-bold-duotone" aria-hidden="true" />{{ t(message === 'staleProduct' ? 'studio.' + message : 'config.' + message) }}</div>
+    <div v-if="message" class="studio-feedback config-feedback" data-error role="alert">
+      <Icon name="solar:danger-circle-bold-duotone" aria-hidden="true" />
+      <span>{{ t(message === 'staleProduct' ? 'studio.' + message : 'config.' + message) }}</span>
+      <button v-if="retryable && message === 'configurationFailed'" class="studio-button" type="button" @click="emit('retry')">{{ t('studio.retry') }}</button>
+    </div>
     <template v-if="section === 'variants'">
-      <div class="config-row">
+      <div class="config-row config-option-create">
         <StreetSelect v-model="preset" appearance="native" :label="t('config.preset')" :options="presets" />
         <button type="button" class="workspace-button" :disabled="model.options.length >= configurationLimits.options" @click="addOption"><Icon name="solar:add-square-linear" />{{ t('config.addOption') }}</button>
       </div>
       <p v-if="!model.options.length" class="config-note">{{ t('config.simple') }}</p>
-      <section v-for="(option,index) in model.options" :key="option.id" class="config-group">
+      <section v-for="(option,index) in model.options" :key="option.id" class="config-group config-option-group">
         <div class="config-row">
           <StreetTextInput v-model="option.name" appearance="workspace" :label="t('config.optionName')" maxlength="70" />
           <button type="button" class="workspace-button config-icon" :aria-label="t('config.up')" :disabled="index === 0" @click="move(model.options,index,-1)"><Icon name="solar:alt-arrow-up-linear" /></button>
@@ -119,13 +124,13 @@ function editPrice(variant: ProductVariant, value: number|null) {
             <Icon name="solar:alt-arrow-down-linear" aria-hidden="true" />
           </button>
           <div v-if="expanded === variant.id" class="config-fields">
-            <StreetSwitch v-model="variant.is_active" compact :label="t('config.active')" />
-            <StreetTextInput :model-value="variant.reference ?? ''" appearance="workspace" :label="t('studio.reference')" maxlength="100" @update:model-value="variant.reference = $event?.trim() || null" />
+            <div class="studio-setting-row"><StreetSwitch v-model="variant.is_active" compact :label="t('config.active')" /></div>
+            <div class="studio-field-reference"><StreetTextInput :model-value="variant.reference ?? ''" appearance="workspace" :label="t('studio.reference')" maxlength="100" @update:model-value="variant.reference = $event?.trim() || null" /></div>
             <div class="config-grid">
-              <AdminStudioNumberField :model-value="variant.regular_price_xof" currency :label="t('config.override')" @update:model-value="editPrice(variant,$event)" />
-              <AdminStudioNumberField v-if="variant.regular_price_xof !== null" v-model="variant.promotional_price_xof" currency :label="t('config.variantPromo')" />
+              <div class="studio-field-money"><AdminStudioNumberField :model-value="variant.regular_price_xof" currency :label="t('config.override')" @update:model-value="editPrice(variant,$event)" /></div>
+              <div v-if="variant.regular_price_xof !== null" class="studio-field-money"><AdminStudioNumberField v-model="variant.promotional_price_xof" currency :label="t('config.variantPromo')" /></div>
               <StreetSelect :model-value="variant.availability ?? ''" appearance="native" :label="t('config.availabilityLabel')" :options="variantAvailability" @update:model-value="variant.availability = availabilityValues.find(value => value === $event) ?? null" />
-              <AdminStudioNumberField v-model="variant.stock_quantity" :label="t('config.stockOptional')" />
+              <div class="studio-field-quantity"><AdminStudioNumberField v-model="variant.stock_quantity" :label="t('config.stockOptional')" /></div>
             </div>
             <span class="config-note">{{ t(variant.regular_price_xof === null ? 'config.inheritedPrice' : 'config.effectivePrice') }} <StreetPriceDisplay v-if="base !== null" :amount="configuredPrice(base,promo,variant).promo ?? configuredPrice(base,promo,variant).regular" /></span>
           </div>
@@ -134,11 +139,11 @@ function editPrice(variant: ProductVariant, value: number|null) {
     </template>
 
     <template v-else-if="section === 'availability'">
-      <StreetSelect v-model="model.availability" appearance="native" :label="t('config.availabilityLabel')" :options="availability" />
+      <div class="config-availability-field"><StreetSelect v-model="model.availability" appearance="native" :label="t('config.availabilityLabel')" :options="availability" /></div>
       <template v-if="!model.options.length">
-        <div class="config-group">
-          <StreetSwitch :model-value="trackQuantity" compact :label="t('studio.native.trackStock')" :hint="t('config.stockHint')" @update:model-value="setTracking" />
-          <AdminStudioNumberField v-if="trackQuantity" v-model="model.stock_quantity" :label="t('config.stock')" />
+        <div class="config-group config-stock-setting">
+          <div class="studio-setting-row"><StreetSwitch :model-value="trackQuantity" compact :label="t('studio.native.trackStock')" :hint="t('config.stockHint')" @update:model-value="setTracking" /></div>
+          <div v-if="trackQuantity" class="studio-field-quantity"><AdminStudioNumberField v-model="model.stock_quantity" :label="t('config.stock')" /></div>
         </div>
       </template>
       <p v-else class="config-note">{{ t('config.variantStockHint') }}</p>
@@ -153,7 +158,7 @@ function editPrice(variant: ProductVariant, value: number|null) {
       <section class="config-detail-section">
       <h3>{{ t('studio.native.specifications') }}</h3>
       <p v-if="!model.specifications.length" class="config-note">{{ t('studio.native.emptySpecifications') }}</p>
-      <div v-for="(item,index) in model.specifications" :key="item.id" class="config-group">
+      <div v-for="(item,index) in model.specifications" :key="item.id" class="config-group config-specification">
         <StreetTextInput v-model="item.label" appearance="workspace" :label="t('config.label')" maxlength="100" />
         <StreetTextInput v-model="item.value" appearance="workspace" :label="t('config.value')" maxlength="500" />
         <div class="config-row">

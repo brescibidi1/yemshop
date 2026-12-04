@@ -5,11 +5,12 @@ import { configuredAvailability } from '~~/shared/product-configuration'
 import { studioMoney, studioSections, studioSlugPattern, type StudioCategory, type StudioSection } from '~~/shared/product-studio'
 
 const props = defineProps<{ id?: string }>()
-const { t, product, categories, editor, dirty, attempted, manualSlug, notice, price, validPromo, identityReady, pricingReady, status, error, refresh, setName, save } = useProductStudio(props.id)
+const { t, product, categories, editor, dirty, attempted, manualSlug, notice, price, validPromo, identityReady, pricingReady, ready, categoriesPending, loadIssue, refresh, setName, save } = useProductStudio(props.id)
 const media = useProductMedia(product)
 const configuration = useStudioConfiguration(product)
 const configurationPreview = computed(() => ({ ...configuration.model.value, variants:configuration.variants.value }))
 const publishPending = ref(false)
+const configurationRetry = ref<boolean | null>(null)
 const { coverImage, dirty: mediaDirty, busy: mediaBusy } = media
 const submitting = ref(false)
 const unsaved = computed(() => dirty.value || mediaDirty.value || configuration.dirty.value)
@@ -48,7 +49,11 @@ const options = computed(() => categories.value.map(item => ({
 })))
 const title = computed(() => t(props.id ? 'studio.editTitle' : 'studio.newTitle'))
 const mayPublish = computed(() => !product.value || product.value.publication === 'draft')
-const locked = computed(() => submitting.value || mediaBusy.value || archived.value)
+const locked = computed(() => !ready.value || categoriesPending.value || Boolean(loadIssue.value) || submitting.value || mediaBusy.value || archived.value)
+const categoryPlaceholder = computed(() => categoriesPending.value ? 'studio.native.categoriesLoading'
+  : loadIssue.value ? 'studio.native.categoriesUnavailable'
+  : options.value.length ? 'studio.chooseCategory' : 'studio.noCategories')
+const discount = computed(() => price.value && validPromo.value !== null ? (price.value - validPromo.value) / price.value * 100 : null)
 const availability = computed(() => configuredAvailability(configurationPreview.value))
 const sectionLabel = (item: StudioSection) => t('studio.native.sections.' + item)
 const heading = computed(() => props.id ? editor.name.trim() || title.value : title.value)
@@ -153,7 +158,7 @@ async function createCategory() {
 }
 
 async function submit(publish = false, confirmed = false) {
-  if (submitting.value || media.busy.value || archived.value) return
+  if (locked.value) return
   if (liveCategoryInvalid.value) {
     notice.value = { key: 'hiddenCategory', error: true }
     await move('identity')
@@ -167,6 +172,7 @@ async function submit(publish = false, confirmed = false) {
     return
   }
   submitting.value = true
+  configurationRetry.value = null
   try {
     if (!product.value || dirty.value) {
       if (!await save()) {
@@ -179,6 +185,7 @@ async function submit(publish = false, confirmed = false) {
     if (!product.value) return
     notice.value = undefined
     if (configuration.dirty.value && !await configuration.persist(product.value)) {
+      configurationRetry.value = publish
       await move(configurationSection.value)
       return
     }
@@ -299,7 +306,7 @@ onMounted(() => {
 
 watch([section, () => editor.promo], ([nextSection], [oldSection]) => {
   if (!context || matchMedia('(prefers-reduced-motion: reduce)').matches) return
-  const target = nextSection === oldSection ? panel.value?.querySelector('.studio-promo-fields') : panel.value?.querySelector('fieldset')
+  const target = nextSection === oldSection ? panel.value?.querySelector('.studio-promo-price') : panel.value?.querySelector('fieldset')
   if (!target) return
   context.add(() => {
     $gsap.killTweensOf(target)
@@ -331,20 +338,28 @@ onUnmounted(() => {
       <NuxtLink class="studio-plain-icon" to="/admin/produits" :aria-label="t('studio.back')" :title="t('studio.back')"><Icon name="solar:alt-arrow-left-linear" aria-hidden="true" /></NuxtLink>
       <div class="studio-heading-copy">
         <h1>{{ heading }}</h1>
-        <span v-if="status === 'success'" class="studio-state" :data-state="stateLabel">{{ t('studio.native.states.' + stateLabel) }}</span>
+        <span v-if="ready" class="studio-state" :data-state="stateLabel">{{ t('studio.native.states.' + stateLabel) }}</span>
       </div>
-      <div v-if="status === 'success'" class="studio-heading-actions">
+      <div v-if="ready" class="studio-heading-actions">
         <button class="studio-plain-icon studio-preview-trigger" type="button" :aria-label="t('studio.preview')" :title="t('studio.preview')" aria-haspopup="dialog" @click="openLayer('preview', $event)"><Icon name="solar:eye-linear" aria-hidden="true" /></button>
         <button v-if="!archived" class="studio-button" :class="{ 'studio-button-primary': !mayPublish }" type="button" :disabled="locked" @click="submit()">{{ saveLabel }}</button>
         <button v-if="mayPublish" class="studio-button studio-button-primary" type="button" :disabled="locked" @click="submit(true)">{{ t('studio.native.publish') }}</button>
       </div>
     </header>
 
-    <div v-if="status === 'error'" class="studio-panel studio-load" role="alert">
-      <p>{{ t('studio.' + studioIssue(error, 'loadFailed')) }}</p>
-      <button class="studio-button" type="button" @click="refresh()">{{ t('studio.retry') }}</button>
-    </div>
-    <p v-else-if="status !== 'success'" class="studio-panel studio-load" role="status">{{ t('studio.loading') }}</p>
+    <section v-if="!ready" class="studio-panel studio-load" :role="loadIssue ? 'alert' : 'status'">
+      <template v-if="loadIssue">
+        <Icon name="solar:danger-circle-bold-duotone" class="studio-load-warning" aria-hidden="true" />
+        <h2>{{ t('studio.' + loadIssue) }}</h2>
+        <button v-if="loadIssue === 'loadFailed'" class="studio-button" type="button" @click="refresh()">{{ t('studio.retry') }}</button>
+        <NuxtLink v-else class="studio-button" to="/admin/produits">{{ t('studio.back') }}</NuxtLink>
+      </template>
+      <template v-else>
+        <span class="studio-loader" aria-hidden="true" />
+        <h2>{{ t('studio.native.productLoading') }}</h2>
+        <p>{{ t('studio.native.productLoadingDetail') }}</p>
+      </template>
+    </section>
 
     <template v-else>
       <nav class="studio-tabs" :aria-label="t('studio.sectionsLabel')">
@@ -367,20 +382,25 @@ onUnmounted(() => {
             <h2 id="studio-section-title">{{ sectionLabel(section) }}</h2>
             <p v-if="section !== 'pricing'">{{ t('studio.native.intros.' + section) }}</p>
           </header>
-          <fieldset :disabled="submitting || mediaBusy || archived">
+          <fieldset :disabled="submitting || mediaBusy || archived" :aria-busy="submitting || mediaBusy">
             <div v-if="section === 'identity'" class="studio-fields studio-identity">
               <StreetTextInput :model-value="editor.name" appearance="workspace" :label="t('studio.name')" maxlength="200" :placeholder="t('studio.namePlaceholder')"
                 :error="attempted && !editor.name.trim() ? t('studio.required') : undefined" @update:model-value="setName" />
-              <div class="studio-category">
+              <div class="studio-category" :aria-busy="categoriesPending || categoryBusy">
                 <div class="studio-category-row">
                   <StreetSelect v-model="editor.categoryId" appearance="native" :label="t('studio.category')" :options="options"
-                    :searchable="options.length > 8" :disabled="archived || submitting || !options.length" :placeholder="t(options.length ? 'studio.chooseCategory' : 'studio.noCategories')"
-                    :error="attempted && !editor.categoryId ? t('studio.required') : undefined" />
+                    :searchable="options.length > 8" :disabled="categoriesPending || Boolean(loadIssue) || !options.length" :placeholder="t(categoryPlaceholder)"
+                    :error="attempted && !editor.categoryId && !categoriesPending && !loadIssue ? t('studio.required') : undefined" />
                   <button v-if="product?.publication !== 'published'" class="studio-category-add" type="button"
-                    :data-empty="!options.length || undefined" aria-haspopup="dialog" :aria-label="t('studio.createCategory')" :title="t('studio.createCategory')"
+                    :disabled="categoriesPending || Boolean(loadIssue)" aria-haspopup="dialog" :aria-label="t('studio.createCategory')" :title="t('studio.createCategory')"
                     @click="openLayer('category', $event)"><Icon name="solar:add-square-linear" aria-hidden="true" /></button>
                 </div>
-                <p v-if="!options.length && product?.publication !== 'published'" class="studio-identity-hint">{{ t('studio.categoryFirst') }}</p>
+                <span v-if="categoriesPending" class="sr-only" role="status">{{ t('studio.native.categoriesLoading') }}</span>
+                <div v-else-if="loadIssue" class="studio-category-error">
+                  <p role="alert">{{ t(loadIssue === 'loadDenied' ? 'studio.loadDenied' : 'studio.native.categoriesError') }}</p>
+                  <button class="studio-button" type="button" @click="refresh()">{{ t('studio.retry') }}</button>
+                </div>
+                <p v-else-if="!options.length && product?.publication !== 'published'" class="studio-identity-hint">{{ t('studio.categoryFirst') }}</p>
                 <p v-else-if="category && !category.is_visible" class="studio-identity-hint">{{ t('config.categoryNotice') }}</p>
               </div>
               <StreetTextarea v-model="editor.description" :label="t('studio.identityDescription')"
@@ -397,19 +417,24 @@ onUnmounted(() => {
             <AdminProductPhotoStudio v-else-if="section === 'photo'" :media="media" :desktop="desktop" :disabled="archived || submitting" @retry="submit()" />
             <div v-else-if="section === 'pricing'" class="studio-fields studio-pricing">
               <p class="studio-section-intro">{{ t('studio.pricingIntro') }}</p>
-              <AdminStudioCurrencyInput v-model="editor.price" :label="t('studio.price')" :error="attempted && price === null ? t('studio.priceInvalid') : undefined" />
-              <div class="studio-promo">
-                <StreetSwitch v-model="editor.promo" compact :label="t('studio.enablePromo')" :hint="t('studio.promoHint')" />
-                <div v-if="editor.promo" class="studio-promo-fields">
-                  <AdminStudioCurrencyInput v-model="editor.promoPrice" :label="t('studio.promoPrice')" :error="attempted && validPromo === null ? t('studio.promoInvalid') : undefined" />
-                  <div v-if="price !== null && price > 0 && validPromo !== null" class="studio-savings">
-                    <span>{{ t('studio.native.effectivePrice') }}</span><StreetPriceDisplay :amount="validPromo" />
-                    <strong>−{{ studioMoney.format(Math.round((price - validPromo) / price * 1000) / 10) }} %</strong>
-                  </div>
+              <div class="studio-promo-fields">
+                <div class="studio-base-price studio-field-money"><AdminStudioCurrencyInput v-model="editor.price" :label="t('studio.price')" :error="attempted && price === null ? t('studio.priceInvalid') : undefined" /></div>
+                <div class="studio-promo-setting studio-setting-row">
+                  <StreetSwitch v-model="editor.promo" compact :disabled="submitting || mediaBusy || archived" :label="t('studio.enablePromo')" :hint="t('studio.promoHint')" />
                 </div>
+                <div v-if="editor.promo" class="studio-promo-price studio-field-money"><AdminStudioCurrencyInput v-model="editor.promoPrice" :label="t('studio.promoPrice')" :error="attempted && validPromo === null ? t('studio.promoInvalid') : undefined" /></div>
+              </div>
+              <div v-if="price !== null" class="studio-savings">
+                <span>{{ t('studio.native.effectivePrice') }}</span>
+                <div class="studio-effective-prices">
+                  <StreetPriceDisplay :amount="validPromo ?? price" />
+                  <del v-if="validPromo !== null"><span class="sr-only">{{ t('studio.native.originalPrice') }}</span><StreetPriceDisplay :amount="price" /></del>
+                </div>
+                <strong v-if="discount !== null">−{{ studioMoney.format(Math.round(discount * 10) / 10) }} %</strong>
               </div>
             </div>
-            <AdminProductConfigurationFields v-else :config="configuration" :section="section" :base="price" :promo="validPromo" />
+            <AdminProductConfigurationFields v-else :config="configuration" :section="section" :base="price" :promo="validPromo"
+              :retryable="configurationRetry !== null" @retry="submit(configurationRetry ?? false)" />
           </fieldset>
         </section>
 
@@ -450,9 +475,9 @@ onUnmounted(() => {
           </li>
         </ul>
         <form v-else-if="layer === 'advanced'" :id="layerId + '-advanced'" class="studio-settings-form" @submit.prevent="applyAdvanced">
-          <StreetTextInput v-model="advancedDraft.reference" appearance="workspace" :label="t('studio.internalReference')" maxlength="100"
+          <div class="studio-field-reference"><StreetTextInput v-model="advancedDraft.reference" appearance="workspace" :label="t('studio.internalReference')" maxlength="100"
             :placeholder="id ? undefined : t('studio.referencePlaceholder')" :hint="id ? undefined : t('studio.referenceHint')"
-            :error="advancedChecked && missingReference ? t('studio.required') : undefined" />
+            :error="advancedChecked && missingReference ? t('studio.required') : undefined" /></div>
           <StreetTextInput v-model="advancedDraft.slug" appearance="workspace" :label="t('studio.slug')" :prefix="storefront.products + '/'" maxlength="200"
             :hint="id ? t('studio.slugHint') : t('studio.addressHint')" :error="advancedChecked && invalidAddress ? t('studio.slugInvalid') : undefined" />
         </form>

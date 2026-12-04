@@ -104,6 +104,12 @@
   },
   "studio": {
     "native": {
+      "productLoading": "Chargement du produit",
+      "productLoadingDetail": "Récupération des informations…",
+      "categoriesLoading": "Chargement des catégories…",
+      "categoriesUnavailable": "Catégories indisponibles",
+      "categoriesError": "Impossible de charger les catégories. Ta saisie est conservée.",
+      "originalPrice": "Ancien prix",
       "sections": { "identity": "Identité", "photo": "Photos", "pricing": "Tarification", "variants": "Variantes", "availability": "Stock", "details": "Détails" },
       "intros": {
         "identity": "Présente ton produit tel qu’il apparaîtra en boutique.",
@@ -231,6 +237,7 @@
     "retry": "Réessayer",
     "loading": "Chargement du produit…",
     "loadFailed": "Impossible de charger le Studio produit.",
+    "loadDenied": "Tu n’as plus accès au Studio produit.",
     "saveFailed": "Impossible d’enregistrer le produit. Réessaie.",
     "categoryFailed": "Impossible de créer la catégorie. Réessaie.",
     "invalidFields": "Vérifie le nom, la catégorie, l’adresse du produit et le prix.",

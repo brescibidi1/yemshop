@@ -5,13 +5,13 @@ export function useProductStudio(id?: string) {
   const product = shallowRef<StudioProduct | null>(null)
   const categories = ref<StudioCategory[]>([])
   const editor = reactive({ name: '', categoryId: '', reference: '', description: '', slug: '', price: '', promoPrice: '', promo: false })
-  const saved = ref('')
   const saving = ref(false)
   const attempted = ref(false)
   const manualSlug = ref(Boolean(id))
   const notice = ref<{ key: string; error: boolean }>()
   const snapshot = () => JSON.stringify(editor)
-  const dirty = computed(() => Boolean(saved.value) && snapshot() !== saved.value)
+  const saved = ref(snapshot())
+  const dirty = computed(() => snapshot() !== saved.value)
   const price = computed(() => studioAmount(editor.price))
   const promo = computed(() => editor.promo ? studioAmount(editor.promoPrice) : null)
   const validPromo = computed(() => promo.value !== null && price.value !== null && promo.value < price.value ? promo.value : null)
@@ -24,11 +24,19 @@ export function useProductStudio(id?: string) {
   { server: false, getCachedData: () => undefined })
 
   watch(data, (result) => {
-    if (!result || dirty.value || saving.value) return
+    if (!result) return
     categories.value = result.categories
-    if (result.product) setProduct(result.product)
-    else saved.value = snapshot()
+    if (result.product && !dirty.value && !saving.value) setProduct(result.product)
   }, { immediate: true })
+  const ready = computed(() => !id || (status.value === 'success' && product.value !== null))
+  const categoriesPending = computed(() => status.value === 'idle' || status.value === 'pending')
+  const loadIssue = computed(() => {
+    if (status.value !== 'error') return undefined
+    const code = error.value?.statusCode
+    if (code === 401 || code === 403) return 'loadDenied'
+    if (code === 404 && id) return 'missingProduct'
+    return 'loadFailed'
+  })
 
   function setProduct(item: StudioProduct) {
     product.value = item
@@ -75,7 +83,6 @@ export function useProductStudio(id?: string) {
         saved.value = initial
       }
       clearNuxtData('admin-inventory')
-      notice.value = { key: 'saved', error: false }
       return item.id
     } catch (cause) {
       notice.value = { key: studioIssue(cause, 'saveFailed'), error: true }
@@ -84,7 +91,7 @@ export function useProductStudio(id?: string) {
     }
   }
 
-  return { t, product, categories, editor, dirty, saving, attempted, manualSlug, notice, price, validPromo, identityReady, pricingReady, status, error, refresh, setName, save }
+  return { t, product, categories, editor, dirty, saving, attempted, manualSlug, notice, price, validPromo, identityReady, pricingReady, ready, categoriesPending, loadIssue, refresh, setName, save }
 }
 
 export function studioIssue(cause: unknown, fallback: string) {

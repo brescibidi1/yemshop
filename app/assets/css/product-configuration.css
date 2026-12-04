@@ -2,7 +2,15 @@
 .studio-native .config-group { min-width: 0; background: var(--admin-mineral); border-radius: 12px; padding: 12px; }
 .studio-native .config-row { display: flex; min-width: 0; align-items: end; gap: 6px; }
 .studio-native .config-row > :is(.street-field,.street-select) { flex: 1 1 0; min-width: 0; }
-.studio-configuration > .config-row > .street-select { max-width: 248px; }
+.studio-native .config-option-create { width: min(100%, 25.5rem); }
+.studio-native .config-option-create > .street-field { max-inline-size: 15rem; }
+.studio-native .config-option-create > button { min-height: 44px; flex-shrink: 0; }
+.studio-native .config-option-group > .config-row > .street-field { max-inline-size: 25rem; }
+.studio-native .config-availability-field { width: min(100%, 17.5rem); }
+.studio-native .config-stock-setting { width: min(100%, 34rem); }
+.studio-native .config-feedback { display: grid; width: fit-content; grid-template-columns: auto minmax(0, 1fr) auto; }
+.studio-native .config-feedback .studio-button { min-height: 32px; justify-self: end; }
+.studio-native .config-detail-section { max-inline-size: 47rem; }
 .studio-native .config-icon { flex: 0 0 44px; padding: 0; }
 .studio-native .config-group .config-icon { background: var(--admin-surface); }
 .studio-native .config-chips { display: flex; flex-wrap: wrap; gap: 5px; }
@@ -20,6 +28,9 @@
 .studio-native .config-variant > button > small { color: var(--admin-accent); font-size: .68rem; }
 .studio-native .config-variant > button[aria-expanded="true"] .iconify { rotate: 180deg; }
 .studio-native .config-variant .config-fields { padding: 9px 10px 12px; border-top: 1px solid var(--admin-border); }
+.studio-native .config-grid,
+.studio-native .config-variant .studio-setting-row { max-inline-size: 34rem; }
+.studio-native .studio-advanced > .config-fields { max-inline-size: 24rem; }
 .studio-native .studio-configuration h3 { font: 680 .95rem/1.2 var(--admin-font); padding: 2px 0; }
 .studio-native .config-detail-section + .config-detail-section { padding-top: 12px; border-top: 1px solid var(--admin-border); }
 .studio-native .studio-advanced > summary { display: flex; align-items: center; width: fit-content; min-height: 44px; gap: 7px; padding-inline: 7px; border-radius: 7px; list-style: none; cursor: pointer; font-weight: 660; font-size: .8rem; }
@@ -33,12 +44,19 @@
 .config-overview dd { overflow-wrap: anywhere; }
 .config-overview dt { font-weight: 750; }
 @media (max-width: 900px) {
+  .studio-native .config-availability-field { width: 100%; }
+  .studio-native .config-grid :is(.studio-field-money,.studio-field-quantity), .studio-native .config-variant .studio-field-reference { inline-size: 100%; }
   .workspace .studio-native .config-chips button { min-height: 44px; }
   .studio-native .config-chips:has(> :nth-child(10)) { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); }
   .studio-native .config-values { grid-template-columns: 1fr; }
 }
+@media (min-width: 1120px) {
+  .studio-native .config-specification { grid-template-columns: minmax(0, 1fr) minmax(0, 1.9fr) auto; align-items: end; }
+}
 @media (max-width: 420px) {
   .studio-native .config-grid { grid-template-columns: 1fr; }
+  .studio-native .config-feedback { grid-template-columns: auto minmax(0, 1fr); align-items: start; }
+  .studio-native .config-feedback .studio-button { grid-column: 2; }
 }
 @media (prefers-reduced-motion: reduce) {
   .studio-native .studio-advanced > summary .iconify { transition: none; }
