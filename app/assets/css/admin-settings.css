@@ -8,7 +8,9 @@
 .workspace .settings-heading h1 { font:710 clamp(1.47rem,2.55vw,1.98rem)/1.12 var(--admin-font); letter-spacing:-.03em; }
 .settings-heading p { margin-top:5px; color:var(--admin-muted); font-size:.85rem; }
 .settings-board { display:grid; grid-template-columns:minmax(0,1.42fr) minmax(0,1fr); gap:12px; align-items:start; background:var(--admin-canvas); }
-.settings-side,.settings-fulfillment { display:grid; gap:12px; min-width:0; background:var(--admin-canvas); }
+.settings-side,.settings-returns { grid-column:1/-1; }
+.settings-fulfillment { display:grid; gap:12px; min-width:0; background:var(--admin-canvas); }
+.settings-returns { grid-column:1/-1; }
 .settings-fulfillment { grid-column:1/-1; grid-template-columns:repeat(2,minmax(0,1fr)); align-items:start; }
 .settings-group { padding:14px; }
 .settings-group-heading { display:flex; gap:9px; align-items:center; margin-bottom:9px; }
@@ -96,7 +98,8 @@
   .workspace .settings-layer.workspace-sheet .workspace-layer-title::before { content:none; }
 }
 @media(max-width:900px) {
-  .settings-board,.settings-fulfillment { grid-template-columns:minmax(0,1fr); }
+  .settings-board,.settings-returns { grid-column:1/-1; }
+.settings-fulfillment { grid-template-columns:minmax(0,1fr); }
   .settings-side { display:contents; }
   .settings-group,.settings-heading { padding:12px; }
   .workspace .settings-heading h1 { font-size:clamp(1.28rem,5.5vw,1.55rem); }

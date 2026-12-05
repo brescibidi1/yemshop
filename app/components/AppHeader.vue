@@ -29,7 +29,7 @@ onUnmounted(() => mobileViewport?.removeEventListener('change', closeOnDesktop))
       <div class="street-container commerce-utility-inner">
         <span class="commerce-utility-note"><WhatsAppLogo v-if="store?.acceptingOrders" /> {{ t(store?.acceptingOrders ? 'modern.whatsapp' : 'storeSettings.public.catalog') }}</span>
         <nav :aria-label="t('footer.practical')">
-          <NuxtLink :to="storefront.sizing">{{ t('footer.sizing') }}</NuxtLink>
+          <SizeGuideLink>{{ t('footer.sizing') }}</SizeGuideLink>
           <NuxtLink :to="storefront.shipping">{{ t('footer.shipping') }}</NuxtLink>
           <NuxtLink v-if="whatsapp || store?.email" :to="storefront.contact">{{ t('footer.contact') }}</NuxtLink>
         </nav>
@@ -69,7 +69,7 @@ onUnmounted(() => mobileViewport?.removeEventListener('change', closeOnDesktop))
         </NuxtLink>
       </nav>
       <nav class="mobile-shopping-help" :aria-label="t('modern.footerInformation')" data-dialog-enter>
-        <NuxtLink :to="storefront.sizing" @click="mobile = false">{{ t('footer.sizing') }}<Icon name="ph:arrow-right" aria-hidden="true" /></NuxtLink>
+        <SizeGuideLink>{{ t('footer.sizing') }}<Icon name="ph:arrow-right" aria-hidden="true" /></SizeGuideLink>
         <NuxtLink :to="storefront.shipping" @click="mobile = false">{{ t('footer.shipping') }}<Icon name="ph:arrow-right" aria-hidden="true" /></NuxtLink>
         <NuxtLink to="/#comment-commander" @click="mobile = false">{{ t('modern.howToOrder') }}<Icon name="ph:arrow-right" aria-hidden="true" /></NuxtLink>
       </nav>

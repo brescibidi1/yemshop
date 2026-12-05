@@ -26,6 +26,7 @@ onUnmounted(() => {
     <slot />
     <AppFooter />
     <AppCart />
+    <ShopSizeGuide />
   </div>
 </template>
 

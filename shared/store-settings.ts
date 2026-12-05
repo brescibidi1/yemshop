@@ -1,7 +1,7 @@
 export const receptionModes = ['delivery', 'pickup'] as const
 export type Reception = typeof receptionModes[number]
 export type SocialPlatform = 'instagram' | 'snapchat'
-export type SettingsGroup = 'identity' | 'whatsapp' | 'orders' | 'social' | Reception
+export type SettingsGroup = 'identity' | 'whatsapp' | 'orders' | 'social' | 'returns' | Reception
 
 export interface StoreSettings {
   store_name: string
@@ -15,11 +15,14 @@ export interface StoreSettings {
   delivery_information: string | null
   pickup_enabled: boolean
   pickup_information: string | null
+  returns_information: string | null
   updated_at: string
 }
 
 export interface PublicStoreSettings {
   name: string
+  countryCode: string | null
+  returnsInformation: string | null
   email: string | null
   whatsapp: string | null
   acceptingOrders: boolean

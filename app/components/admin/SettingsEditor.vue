@@ -46,6 +46,14 @@ function formatNumber() {
       <StreetTextInput v-model="model.snapchat" appearance="workspace" label="Snapchat" icon="shop-brand:snapchat" maxlength="240"
         autocomplete="off" :error="errors.snapchat" :disabled="disabled" />
     </template>
+    <template v-else-if="group === 'returns'">
+      <div class="settings-conditions">
+        <label :for="textarea">{{ t('assistance.returns.settingsLabel') }}</label>
+        <textarea :id="textarea" v-model="model.information" rows="6" :maxlength="settingsLimits.information"
+          :aria-describedby="textarea + '-hint'" :disabled="disabled" />
+        <small :id="textarea + '-hint'">{{ t('assistance.returns.settingsHelp') }}</small>
+      </div>
+    </template>
     <template v-else>
       <AdminSettingsSwitch :enabled="model.enabled" :label="t('storeSettings.service.' + group + '.switch')"
         :hint="t('storeSettings.service.' + group + '.switchHelp')" :disabled="disabled" @change="model.enabled = $event" />

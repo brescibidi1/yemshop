@@ -47,7 +47,7 @@ useSeoMeta({
           </section>
           <section>
             <h2>{{ t('institutional.faq.helpTitle') }}</h2>
-            <NuxtLink :to="storefront.sizing">{{ t('footer.sizing') }}</NuxtLink>
+            <SizeGuideLink>{{ t('footer.sizing') }}</SizeGuideLink>
             <NuxtLink :to="storefront.shipping">{{ t('footer.shipping') }}</NuxtLink>
           </section>
         </template>

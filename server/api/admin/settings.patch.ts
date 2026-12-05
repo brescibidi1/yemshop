@@ -53,6 +53,9 @@ function changes(group: unknown, values: Record<string, unknown>): Partial<Store
       if ((instagram && !handleA) || (snapchat && !handleB)) return invalid()
       return { instagram_username: handleA || null, snapchat_username: handleB || null }
     }
+    case 'returns':
+      fields(values, 'information')
+      return { returns_information: string(values.information, settingsLimits.information, true) || null }
     case 'delivery':
     case 'pickup': {
       fields(values, 'enabled', 'information')

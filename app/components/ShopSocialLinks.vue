@@ -1,12 +1,12 @@
 <script setup lang="ts">
-defineProps<{ featured?: boolean }>()
+defineProps<{ featured?: boolean; hideHeading?: boolean }>()
 const { t } = useI18n()
 const channels = useShopSocial()
 </script>
 
 <template>
   <section v-if="channels.length" class="shop-social" :class="{ 'shop-social-featured': featured }" :aria-label="t('modern.socialHeading')">
-    <h3 v-if="!featured">{{ t('modern.socialHeading') }}</h3>
+    <h3 v-if="!featured && !hideHeading">{{ t('modern.socialHeading') }}</h3>
     <ul>
       <li v-for="channel in channels" :key="channel.id">
         <NuxtLink :to="channel.url" external :aria-label="channel.name">

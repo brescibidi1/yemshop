@@ -55,7 +55,7 @@ function initializeDraft(selected: EditorGroup, store: StoreSettings) {
     name: store.store_name, email: store.contact_email ?? '', number: formattedStorePhone(store.whatsapp_number ?? '').slice(5),
     instagram: store.instagram_username ?? '', snapchat: store.snapchat_username ?? '',
     enabled: selected === 'delivery' ? store.delivery_enabled : store.pickup_enabled,
-    information: (selected === 'delivery' ? store.delivery_information : store.pickup_information) ?? '',
+    information: (selected === 'returns' ? store.returns_information : selected === 'delivery' ? store.delivery_information : store.pickup_information) ?? '',
   }
   draftCache[selected] = { values, initial: JSON.stringify(values), version: store.updated_at }
 }
@@ -85,6 +85,7 @@ function valuesFor(selected: EditorGroup, values: Draft) {
     case 'identity': return { name: values.name, email: values.email }
     case 'whatsapp': return { number: values.number }
     case 'social': return { instagram: values.instagram, snapchat: values.snapchat }
+    case 'returns': return { information: values.information }
     default: return { enabled: values.enabled, information: values.information }
   }
 }
@@ -270,10 +271,16 @@ onUnmounted(() => motion?.revert())
             editing :controls="editorId" :disabled="Boolean(saving)" @edit="open(mode, $event)" />
         </AdminSettingsGroup>
       </div>
+
+      <AdminSettingsGroup class="settings-returns" :title="t('assistance.returns.title')" icon="solar:document-text-linear">
+        <AdminSettingsRow :label="t('assistance.returns.settingsLabel')"
+          :description="settings.returns_information ? t('assistance.returns.settingsPublished') : t('assistance.returns.settingsEmpty')"
+          editing :controls="editorId" :disabled="Boolean(saving)" @edit="open('returns', $event)" />
+      </AdminSettingsGroup>
     </div>
 
     <AdminWorkspaceLayer v-model="editor" v-model:anchor="anchor" :label="editorId" :desktop="compactEditor" :above="false" :role="compactEditor ? 'dialog' : undefined"
-      appearance="shell" variant="filters" :title="t('storeSettings.editor.' + group)" class="workspace-shell-layer settings-layer">
+      appearance="shell" variant="filters" :title="group === 'returns' ? t('assistance.returns.title') : t('storeSettings.editor.' + group)" class="workspace-shell-layer settings-layer">
       <form v-if="draft" :id="formId" novalidate @submit.prevent="save">
         <AdminSettingsEditor v-model="draft.values" :group="group" :disabled="Boolean(saving)" :errors="fieldErrors" />
         <div v-if="failure" class="settings-editor-error" :role="failure === 'storeSettings.reviewDraft' ? 'status' : 'alert'">

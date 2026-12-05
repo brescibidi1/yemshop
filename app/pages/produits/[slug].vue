@@ -2,6 +2,7 @@
 import type { gsap } from 'gsap'
 import { pieceMatchesCategory } from '~/composables/useShopCatalog'
 import { storefront } from '~/data/storefront'
+import { sizeGuideSections } from '~/composables/useShopSizeGuide'
 import { categoryHref } from '~~/shared/category'
 
 definePageMeta({ key: route => route.path })
@@ -28,6 +29,7 @@ watch(category, (value, previous) => {
 const hasDetails = computed(() => Object.entries(piece.value.details ?? {}).some(([section, content]) => section !== 'delivery' && Boolean(content?.length)))
 const description = computed(() => pieceDescription(piece.value))
 const name = computed(() => pieceName(piece.value))
+const guideSection = computed(() => sizeGuideSections.find(section => section === piece.value.category))
 const canonical = origin + storefront.products + '/' + piece.value.slug
 const complements = {
   sneakers: ['shirts', 'caps', 'bags'],
@@ -161,15 +163,20 @@ watch([size, color, variantId], () => { missing.value = '' })
 
         <form class="product-options" @submit.prevent="order">
           <div v-if="variantOptions" data-variant="variant">
-            <StreetSizeSelector v-model="variantId" appearance="product" :options="variantOptions" :label="t('publicCatalog.variant')" :disabled="unavailable" :error="missing === 'variant' ? t('publicCatalog.chooseVariant') : undefined" />
-          </div>
-          <div v-else-if="sizeOptions.length" data-variant="size">
-            <StreetSizeSelector v-model="size" appearance="product" :options="sizeOptions" :label="t(piece.category === 'shirts' ? 'product.size' : 'product.shoeSize')" :disabled="unavailable" :error="missing === 'size' ? t('shop.chooseSize') : undefined">
-              <template #label-action>
-                <NuxtLink :to="storefront.sizing" class="product-size-guide"><Icon name="ph:ruler" aria-hidden="true" />{{ t('footer.sizing') }}</NuxtLink>
+            <StreetSizeSelector v-model="variantId" appearance="product" :options="variantOptions" :label="t('publicCatalog.variant')" :disabled="unavailable" :error="missing === 'variant' ? t('publicCatalog.chooseVariant') : undefined">
+              <template v-if="guideSection" #label-action>
+                <SizeGuideLink :section="guideSection" :product="name" class="product-size-guide"><Icon name="ph:ruler" aria-hidden="true" />{{ t('footer.sizing') }}</SizeGuideLink>
               </template>
             </StreetSizeSelector>
           </div>
+          <div v-else-if="sizeOptions.length" data-variant="size">
+            <StreetSizeSelector v-model="size" appearance="product" :options="sizeOptions" :label="t(piece.category === 'shirts' ? 'product.size' : 'product.shoeSize')" :disabled="unavailable" :error="missing === 'size' ? t('shop.chooseSize') : undefined">
+              <template v-if="guideSection" #label-action>
+                <SizeGuideLink :section="guideSection" :product="name" class="product-size-guide"><Icon name="ph:ruler" aria-hidden="true" />{{ t('footer.sizing') }}</SizeGuideLink>
+              </template>
+            </StreetSizeSelector>
+          </div>
+          <SizeGuideLink v-if="guideSection && !variantOptions && !sizeOptions.length" :section="guideSection" :product="name" class="product-size-guide"><Icon name="ph:ruler" aria-hidden="true" />{{ t('footer.sizing') }}</SizeGuideLink>
           <div v-if="colorOptions.length" data-variant="color">
             <StreetSizeSelector v-model="color" appearance="product" swatches :options="colorOptions" :label="t('commerce.color')" :disabled="unavailable" :error="missing === 'color' ? t('commerce.chooseColor') : undefined" />
           </div>

@@ -1533,6 +1533,99 @@
     "count": "Aucune pièce | {count} pièce | {count} pièces",
     "empty": "Cette catégorie est vide pour le moment."
   },
+  "assistance": {
+    "eyebrow": "Assistance",
+    "whatsapp": "Écrire sur WhatsApp",
+    "email": "Écrire par e-mail",
+    "guide": {
+      "intro": "Prends tes mesures chez toi pour mieux choisir selon la pièce qui t’intéresse.",
+      "categories": "Type de pièce",
+      "name": {
+        "sneakers": "Baskets",
+        "heels": "Escarpins",
+        "shirts": "T-shirts",
+        "caps": "Casquettes"
+      },
+      "heading": {
+        "sneakers": "Mesure la longueur de ton pied",
+        "heels": "Longueur, largeur et forme",
+        "shirts": "Mesure un t-shirt qui te va",
+        "caps": "Mesure ton tour de tête"
+      },
+      "diagram": {
+        "sneakers": "Vue de profil d’un pied posé sur une feuille, avec une flèche du mur au bout de l’orteil le plus long.",
+        "heels": "Le talon touche le mur. Les pointillés prolongent le bout de l’orteil jusqu’à la ligne de mesure.",
+        "shirts": "T-shirt à plat. La largeur se mesure d’une aisselle à l’autre et la longueur du haut de l’épaule au bas du t-shirt.",
+        "caps": "Le ruban passe au-dessus des sourcils et des oreilles, puis fait le tour de la tête."
+      },
+      "labels": {
+        "foot": "Longueur du pied",
+        "width": "Largeur à plat",
+        "length": "Longueur",
+        "head": "Tour de tête"
+      },
+      "caption": {
+        "sneakers": "Du mur au bout de l’orteil le plus long.",
+        "heels": "Mesure ton pied debout, sans chaussure.",
+        "shirts": "Mesures du vêtement posé à plat.",
+        "caps": "Un tour complet, sans serrer."
+      },
+      "steps": {
+        "sneakers": {
+          "0": "Pose une feuille au sol contre un mur. Monte dessus, debout, le talon contre le mur.",
+          "1": "Marque le bout de ton orteil le plus long. Mesure la distance entre le bord de la feuille contre le mur et cette marque.",
+          "2": "Fais la même chose pour l’autre pied et garde la plus grande des deux mesures.",
+          "3": "Vérifie cette longueur pour le modèle qui t’intéresse. Les pointures peuvent varier selon la marque et le modèle."
+        },
+        "heels": {
+          "0": "Debout, place le talon contre un mur sur une feuille. Marque l’orteil le plus long et mesure du mur à la marque. Garde la plus longue mesure des deux pieds.",
+          "1": "Mesure aussi ton pied à son endroit le plus large, vers la base des orteils. Un bout pointu et une forme plus ronde n’offrent pas le même espace.",
+          "2": "Si tu hésites, indique à la boutique la longueur, la largeur et le modèle souhaité. Le confort varie selon la forme de l’escarpin."
+        },
+        "shirts": {
+          "0": "Pose à plat un t-shirt qui te va bien. Mesure d’une aisselle à l’autre, sans tendre le tissu.",
+          "1": "Mesure du haut de l’épaule, près du col, jusqu’au bas du t-shirt.",
+          "2": "Compare les mesures du vêtement. Une coupe ajustée suit davantage le corps, une coupe droite laisse plus d’aisance et une coupe ample donne plus de volume. La largeur à plat ne correspond pas à ton tour de poitrine."
+        },
+        "caps": {
+          "0": "Fais le tour de ta tête avec un mètre souple, juste au-dessus des sourcils et des oreilles.",
+          "1": "Garde le ruban horizontal, là où la casquette repose. Il doit toucher la tête sans la serrer.",
+          "2": "Pour une casquette réglable, vérifie que ton tour de tête entre dans sa plage de réglage. Pour une taille fixe, compare-le à la mesure indiquée pour le modèle."
+        }
+      },
+      "help": "Un doute sur ta taille ?",
+      "helpCopy": "Communique tes mesures et le modèle qui t’intéresse à la boutique.",
+      "helpOffline": "Garde tes mesures pour les comparer aux indications du modèle.",
+      "message": "Bonjour SneakLab ! J’aimerais un conseil pour choisir ma taille.",
+      "productMessage": "Bonjour SneakLab ! J’aimerais un conseil pour choisir la taille de « {product} »."
+    },
+    "shipping": {
+      "titleStart": "Livraison",
+      "titleEnd": "et retours.",
+      "intro": "Retrouve les options pour recevoir ta commande et les informations utiles après ton achat.",
+      "onThisPage": "Sur cette page",
+      "reception": "Recevoir ta commande",
+      "deliveryMissing": "La livraison est proposée. Les modalités sont confirmées avec la boutique.",
+      "pickupMissing": "Le retrait est proposé. Le lieu et les modalités sont à convenir avec la boutique.",
+      "feesConfirmation": "Les frais éventuels sont confirmés avant de finaliser la commande.",
+      "feesUnspecified": "Les frais de livraison sont à confirmer avant la commande.",
+      "noService": "Aucun mode de remise n’est proposé pour le moment.",
+      "unavailable": "Les modalités de remise ne sont pas disponibles ici pour le moment.",
+      "afterOrder": "Après l’achat",
+      "helpTitle": "Une question sur ta commande ?",
+      "helpCopy": "Si tu as déjà commandé, indique l’article concerné et les informations qui permettent à la boutique de retrouver ton achat."
+    },
+    "returns": {
+      "title": "Retours et échanges",
+      "ask": "Pour connaître les conditions de retour ou d’échange d’un article, contacte la boutique avec les détails de ton achat.",
+      "missing": "Les conditions propres à la boutique ne sont pas indiquées ici.",
+      "rights": "Les conditions de la boutique s’appliquent dans le respect des droits prévus par la loi.",
+      "settingsLabel": "Conditions et marche à suivre",
+      "settingsPublished": "Informations affichées sur la page Livraison et retours.",
+      "settingsEmpty": "Aucune condition propre à la boutique n’est affichée.",
+      "settingsHelp": "Indique les conditions et la marche à suivre que tu appliques réellement. Le texte est publié dès l’enregistrement. Laisse le champ vide pour retirer ces informations. Les droits prévus par la loi s’appliquent."
+    }
+  },
   "information": {
     "shipping": {
       "title": "Livraison et retours.",
