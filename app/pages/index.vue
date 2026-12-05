@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { gsap } from 'gsap'
-import { pieceMatchesCategory } from '~/composables/useShopCatalog'
+import { isCatalogRequestPending, pieceMatchesCategory, useCatalogRetry } from '~/composables/useShopCatalog'
 import { storefront } from '~/data/storefront'
 import { categoryHref } from '~~/shared/category'
 import { homeCampaigns } from '~/data/home-campaigns'
@@ -9,8 +9,8 @@ const { t } = useShopText()
 const { $gsap } = useNuxtApp()
 const root = useTemplateRef<HTMLElement>('root')
 const route = useRoute()
-const { data: categories, error: categoryError, status: categoryStatus } = await useShopCategories()
-const { data: catalog } = await useShopCatalog()
+const { data: categories, error: categoryError, status: categoryStatus, refresh: refreshCategories } = await useShopCategories()
+const { data: catalog, error: catalogError, status: catalogStatus, refresh: refreshCatalog } = await useShopCatalog()
 const active = ref('all')
 watch(() => route.fullPath, () => {
   if (route.query.selection === 'accessoires') active.value = 'accessories'
@@ -26,9 +26,26 @@ const universes = computed(() => [
 watch(universes, items => {
   if (!items.some(item => item.id === active.value)) active.value = 'all'
 })
-const selection = computed(() => (catalog.value?.products ?? []).filter(piece => categories.value?.some(category => pieceMatchesCategory(piece, category)) && (active.value === 'all'
+const publicProducts = computed(() => (catalog.value?.products ?? []).filter(piece => categories.value?.some(category => pieceMatchesCategory(piece, category))))
+const selection = computed(() => publicProducts.value.filter(piece => active.value === 'all'
   || piece.category === active.value
-  || (active.value === 'accessories' && accessoryKeys.has(piece.category)))).slice(0, 8))
+  || (active.value === 'accessories' && accessoryKeys.has(piece.category))).slice(0, 8))
+const { retrying, retry: retrySelection } = useCatalogRetry(
+  () => categoryError.value ? refreshCategories() : undefined,
+  () => catalogError.value ? refreshCatalog() : undefined,
+)
+const selectionState = computed(() => {
+  if (retrying.value) return 'loading'
+  if (catalogError.value || categoryError.value) return 'failure'
+  if (isCatalogRequestPending(catalog.value, catalogStatus.value) || isCatalogRequestPending(categories.value, categoryStatus.value)) return 'loading'
+  if (selection.value.length) return 'results'
+  return publicProducts.value.length ? 'selection' : 'catalog'
+})
+const editorialState = computed(() => {
+  if (catalogError.value || catalog.value?.looksStatus === 'unavailable') return 'unavailable'
+  if (isCatalogRequestPending(catalog.value, catalogStatus.value)) return 'pending'
+  return 'empty'
+})
 const selectionLink = computed(() => universes.value.find(item => item.id === active.value)?.path ?? storefront.collections)
 const steps = ['explore', 'compose', 'order'] as const
 let context: gsap.Context | undefined
@@ -54,10 +71,13 @@ onMounted(() => {
           if (connector) sequence.from(connector, { scale: 0, duration: .28, transformOrigin: 'left top' }, start + .13)
         })
       }
-      $gsap.fromTo('[data-lifestyle-art]', { scale: 1.025 }, {
-        scale: 1, duration: .65, ease: 'power2.out',
-        scrollTrigger: { trigger: '[data-lifestyle-art]', start: 'top 88%', once: true },
-      })
+      const lifestyle = root.value?.querySelector('[data-lifestyle-art]')
+      if (lifestyle) {
+        $gsap.fromTo(lifestyle, { scale: 1.025 }, {
+          scale: 1, duration: .65, ease: 'power2.out',
+          scrollTrigger: { trigger: lifestyle, start: 'top 88%', once: true },
+        })
+      }
     })
     return () => media.revert()
   }, root.value)
@@ -81,24 +101,31 @@ useSeoMeta({ title: () => t('seo.title'), description: () => t('seo.description'
             <span><strong>{{ category.name }}</strong><Icon name="ph:arrow-up-right" aria-hidden="true" /></span>
           </NuxtLink>
         </div>
-        <p v-else-if="categoryStatus !== 'pending'" role="status">{{ t(categoryError ? 'publicCategories.unavailable' : 'publicCategories.empty') }}</p>
+        <p v-else-if="categoryStatus === 'idle' || categoryStatus === 'pending'" role="status">{{ t('catalogStates.loadingCategories') }}</p>
+        <p v-else role="status">{{ t(categoryError ? 'publicCategories.unavailable' : 'publicCategories.empty') }}</p>
       </section>
 
       <section id="incontournables" class="scroll-mt-44">
         <div class="modern-heading modern-selection-head">
           <h2>{{ t('modern.essentials') }}</h2>
-          <div class="modern-tabs" role="group" :aria-label="t('modern.essentials')">
+          <div v-if="selectionState === 'results' || selectionState === 'selection'" class="modern-tabs" role="group" :aria-label="t('modern.essentials')">
             <button v-for="universe in universes" :key="universe.id" type="button" :aria-pressed="active === universe.id" @click="active = universe.id">{{ universe.label }}</button>
           </div>
-          <StreetTextLink :to="selectionLink" variant="quiet">{{ t('modern.fullSelection') }} <Icon name="ph:arrow-up-right" aria-hidden="true" /></StreetTextLink>
+          <StreetTextLink v-if="selectionState === 'results'" :to="selectionLink" variant="quiet">{{ t('modern.fullSelection') }} <Icon name="ph:arrow-up-right" aria-hidden="true" /></StreetTextLink>
         </div>
-        <div v-if="selection.length" class="modern-products">
+        <div v-if="selectionState === 'results'" class="modern-products">
           <CatalogCard v-for="piece in selection" :key="piece.id" :piece="piece" show-cart />
         </div>
-        <StreetEmptyState v-else icon="ph:shopping-bag" :title="t(categoryError ? 'publicCategories.unavailable' : 'collections.empty')" />
+        <ShopCatalogState v-else-if="selectionState === 'loading'" state="loading" compact />
+        <ShopCatalogState v-else :state="selectionState" :has-categories="Boolean(categories?.length)" compact>
+          <StreetButton v-if="selectionState === 'failure'" size="small" @click="retrySelection">{{ t('catalogStates.failure.action') }}</StreetButton>
+          <StreetButton v-else-if="selectionState === 'selection'" size="small" @click="active = 'all'">{{ t('catalogStates.selection.action') }}</StreetButton>
+          <NuxtLink v-else-if="categories?.length" :to="{ hash: '#home-categories' }" class="street-action" data-size="small">{{ t('catalogStates.catalog.action') }}</NuxtLink>
+        </ShopCatalogState>
       </section>
 
-      <ShopLookFeature v-if="catalog?.looks?.length" :looks="catalog.looks" :products="catalog.products" />
+      <ShopLookFeature v-if="catalog?.looks?.length && editorialState !== 'unavailable'" :looks="catalog.looks" :products="catalog.products" />
+      <ShopEditorialFallback v-else :key="editorialState" :state="editorialState" />
 
       <section id="comment-commander" class="modern-order" data-order-scene aria-labelledby="ordering-title">
         <div class="modern-order-heading" data-order-heading>

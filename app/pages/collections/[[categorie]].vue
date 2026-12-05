@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { gsap } from 'gsap'
-import { pieceMatchesCategory } from '~/composables/useShopCatalog'
+import { isCatalogRequestPending, pieceMatchesCategory, useCatalogRetry } from '~/composables/useShopCatalog'
 import { storefront } from '~/data/storefront'
 import { categoryHref } from '~~/shared/category'
 import { facetKeys, filterCatalog, normalizePrice, orderCatalog, paginationItems, priceBounds } from '~/utils/catalog'
@@ -15,23 +15,36 @@ const root = useTemplateRef<HTMLElement>('root')
 const toolbar = useTemplateRef<HTMLElement>('toolbar')
 const grid = useTemplateRef<HTMLElement>('grid')
 const sidebar = useTemplateRef<HTMLElement>('sidebar')
-const { data: categories, error: categoryError, refresh: refreshCategories } = await useShopCategories()
+const { data: categories, error: categoryError, status: categoryStatus, refresh: refreshCategories } = await useShopCategories()
 const slug = computed(() => (typeof route.params.categorie === 'string' && route.params.categorie) || '')
 const category = computed(() => categories.value?.find(item => item.slug === slug.value))
-if (slug.value && !category.value && import.meta.client) await refreshCategories()
-if (slug.value && !category.value) {
-  throw createError({ statusCode: categoryError.value ? 503 : 404, message: t(categoryError.value ? 'publicCategories.unavailable' : 'publicCategories.missing'), fatal: true })
+if (slug.value && !category.value && !categoryError.value && import.meta.client) await refreshCategories()
+if (slug.value && !category.value && categoryStatus.value === 'success') {
+  throw createError({ statusCode: 404, message: t('publicCategories.missing'), fatal: true })
 }
 watch(category, (value, previous) => {
-  if (!value && previous && !categoryError.value) void navigateTo(storefront.collections, { replace: true })
+  if (!value && previous && categoryStatus.value === 'success') void navigateTo(storefront.collections, { replace: true })
 })
 const title = computed(() => category.value?.heroTitle || category.value?.name || t('collections.title'))
-const description = computed(() => category.value?.heroDescription || category.value?.description || t('collections.description'))
-useSeoMeta({ title: () => t('collections.seoTitle', { category: title.value }), description, ogDescription: description, ogImage: () => category.value?.image ? new URL(category.value.image, origin).href : undefined })
-useHead(() => ({ link: [{ rel: 'canonical', href: origin + (category.value ? categoryHref(category.value) : storefront.collections) }] }))
-
-const { data: catalog, error: catalogError } = await useShopCatalog()
-if (catalogError.value) throw createError({ statusCode: 503, message: t('publicCategories.unavailable') })
+const description = computed(() => {
+  if (category.value) {
+    const placeholder = t('navigation.collectionDescriptions.wallets')
+    return [category.value.heroDescription, category.value.description].find(value => value?.trim() && value.trim() !== placeholder) || undefined
+  }
+  if (slug.value) return undefined
+  return ['results', 'filters'].includes(catalogState.value) ? t('collections.description') : t('catalogStates.catalog.banner')
+})
+const { data: catalog, error: catalogError, status: catalogStatus, refresh: refreshCatalog } = await useShopCatalog()
+const { retrying, retry } = useCatalogRetry(
+  () => categoryError.value ? refreshCategories() : undefined,
+  () => catalogError.value ? refreshCatalog() : undefined,
+)
+async function retryCatalog() {
+  await retry()
+  if (slug.value && !category.value && categoryStatus.value === 'success') {
+    await showError({ statusCode: 404, message: t('publicCategories.missing') })
+  }
+}
 const source = computed(() => (catalog.value?.products ?? []).filter(piece =>
   category.value ? pieceMatchesCategory(piece, category.value)
     : categories.value?.some(item => pieceMatchesCategory(piece, item))))
@@ -65,7 +78,8 @@ function contextualFilters(values: CatalogFilters) {
       item.value === values[filter.key] || filterCatalog(scoped, { [filter.key]: item.value }).length > 0),
   })).filter(filter => filter.options.length)
 }
-const filterable = computed(() => filters.value.length > 0 || bounds.value.max > bounds.value.min)
+const filterable = computed(() => Boolean(source.value.length) && catalogState.value !== 'loading' && catalogState.value !== 'failure'
+  && (filters.value.length > 0 || bounds.value.max > bounds.value.min))
 const sortOptions = computed(() => [
   ...['default', 'asc', 'desc'].map(value => option(value, t('shop.sortOptions.' + value))),
   ...(source.value.length && source.value.every(piece => piece.addedAt && Number.isFinite(Date.parse(piece.addedAt))) ? [option('recent', t('commerce.recent'))] : []),
@@ -105,6 +119,22 @@ const categoryCounts = computed(() => {
   return counts
 })
 const results = computed(() => orderCatalog(filterCatalog(source.value, selected.value), sort.value))
+const catalogState = computed(() => {
+  if (retrying.value) return 'loading'
+  if (categoryError.value || catalogError.value) return 'failure'
+  if (isCatalogRequestPending(catalog.value, catalogStatus.value) || isCatalogRequestPending(categories.value, categoryStatus.value)) return 'loading'
+  if (results.value.length) return 'results'
+  if (source.value.length) return 'filters'
+  return category.value ? 'category' : 'catalog'
+})
+useSeoMeta({ title: () => t('collections.seoTitle', { category: title.value }), description, ogDescription: description, ogImage: () => category.value?.image ? new URL(category.value.image, origin).href : undefined })
+useHead(() => ({ link: [{ rel: 'canonical', href: origin + (category.value ? categoryHref(category.value) : storefront.collections) }] }))
+
+async function resetEmptyFilters() {
+  await update({})
+  await nextTick()
+  toolbar.value?.querySelector<HTMLElement>('[data-catalog-count]')?.focus({ preventScroll: true })
+}
 const draftCount = computed(() => filterCatalog(source.value, draft.value).length)
 const pages = computed(() => Math.ceil(results.value.length / pageSize))
 const page = computed(() => Math.max(1, Math.min(pages.value, queryPrice(route.query.page) ?? 1)))
@@ -115,7 +145,7 @@ function update(change: CatalogFilters, order = sort.value) {
   const values = normalizePrice(change, bounds.value)
   const query = { ...route.query, min: values.min, max: values.max, tri: order === 'default' ? undefined : order, prix: undefined, page: undefined }
   for (const key of facetKeys) Object.assign(query, { [key]: values[key] })
-  return navigateTo({ path: route.path, query })
+  return navigateTo({ path: route.path, query, hash: route.hash })
 }
 function pageLink(number: number) {
   return { path: route.path, query: { ...route.query, page: number > 1 ? number : undefined }, hash: route.hash }
@@ -182,10 +212,10 @@ function closeOnDesktop() {
 function animateEntrance() {
   if (!context || motion?.matches) return
   context.add(() => {
-    $gsap.timeline({ defaults: { ease: 'power2.out', overwrite: 'auto', clearProps: 'opacity,transform' } })
+    const entrance = $gsap.timeline({ defaults: { ease: 'power2.out', overwrite: 'auto', clearProps: 'opacity,transform' } })
       .fromTo('[data-catalog-copy]', { y: 12, opacity: .45 }, { y: 0, opacity: 1, duration: .38, stagger: .05 })
       .fromTo('[data-catalog-art]', { x: 19, opacity: .5 }, { x: 0, opacity: 1, duration: .5, stagger: .06 }, .04)
-      .fromTo('[data-catalog-moment]', { y: 6, opacity: .65 }, { y: 0, opacity: 1, duration: .28 }, .17)
+    if (toolbar.value) entrance.fromTo(toolbar.value, { y: 6, opacity: .65 }, { y: 0, opacity: 1, duration: .28 }, .17)
   })
 }
 let layout: ReturnType<typeof $flip.getState> | undefined
@@ -254,9 +284,10 @@ function animateResults() {
 }
 
 watch(() => results.value.length, () => {
-  if (!context || motion?.matches) return
+  const counter = toolbar.value?.querySelector('[data-catalog-count]')
+  if (!context || motion?.matches || !counter) return
   context.add(() => {
-    $gsap.fromTo('[data-catalog-count]', { y: 3, opacity: .58 }, { y: 0, opacity: 1, duration: .2, overwrite: true, clearProps: 'opacity,transform' })
+    $gsap.fromTo(counter, { y: 3, opacity: .58 }, { y: 0, opacity: 1, duration: .2, overwrite: true, clearProps: 'opacity,transform' })
   })
 }, { flush: 'post' })
 function enterChip(element: Element, done: () => void) {
@@ -326,8 +357,8 @@ watch(() => route.query.page, () => {
       </aside>
 
       <section class="catalog-commercial" :aria-label="title">
-        <div ref="toolbar" class="catalog-toolbar" data-catalog-moment>
-          <p role="status" data-catalog-count>{{ t('collections.count', results.length) }}</p>
+        <div v-if="catalogState === 'results' || catalogState === 'filters'" ref="toolbar" class="catalog-toolbar" data-catalog-moment>
+          <p v-if="catalogState === 'results'" role="status" tabindex="-1" data-catalog-count>{{ t('collections.count', results.length) }}</p>
           <div class="catalog-toolbar-actions">
             <button v-if="filterable" class="catalog-filter-trigger" type="button" aria-haspopup="dialog" aria-controls="catalog-filters" @click="openFilters">
               <Icon name="ph:sliders-horizontal-bold" aria-hidden="true" />{{ t('collections.filters') }}<span v-if="chips.length">{{ chips.length }}</span>
@@ -335,17 +366,30 @@ watch(() => route.query.page, () => {
             <StreetSelect v-if="source.length" class="catalog-sort" appearance="catalog" :label="t('shop.sort')" :options="sortOptions" :model-value="sort" @update:model-value="update(selected, $event)" />
           </div>
         </div>
-        <TransitionGroup tag="div" class="catalog-chips" :css="false" @enter="enterChip" @leave="leaveChip">
+        <TransitionGroup v-if="catalogState === 'results' || catalogState === 'filters'" tag="div" class="catalog-chips" :css="false" @enter="enterChip" @leave="leaveChip">
           <button v-for="chip in chips" :key="chip.key" type="button" :aria-label="t('commerce.removeFilter', { label: chip.label })" @click="update({ ...selected, ...chip.clear })">{{ chip.label }} <Icon name="ph:x-bold" aria-hidden="true" /></button>
           <button v-if="chips.length || sort !== 'default'" key="reset" type="button" class="catalog-reset" @click="resetFilters('toolbar', $event)">{{ t('shop.reset') }}</button>
         </TransitionGroup>
-        <div v-if="visible.length" ref="grid" class="catalog-products" data-catalog-results>
+        <div v-if="catalogState === 'results'" ref="grid" class="catalog-products" data-catalog-results>
           <CatalogCard v-for="piece in visible" :key="piece.id" :piece="piece" :data-flip-id="piece.id" variant="catalog" />
         </div>
-        <StreetEmptyState v-else class="catalog-empty" icon="ph:magnifying-glass" :title="t(categoryError ? 'publicCategories.unavailable' : 'collections.empty')" :description="source.length ? t('shop.emptyFilters') : undefined" data-catalog-results>
-          <StreetTextLink v-if="source.length || category" :to="source.length ? route.path : storefront.collections">{{ t(source.length ? 'shop.reset' : 'navigation.allPieces') }}</StreetTextLink>
-        </StreetEmptyState>
-        <nav v-if="pages > 1" class="catalog-pagination" :aria-label="t('commerce.pagination')">
+        <ShopCatalogState v-else-if="catalogState === 'loading'" state="loading" data-catalog-results />
+        <ShopCatalogState v-else :state="catalogState" :has-categories="Boolean(categories?.length)" data-catalog-results>
+          <StreetButton v-if="catalogState === 'failure'" size="small" @click="retryCatalog">{{ t('catalogStates.failure.action') }}</StreetButton>
+          <StreetButton v-else-if="catalogState === 'filters'" size="small" @click="resetEmptyFilters">{{ t('catalogStates.resetFilters') }}</StreetButton>
+          <NuxtLink v-else-if="catalogState === 'category'" :to="storefront.collections" class="street-action" data-size="small">
+            {{ t('catalogStates.category.action') }} <Icon name="ph:arrow-up-right" aria-hidden="true" />
+          </NuxtLink>
+          <NuxtLink v-else :to="{ path: storefront.home, hash: categories?.length ? '#home-categories' : undefined }" class="street-action" data-size="small">
+            {{ t(categories?.length ? 'catalogStates.catalog.action' : 'catalogStates.catalog.home') }}
+          </NuxtLink>
+          <template #discovery>
+            <nav v-if="catalogState === 'catalog' && categories?.length" class="catalog-discovery" :aria-label="t('collections.navigation')">
+              <ul><li v-for="item in categories" :key="item.id"><NuxtLink :to="categoryHref(item)">{{ item.name }}</NuxtLink></li></ul>
+            </nav>
+          </template>
+        </ShopCatalogState>
+        <nav v-if="catalogState === 'results' && pages > 1" class="catalog-pagination" :aria-label="t('commerce.pagination')">
           <NuxtLink v-if="page > 1" :to="pageLink(page - 1)" aria-current="false" :aria-label="t('collections.previousPage')"><Icon name="ph:arrow-left-bold" aria-hidden="true" /></NuxtLink>
           <button v-else type="button" disabled :aria-label="t('collections.previousPage')"><Icon name="ph:arrow-left-bold" aria-hidden="true" /></button>
           <template v-for="number in numbers" :key="number">
@@ -372,11 +416,13 @@ watch(() => route.query.page, () => {
 <style scoped>
 .catalog-page { --catalog-header:7rem; --catalog-sticky-top:calc(var(--catalog-header) + 1rem); background:var(--street-cream); color:var(--street-text); }
 .catalog-layout { padding-block:clamp(1rem,2.8vw,2.25rem) clamp(3rem,6vw,5rem); }
+.catalog-layout:has([data-catalog-state='category']) { padding-block:clamp(.25rem,1.5vw,1.25rem) clamp(1rem,3.25vw,2.75rem); }
 .catalog-commercial { min-width:0; }
 .catalog-sidebar { display:none; }
 .catalog-toolbar { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:.45rem .75rem; min-height:48px; margin-bottom:.8rem; scroll-margin-top:var(--catalog-sticky-top); }
 .catalog-toolbar p { font:800 clamp(.83rem,1.22vw,1.02rem)/1.2 var(--street-font-body); }
 .catalog-toolbar-actions { display:flex; flex-wrap:wrap; align-items:center; gap:.4rem; }
+.catalog-toolbar-actions:only-child { margin-inline-start:auto; }
 .catalog-filter-trigger { display:inline-flex; align-items:center; justify-content:center; gap:.38rem; min-height:44px; padding-inline:.6rem; border-radius:.6rem; background:var(--street-black); color:var(--street-cream); font:750 .78rem/1.2 var(--street-font-body); }
 .catalog-filter-trigger:hover { background:#2a2a2e; }
 .catalog-filter-trigger span,.catalog-filter-header h2 span,.catalog-draft-count { display:inline-grid; place-items:center; min-width:1.25rem; min-height:1.25rem; padding-inline:.2rem; border-radius:1rem; background:var(--street-accent); color:var(--street-black); font:800 .7rem/1 var(--street-font-body); }
@@ -386,7 +432,9 @@ watch(() => route.query.page, () => {
 .catalog-chips button:hover { background:#ffdac1; }
 .catalog-chips .catalog-reset { background:transparent; text-decoration:underline; text-underline-offset:.2em; }
 .catalog-products { position:relative; display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:clamp(1rem,2.35vw,2rem) clamp(.55rem,1.6vw,1.35rem); }
-.catalog-empty { padding-block:2.7rem; }
+.catalog-discovery ul { display:flex; justify-content:center; flex-wrap:wrap; gap:.4rem; margin-top:.9rem; }
+.catalog-discovery a { display:flex; align-items:center; min-height:44px; padding:.35rem .7rem; color:var(--street-text); background:var(--street-surface-subtle); border-radius:var(--street-radius); font-size:var(--street-type-small); }
+.catalog-discovery a:hover { background:var(--street-accent-soft); }
 .catalog-pagination { display:flex; flex-wrap:wrap; align-items:center; justify-content:center; gap:.3rem; margin-top:1.7rem; }
 .catalog-pagination > :is(a,button,span) { display:grid; place-items:center; min-width:44px; min-height:44px; border-radius:.6rem; background:var(--street-surface-subtle); font-weight:750; }
 .catalog-pagination [aria-current=page] { background:var(--street-accent); color:var(--street-black); }

@@ -1499,6 +1499,24 @@
     "count": "Aucun résultat | {count} résultat | {count} résultats",
     "empty": "Essayez un autre nom ou une catégorie."
   },
+  "catalogStates": {
+    "category": { "title": "Cette collection est encore vide", "copy": "Explore les autres collections pour découvrir les pièces de la boutique.", "action": "Explorer la boutique" },
+    "catalog": { "title": "La sélection du moment", "copy": "La boutique ne propose aucune pièce pour le moment. Tu peux parcourir nos collections.", "copyWithoutCategories": "Aucune pièce à découvrir pour le moment.", "action": "Voir les catégories", "home": "Revenir à l’accueil", "banner": "Découvre les univers de la boutique SneakLab." },
+    "search": { "title": "Aucun résultat pour cette recherche", "copy": "Essaie un autre nom de produit ou une autre catégorie." },
+    "filters": { "title": "Aucune pièce avec ces filtres", "copy": "Retire un filtre ou réinitialise-les pour retrouver la sélection." },
+    "selection": { "title": "Rien à découvrir dans cette sélection", "copy": "Retrouve les autres pièces de la boutique.", "action": "Voir toute la sélection" },
+    "failure": { "title": "Le catalogue est momentanément inaccessible", "copy": "Réessaie pour retrouver les pièces de la boutique.", "action": "Réessayer" },
+    "loading": { "title": "Chargement des pièces…" },
+    "loadingCategories": "Chargement des catégories…",
+    "resetFilters": "Réinitialiser les filtres"
+  },
+  "storeEditorial": {
+    "eyebrow": "L’esprit SneakLab",
+    "headline": "À chacun",
+    "accent": "son style.",
+    "copy": "Des idées pour composer des tenues qui te ressemblent, jour après jour.",
+    "browse": "Explorer les collections"
+  },
   "collections": {
     "filters": "Filtres",
     "categoryFilter": "Catégories",

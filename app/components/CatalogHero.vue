@@ -3,7 +3,7 @@ import type { PublicCategory } from '~~/shared/category'
 import { homeCampaigns } from '~/data/home-campaigns'
 import { storefront } from '~/data/storefront'
 
-defineProps<{ title: string; description: string; category?: PublicCategory }>()
+defineProps<{ title: string; description?: string; category?: PublicCategory }>()
 const { t } = useI18n()
 </script>
 
@@ -19,7 +19,7 @@ const { t } = useI18n()
       <div class="catalog-hero-copy">
         <p data-catalog-copy class="catalog-kicker">{{ t('brand') }} <span>{{ t('footer.collections') }}</span></p>
         <h1 data-catalog-copy>{{ title }}</h1>
-        <p data-catalog-copy class="catalog-description">{{ description }}</p>
+        <p v-if="description" data-catalog-copy class="catalog-description">{{ description }}</p>
       </div>
       <div class="catalog-hero-art" :data-category="category?.previewKey" aria-hidden="true">
         <span class="catalog-sweep" data-catalog-art />

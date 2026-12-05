@@ -2,7 +2,8 @@
 const props = withDefaults(defineProps<{
   state: 'category' | 'catalog' | 'search' | 'filters' | 'selection' | 'failure' | 'loading'
   compact?: boolean
-}>(), { compact: false })
+  hasCategories?: boolean
+}>(), { compact: false, hasCategories: true })
 const { t } = useI18n()
 const icons = {
   category: 'ph:package',
@@ -14,6 +15,9 @@ const icons = {
   loading: 'ph:circle-notch',
 }
 const title = computed(() => t('catalogStates.' + props.state + '.title'))
+const description = computed(() => t(props.state === 'catalog' && !props.hasCategories
+  ? 'catalogStates.catalog.copyWithoutCategories'
+  : 'catalogStates.' + props.state + '.copy'))
 </script>
 
 <template>
@@ -21,7 +25,7 @@ const title = computed(() => t('catalogStates.' + props.state + '.title'))
     <div class="catalog-state-copy" :role="state === 'failure' ? 'alert' : 'status'">
       <span class="catalog-state-symbol"><Icon :name="icons[state]" aria-hidden="true" /></span>
       <component :is="compact || state === 'loading' ? 'p' : 'h2'" class="catalog-state-title">{{ title }}</component>
-      <p v-if="state !== 'loading'" class="catalog-state-description">{{ t('catalogStates.' + state + '.copy') }}</p>
+      <p v-if="state !== 'loading'" class="catalog-state-description">{{ description }}</p>
     </div>
     <div v-if="$slots.default" class="catalog-state-actions"><slot /></div>
     <slot name="discovery" />

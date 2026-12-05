@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { gsap } from 'gsap'
-import { pieceMatchesCategory } from '~/composables/useShopCatalog'
+import { isCatalogRequestPending, pieceMatchesCategory, useCatalogRetry } from '~/composables/useShopCatalog'
 import { storefront } from '~/data/storefront'
 import { categoryHref } from '~~/shared/category'
 
@@ -8,9 +8,9 @@ const { t, pieceName, pieceDescription, pieceAlt, formatPrice } = useShopText()
 const { $gsap } = useNuxtApp()
 const trigger = useTemplateRef<HTMLButtonElement>('trigger')
 const resultsBody = useTemplateRef<HTMLElement>('resultsBody')
-const { data: categories } = useShopCategories()
+const { data: categories, status: categoryStatus, error: categoryError, refresh: refreshCategories } = useShopCategories()
 const discovery = computed(() => (categories.value ?? []).slice(0, 5))
-const { data: products } = useShopCatalog()
+const { data: products, status: catalogStatus, error: catalogError, refresh: refreshCatalog } = useShopCatalog()
 let motion: gsap.Context | undefined
 let reducedMotion: MediaQueryList | undefined
 let closing = false
@@ -48,6 +48,22 @@ const catalog = computed(() => (products.value?.products ?? []).flatMap(piece =>
   }
 }))
 const results = computed(() => catalog.value.filter(entry => terms.value.every(term => entry.searchText.includes(term))))
+const { retrying, retry } = useCatalogRetry(
+  () => categoryError.value ? refreshCategories() : undefined,
+  () => catalogError.value ? refreshCatalog() : undefined,
+)
+const searchState = computed(() => {
+  if (retrying.value) return 'loading'
+  if (catalogError.value || categoryError.value) return 'failure'
+  if (isCatalogRequestPending(products.value, catalogStatus.value) || isCatalogRequestPending(categories.value, categoryStatus.value)) return 'loading'
+  if (results.value.length) return 'results'
+  if (!catalog.value.length) return 'catalog'
+  return 'search'
+})
+async function retrySearch() {
+  await retry()
+  if (expanded.value) field.value?.focus()
+}
 
 
 function animate(element: Element, from: gsap.TweenVars | undefined, to: gsap.TweenVars, done?: () => void) {
@@ -211,10 +227,10 @@ watch(() => terms.value.length > 0, () => {
           <div v-show="isMobile || expanded" id="shop-search-content" class="search-content" :aria-label="t('search.title')" role="region">
             <div v-if="!terms.length" class="search-categories">
               <div class="search-section-heading">
-                <p>{{ t('modern.searchCategories') }}</p>
+                <p v-if="discovery.length">{{ t('modern.searchCategories') }}</p>
                 <NuxtLink :to="storefront.collections" @click="close(true)">{{ t('navigation.allPieces') }} <Icon name="ph:arrow-up-right" aria-hidden="true" /></NuxtLink>
               </div>
-              <ul>
+              <ul v-if="discovery.length">
                 <li v-for="category in discovery" :key="category.id">
                   <NuxtLink :to="categoryHref(category)" @click="close(true)">
                     <img v-if="isMobile && category.image" :src="category.image" alt="" width="30" height="25">
@@ -224,8 +240,8 @@ watch(() => terms.value.length > 0, () => {
               </ul>
             </div>
             <div ref="resultsBody">
-              <p class="search-status" role="status">{{ terms.length ? t('search.count', results.length) : results.length ? t('shop.searchSuggestions') : '' }}</p>
-              <ul v-if="results.length" class="search-results">
+              <p v-if="searchState === 'results'" class="search-status" role="status">{{ terms.length ? t('search.count', results.length) : t('shop.searchSuggestions') }}</p>
+              <ul v-if="searchState === 'results'" class="search-results">
                 <li v-for="{ piece, name, category } in (terms.length ? results : results.slice(0, 3))" :key="piece.id">
                   <NuxtLink class="search-result" :to="`${storefront.products}/${piece.slug}`" @click="close(true)">
                     <img :src="piece.images[0]" alt="" width="52" height="52" loading="lazy">
@@ -237,11 +253,14 @@ watch(() => terms.value.length > 0, () => {
                   </NuxtLink>
                 </li>
               </ul>
-              <div v-else-if="terms.length" class="search-empty">
-                <span><Icon name="ph:magnifying-glass-minus" aria-hidden="true" /></span>
-                <p>{{ t('search.empty') }}</p>
-                <button type="button" @click="clearQuery">{{ t('search.clear') }} <Icon name="ph:arrow-counter-clockwise" aria-hidden="true" /></button>
-              </div>
+              <ShopCatalogState v-else-if="searchState === 'loading'" state="loading" compact />
+              <ShopCatalogState v-else :state="searchState" :has-categories="Boolean(discovery.length)" compact>
+                <StreetButton v-if="searchState === 'failure'" size="small" @click="retrySearch">{{ t('catalogStates.failure.action') }}</StreetButton>
+                <StreetButton v-else-if="searchState === 'search'" variant="secondary" size="small" @click="clearQuery">{{ t('search.clear') }}</StreetButton>
+                <NuxtLink v-else :to="discovery.length ? storefront.collections : storefront.home" class="street-action" data-size="small" @click="close(true)">
+                  {{ t(discovery.length ? 'catalogStates.catalog.action' : 'catalogStates.catalog.home') }}
+                </NuxtLink>
+              </ShopCatalogState>
             </div>
           </div>
         </Transition>
@@ -285,9 +304,6 @@ watch(() => terms.value.length > 0, () => {
 .search-result:is(:hover,:focus-visible) .search-result-arrow { translate:2px -2px; color:var(--street-accent-ink); }
 .search-result:active,.search-categories li > a:active { background:var(--street-accent-soft); }
 .search-content :focus-visible,.search-icon-button:focus-visible { outline:2px solid var(--street-focus); outline-offset:-2px; }
-.search-empty { min-height:9rem; padding:1.1rem .5rem; display:grid; justify-items:center; align-content:center; gap:.4rem; text-align:center; font-size:.9rem; }
-.search-empty > span { display:grid; place-items:center; width:44px; height:44px; border-radius:50%; color:var(--street-accent-ink); background:var(--street-surface-subtle); font-size:1.35rem; }
-.search-empty button { display:flex; align-items:center; justify-content:center; gap:.4rem; min-height:44px; padding-inline:.55rem; color:var(--street-accent-ink); font-size:.8rem; font-weight:700; }
 .search-mobile { position:fixed; inset:var(--search-top,0px) 0 auto; margin:0; width:100%; max-width:none; height:var(--search-height,100dvh); max-height:none; padding:0; background:var(--street-black); color:var(--street-text); }
 .search-mobile[open] { display:block; }
 .search-mobile::backdrop { background:var(--street-black); }

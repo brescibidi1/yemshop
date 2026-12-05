@@ -30,10 +30,7 @@ export async function readLookRows(db: LookDatabase, options: { publicOnly?: boo
     if (options.id) query = query.eq('id', options.id)
     const { data, error } = await query.range(offset, offset + page - 1)
     if (error || !data) {
-      if (options.publicOnly) {
-        if (error && !['42P01', 'PGRST205'].includes(error.code)) console.error('Unable to read storefront looks', error.code)
-        return []
-      }
+      if (options.publicOnly) console.error('Unable to read storefront looks', error?.code ?? 'missing response')
       studioError(503, 'look_load_failed')
     }
     rows.push(...data as LookRow[])
