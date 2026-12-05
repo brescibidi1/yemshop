@@ -1,16 +1,11 @@
-import { createError, defineEventHandler, getHeader, getRouterParam, readBody, setResponseHeader } from 'h3'
-import { activationLinkOwner, adminAccess, adminClient, adminFlow, adminIdentity, adminOrigin, admitAdminSession, allowAdminRecovery, authError, clearAdminFlow, clearAdminLink, clearAdminSession, hasAdminSession, invalidateAdminSessions, pendingAdminLink, setAdminFlow } from '../../../utils/admin-auth'
+import { createError, defineEventHandler, getRouterParam, readBody, setResponseHeader } from 'h3'
+import { activationLinkOwner, adminAccess, adminClient, adminFlow, adminIdentity, admitAdminSession, allowAdminRecovery, authError, clearAdminFlow, clearAdminLink, clearAdminSession, hasAdminSession, invalidateAdminSessions, pendingAdminLink, requireAdminOrigin, setAdminFlow } from '../../../utils/admin-auth'
 
 import { ADMIN_PASSWORD_MIN, validAdminEmail } from '~~/shared/admin-validation'
 
 export default defineEventHandler(async (event) => {
   setResponseHeader(event,'Cache-Control','private, no-store')
-  const origin = getHeader(event,'origin')
-  const trustedOrigin = adminOrigin(event)
-  if (!trustedOrigin) console.warn('Admin Auth: trusted origin missing or invalid')
-  if (!origin || origin !== trustedOrigin) {
-    throw createError({statusCode:403,statusMessage:'invalid_origin'})
-  }
+  const trustedOrigin = requireAdminOrigin(event)
 
   const action = getRouterParam(event,'action')
   const allowed = ['login','logout','forgot','verify','activate','reset']
@@ -22,8 +17,13 @@ export default defineEventHandler(async (event) => {
   const client = adminClient(event)
 
   if (action === 'logout') {
-    const { error } = await client.auth.signOut({scope:'local'})
-    if (error && error.name !== 'AuthSessionMissingError') authError(error,'invalid_session')
+    const { data: { session }, error: readError } = await client.auth.getSession()
+    if (readError && readError.name !== 'AuthSessionMissingError' && readError.code !== 'refresh_token_not_found') authError(readError, 'invalid_session')
+    if (session) {
+      const { error } = await client.auth.admin.signOut(session.access_token, 'local')
+      if (error && error.code !== 'session_not_found') authError(error, 'invalid_session')
+    }
+    clearAdminSession(event)
     clearAdminFlow(event)
     clearAdminLink(event)
     return {ok:true}

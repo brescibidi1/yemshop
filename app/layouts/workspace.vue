@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { gsap } from 'gsap'
-import type { AdminSession } from '~~/shared/admin-validation'
+import { useWorkspaceAccount } from '~/composables/useWorkspaceAccount'
 import { workspaceDestinationIcons } from '~~/shared/workspace-navigation-icons'
 
 const { t } = useI18n()
@@ -23,13 +23,8 @@ const mobileDestinations = computed(() => [
   { to: '/admin/produits', label: t('workspace.products') },
 ])
 
-const account = useState<AdminSession['account']>('workspace-account')
+const { account, logout, signingOut, logoutError } = useWorkspaceAccount()
 const accountName = computed(() => account.value?.name || t('workspace.adminRole'))
-const initials = computed(() => {
-  const name = account.value?.name?.trim() || account.value?.email?.split('@')[0]
-  return name?.split(/[\s._-]+/).filter(Boolean).slice(0, 2)
-    .map(part => Array.from(part)[0]).join('').toLocaleUpperCase('fr')
-})
 
 const layerKind = ref<'rail' | 'account' | 'more'>('more')
 const layerOpen = ref(false)
@@ -39,8 +34,6 @@ const desktopLayer = computed(() => layerKind.value === 'rail')
 const moreOpen = computed(() => layerOpen.value && layerKind.value === 'more')
 const dockIndex = computed(() => moreActive.value || moreOpen.value ? 2 : active('/admin/produits') ? 1 : 0)
 const sheetLinks = computed(() => layerKind.value === 'more' ? [settings.value, profile.value, storeLink.value] : [profile.value, storeLink.value])
-const signingOut = ref(false)
-const logoutError = ref(false)
 
 const root = useTemplateRef<HTMLElement>('root')
 const rail = useTemplateRef<HTMLElement>('rail')
@@ -82,21 +75,6 @@ function openLayer(kind: typeof layerKind.value, event: MouseEvent) {
   layerKind.value = kind
   logoutError.value = false
   layerOpen.value = true
-}
-
-async function logout() {
-  if (signingOut.value) return
-  signingOut.value = true
-  logoutError.value = false
-  try {
-    await $fetch('/api/admin/auth/logout', { method: 'POST', body: {} })
-    account.value = undefined
-    await navigateTo('/admin/connexion', { replace: true })
-  } catch {
-    logoutError.value = true
-  } finally {
-    signingOut.value = false
-  }
 }
 
 onMounted(() => {
@@ -148,8 +126,7 @@ onUnmounted(() => {
             :aria-expanded="layerOpen && desktopLayer" :aria-controls="layerId" :aria-label="t('workspace.accountOptions')"
             @pointerenter="showTooltip($event, t('workspace.account'))" @pointerleave="dismissTooltip"
             @focus="showTooltip($event, t('workspace.account'))" @blur="dismissTooltip" @click="openLayer('rail', $event)">
-            <span v-if="initials" class="workspace-avatar" aria-hidden="true">{{ initials }}</span>
-            <Icon v-else :name="destinationIcon(profile.to, active(profile.to))" mode="svg" aria-hidden="true" />
+            <AdminAccountAvatar :account="account" />
           </button>
         </div>
       </nav>
@@ -178,8 +155,7 @@ onUnmounted(() => {
         <button type="button" class="workspace-mobile-account" aria-haspopup="dialog"
           :aria-expanded="layerOpen && layerKind === 'account'" :aria-controls="layerId"
           :aria-label="t('workspace.accountOptions')" @click="openLayer('account', $event)">
-          <span v-if="initials" class="workspace-avatar" aria-hidden="true">{{ initials }}</span>
-          <Icon v-else name="solar:user-circle-linear" mode="svg" aria-hidden="true" />
+          <AdminAccountAvatar :account="account" />
         </button>
       </header>
       <main id="workspace-main" class="workspace-main"><slot /></main>
@@ -204,10 +180,7 @@ onUnmounted(() => {
     <AdminWorkspaceLayer v-model="layerOpen" v-model:anchor="anchor" :label="layerId" appearance="shell" class="workspace-shell-layer"
       :desktop="desktopLayer" :above="false" :title="t(layerKind === 'more' ? 'workspace.more' : 'workspace.account')">
       <div class="workspace-layer-identity">
-        <span class="workspace-avatar" aria-hidden="true">
-          <template v-if="initials">{{ initials }}</template>
-          <Icon v-else name="solar:user-circle-linear" mode="svg" />
-        </span>
+        <AdminAccountAvatar :account="account" />
         <div>
           <strong>{{ accountName }}</strong>
           <span v-if="account?.email">{{ account.email }}</span>

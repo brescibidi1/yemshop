@@ -1,8 +1,9 @@
 import { createServerClient } from '@supabase/ssr'
 import { createClient, type AuthError, type Session } from '@supabase/supabase-js'
-import { createError, deleteCookie, getCookie, getRequestURL, parseCookies, setCookie, setResponseHeader, type H3Event } from 'h3'
+import { createError, deleteCookie, getCookie, getHeader, getRequestURL, parseCookies, setCookie, setResponseHeader, type H3Event } from 'h3'
 import { useRuntimeConfig } from '#imports'
 import type { AdminSession } from '~~/shared/admin-validation'
+import { readAvatarVersion } from './admin-avatar'
 
 type Flow = 'invite' | 'recovery'
 type LinkType = Flow | 'activation'
@@ -38,6 +39,13 @@ export function adminClient(event: H3Event) {
   })
 }
 
+export function detachedAuthClient(event: H3Event) {
+  const config = authConfig(event)
+  return createClient(config.supabaseUrl, config.supabasePublishableKey, {
+    auth: { autoRefreshToken: false, persistSession: false, detectSessionInUrl: false },
+  })
+}
+
 export function privilegedClient(event: H3Event) {
   const config = authConfig(event)
   return createClient(config.supabaseUrl, config.supabaseSecretKey, {
@@ -67,9 +75,9 @@ export async function hasAdminSession(event: H3Event, id: string, sessionId: str
   return await adminRpc(event, 'admin_session_active', {account_id:id, auth_session_id:sessionId}) === true
 }
 
-export async function requireAdminSession(event: H3Event) {
-  const identity = await adminIdentity(adminClient(event))
-  if (!identity || !await hasAdminSession(event, identity.user.id, identity.sessionId)) {
+export async function requireAdminSession(event: H3Event, client = adminClient(event)) {
+  const identity = await adminIdentity(client)
+  if (!identity || await adminFlow(event, identity.sessionId) === 'recovery' || !await hasAdminSession(event, identity.user.id, identity.sessionId)) {
     throw createError({statusCode:403,statusMessage:'access_denied'})
   }
   return identity
@@ -190,8 +198,20 @@ export async function readAdminSession(event: H3Event): Promise<AdminSession> {
   const flow = (marker === 'invite' && access === 'pending') || (marker === 'recovery' && access === 'active') ? marker : null
   const authorized = marker !== 'recovery' && await hasAdminSession(event,identity.user.id,identity.sessionId)
   const name = identity.user.user_metadata.display_name
-  const account = authorized ? { name:typeof name === 'string' ? name.trim().slice(0,100) : '', email:identity.user.email ?? '' } : undefined
+  const account = authorized ? {
+    name: typeof name === 'string' ? name.trim().slice(0, 100) : '',
+    email: identity.user.email ?? '',
+    avatarVersion: await readAvatarVersion(privilegedClient(event), identity.user.id),
+  } : undefined
   return { authorized, flow, email:flow === 'invite' ? identity.user.email ?? null : null, pending, account }
+}
+
+export function requireAdminOrigin(event: H3Event) {
+  const trustedOrigin = adminOrigin(event)
+  if (!trustedOrigin || getHeader(event, 'origin') !== trustedOrigin) {
+    throw createError({ statusCode: 403, statusMessage: 'invalid_origin' })
+  }
+  return trustedOrigin
 }
 
 export function adminOrigin(event: H3Event) {

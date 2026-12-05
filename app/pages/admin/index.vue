@@ -1,13 +1,13 @@
 <script setup lang="ts">
+import { useWorkspaceAccount } from '~/composables/useWorkspaceAccount'
 import type { gsap } from 'gsap'
 import type { WorkspaceDashboard, WorkspaceProduct } from '~~/shared/admin-workspace'
 import { formattedStorePhone } from '~~/shared/store-settings'
-import type { AdminSession } from '~~/shared/admin-validation'
 
 definePageMeta({ layout: 'workspace', middleware: 'admin' })
 
 const { t } = useI18n()
-const account = useState<AdminSession['account']>('workspace-account')
+const { account } = useWorkspaceAccount()
 const event = useRequestEvent()
 const { data, error, pending, refresh } = await useAsyncData('workspace-dashboard', async (_, { signal }) => {
   if (import.meta.server && event?.context.readWorkspaceDashboard) {

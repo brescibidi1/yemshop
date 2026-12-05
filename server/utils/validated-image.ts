@@ -27,14 +27,16 @@ export async function boundedMediaBody(event: H3Event, limit = productMedia.uplo
   return Buffer.concat(chunks, size)
 }
 
-export async function optimizeCatalogImage(input: Buffer) {
+export async function optimizeCatalogImage(input: Buffer, options?: { size: number; minSize: number; fit: 'cover' }) {
   let encoded: Buffer
   try {
     const decoder = sharp(input, { failOn: 'warning', limitInputPixels: productMedia.pixels })
     const metadata = await decoder.metadata()
     if ((metadata.pages ?? 1) !== 1 || !['jpeg', 'png', 'webp'].includes(metadata.format ?? '')) studioError(415, 'invalidMedia')
+    if (options && Math.min(metadata.width ?? 0, metadata.height ?? 0) < options.minSize) studioError(415, 'invalidMedia')
+    const dimension = options?.size ?? productMedia.dimension
     encoded = await decoder.rotate().resize({
-      width: productMedia.dimension, height: productMedia.dimension, fit: 'inside', withoutEnlargement: true,
+      width: dimension, height: dimension, fit: options?.fit ?? 'inside', withoutEnlargement: true,
     }).webp({ quality: Math.round(productMedia.quality * 100) }).toBuffer()
   } catch {
     studioError(415, 'invalidMedia')

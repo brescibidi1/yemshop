@@ -15,6 +15,9 @@ const screen = String(route.params.screen)
 const mode = screen === 'connexion' ? 'login' : screen === 'inscription' ? 'activate'
   : screen === 'mot-de-passe-oublie' ? 'forgot' : screen === 'nouveau-mot-de-passe' ? 'reset' : 'verify'
 const getSession = useAdminSession()
+const accountNotice = useState<'passwordChanged' | 'passwordChangedPartial' | undefined>('admin-account-notice')
+const loginNotice = mode === 'login' ? accountNotice.value : undefined
+accountNotice.value = undefined
 const guest = {authorized:false,flow:null,email:null,pending:null} as const
 const { data: session, error: sessionError, refresh: refreshSession, status: sessionStatus } = await useAsyncData('admin-access-' + mode, async () => {
   if (mode === 'forgot') return guest
@@ -186,6 +189,9 @@ onUnmounted(() => { motion?.revert(); clearInterval(timer) })
       <p class="sr-only" role="status">
         {{ pending ? t('admin.actions.' + mode + 'Pending') : '' }}
       </p>
+      <div v-if="loginNotice" class="access-context" :data-tone="loginNotice === 'passwordChanged' ? 'positive' : 'warning'" role="status">
+        <Icon :name="loginNotice === 'passwordChanged' ? 'solar:check-circle-bold-duotone' : 'solar:danger-triangle-bold-duotone'" mode="svg" aria-hidden="true" />{{ t('adminAccount.' + loginNotice) }}
+      </div>
       <form v-if="isForm" ref="form" novalidate class="access-form" :aria-busy="pending" @submit.prevent="send">
         <AdminAccessField v-if="mode === 'activate'" v-model="details.name" name="name" :label="t('admin.name')" autocomplete="name" icon="solar:user-linear" :error="submitted ? fields.name : ''" />
         <AdminAccessField v-if="['login','activate','forgot'].includes(mode)" v-model="details.email" name="email" type="email" :label="t('admin.email')" :autocomplete="mode === 'forgot' ? 'email' : 'username'" icon="solar:letter-linear" :readonly="mode === 'activate'" :error="submitted ? fields.email : ''" />

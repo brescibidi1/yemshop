@@ -24,7 +24,8 @@ const studioIcons = [
   'star-linear', 'star-bold-duotone', 'pen-bold-duotone', 'gallery-bold-duotone', 'widget-2-bold-duotone',
 ]
 const productDetailIcons = ['upload-linear', 'layers-linear', 'calendar-linear', 'calculator-linear', 'tag-bold-duotone', 'menu-dots-bold-duotone']
-const adminIcons = [...accessIcons, ...workspaceNavigationIcons, ...overviewIcons, ...categoryIcons, ...inventoryIcons, ...studioIcons, ...productDetailIcons]
+const accountIcons = ['shield-keyhole-bold-duotone', 'user-id-bold-duotone', 'monitor-linear']
+const adminIcons = [...accountIcons, ...accessIcons, ...workspaceNavigationIcons, ...overviewIcons, ...categoryIcons, ...inventoryIcons, ...studioIcons, ...productDetailIcons]
 
 export default defineNuxtConfig({
   compatibilityDate: '2025-07-15',

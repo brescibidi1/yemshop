@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { gsap } from 'gsap'
 
-const props = defineProps<{ title: string; label: string; desktop: boolean; above: boolean; center?: boolean; variant?: 'options' | 'filters'; appearance?: 'shell' }>()
+const props = defineProps<{ title: string; label: string; desktop: boolean; above: boolean; center?: boolean; beforeClose?: () => boolean; variant?: 'options' | 'filters'; appearance?: 'shell' }>()
 const open = defineModel<boolean>({ required:true })
 const anchor = defineModel<HTMLElement | null>('anchor', { required:true })
 const id = useId()
@@ -59,6 +59,10 @@ function position() {
 }
 
 function close(restore = false) {
+  if (props.beforeClose && !props.beforeClose()) {
+    panel.value?.style.removeProperty('--layer-drag-y')
+    return
+  }
   const trigger = anchor.value
   const finish = () => {
     exitTween = undefined

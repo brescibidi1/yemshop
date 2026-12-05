@@ -1,6 +1,6 @@
 <script setup lang="ts">
 const value = defineModel<string>({ required:true })
-const props = defineProps<{ label:string; name:string; type?:string; autocomplete?:string; icon:string; error?:string; readonly?:boolean; hintId?:string }>()
+const props = defineProps<{ label:string; name:string; type?:string; autocomplete?:string; icon:string; error?:string; readonly?:boolean; hintId?:string; maxlength?:number }>()
 const { t } = useI18n()
 const input = useTemplateRef<HTMLInputElement>('input')
 const show = ref(false)
@@ -31,7 +31,7 @@ async function toggle(event: MouseEvent) {
         :autocomplete="autocomplete" :inputmode="type === 'email' ? 'email' : undefined"
         :autocapitalize="type === 'email' || type === 'password' ? 'none' : 'words'"
         :spellcheck="type === 'email' || type === 'password' ? false : undefined"
-        :readonly="readonly" :maxlength="type === 'email' ? 254 : 256"
+        :readonly="readonly" :maxlength="maxlength ?? (type === 'email' ? 254 : 256)"
         :aria-invalid="!!error || undefined" :aria-describedby="description" required>
       <button v-if="type === 'password'" type="button" class="visibility" :aria-label="t(show ? 'admin.hide' : 'admin.show')" :aria-pressed="show" @mousedown.prevent @click="toggle">
         <Icon :name="visibilityIcon" mode="svg" aria-hidden="true" />

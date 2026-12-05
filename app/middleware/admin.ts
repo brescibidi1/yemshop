@@ -1,5 +1,7 @@
+import { useWorkspaceAccount } from '~/composables/useWorkspaceAccount'
+
 export default defineNuxtRouteMiddleware(async () => {
-  const account = useState<import('~~/shared/admin-validation').AdminSession['account']>('workspace-account')
+  const { account, clearAccount } = useWorkspaceAccount()
   try {
     const session = await useAdminSession()()
     if (session.authorized) {
@@ -7,6 +9,6 @@ export default defineNuxtRouteMiddleware(async () => {
       return
     }
   } catch { /* Fail closed if the session service cannot verify access. */ }
-  account.value = undefined
+  clearAccount()
   return navigateTo('/admin/connexion', {replace:true})
 })
