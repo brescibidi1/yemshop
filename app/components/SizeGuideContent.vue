@@ -14,7 +14,12 @@ const store = useStorefrontSettings()
 const contact = computed(() => whatsapp.value
   ? whatsapp.value + '?text=' + encodeURIComponent(t(props.product ? 'assistance.guide.productMessage' : 'assistance.guide.message', { product: props.product }))
   : '')
-const counts = { sneakers: 4, heels: 3, shirts: 3, caps: 3 }
+const illustrations = {
+  sneakers: { file: 'sneakers', height: 601, steps: 4 },
+  heels: { file: 'heels', height: 640, steps: 3 },
+  shirts: { file: 'tshirt', height: 640, steps: 3 },
+  caps: { file: 'cap', height: 640, steps: 3 },
+} satisfies Record<SizeGuideSection, { file: string; height: number; steps: number }>
 let motion: gsap.Context | undefined
 
 function switchTab(event: KeyboardEvent) {
@@ -28,11 +33,14 @@ function switchTab(event: KeyboardEvent) {
   document.getElementById(tabs + '-' + section)?.focus()
 }
 
-onMounted(() => { if (root.value && $gsap) motion = $gsap.context(() => {}, root.value) })
+onMounted(() => {
+  if (root.value && $gsap) motion = $gsap.context(() => {}, root.value)
+  panel.value?.querySelectorAll<HTMLImageElement>('img[data-illustration]').forEach(image => { void image.decode().catch(() => {}) })
+})
 watch(selected, () => {
-  const target = panel.value?.querySelector('.size-guide-instructions')
-  if (target && motion && matchMedia('(prefers-reduced-motion: no-preference)').matches) {
-    motion.add(() => $gsap.from(target, { opacity: .64, y: 4, duration: .2, overwrite: true, clearProps: 'opacity,transform' }))
+  const image = panel.value?.querySelector<HTMLImageElement>('[data-illustration="' + selected.value + '"]')
+  if (image?.complete && image.naturalWidth && motion && matchMedia('(prefers-reduced-motion: no-preference)').matches) {
+    motion.add(() => $gsap.fromTo(image, { opacity: .8 }, { opacity: 1, duration: .18, ease: 'power1.out', overwrite: true, clearProps: 'opacity' }))
   }
 }, { flush: 'post' })
 onUnmounted(() => motion?.revert())
@@ -47,15 +55,18 @@ onUnmounted(() => motion?.revert())
       </button>
     </nav>
     <div :id="tabs + '-panel'" ref="panel" class="size-guide-grid" role="tabpanel" :aria-labelledby="tabs + '-' + selected" tabindex="0">
-      <figure class="size-guide-figure">
-        <SizeGuideDiagram :section="selected" />
-        <figcaption>{{ t('assistance.guide.caption.' + selected) }}</figcaption>
-      </figure>
+      <div class="size-guide-visual">
+        <img v-for="section in sizeGuideSections" v-show="section === selected" :key="section" :data-illustration="section"
+          :src="'/images/size-guide/' + illustrations[section].file + '.webp'" :alt="t('assistance.guide.illustration.' + section)"
+          width="960" :height="illustrations[section].height" decoding="async" :fetchpriority="section === selected ? 'auto' : 'low'">
+      </div>
       <div class="size-guide-instructions">
-        <h3>{{ t('assistance.guide.heading.' + selected) }}</h3>
-        <ol>
-          <li v-for="step in counts[selected]" :key="step">{{ t('assistance.guide.steps.' + selected + '.' + (step - 1)) }}</li>
-        </ol>
+        <div v-for="section in sizeGuideSections" :key="section" class="size-guide-steps" :data-current="section === selected">
+          <h3>{{ t('assistance.guide.heading.' + section) }}</h3>
+          <ol>
+            <li v-for="step in illustrations[section].steps" :key="step">{{ t('assistance.guide.steps.' + section + '.' + (step - 1)) }}</li>
+          </ol>
+        </div>
       </div>
     </div>
     <aside class="size-guide-help">
@@ -72,9 +83,11 @@ onUnmounted(() => motion?.revert())
 .size-guide-tabs button { min-height:44px; min-width:0; padding:.25rem; color:var(--street-text); font-size:.8rem; font-weight:750; border-radius:.42rem; }
 .size-guide-tabs button[aria-selected=true] { background:var(--street-black); color:var(--street-cream); }
 .size-guide-grid { display:grid; grid-template-columns:minmax(0, .96fr) minmax(0,1.04fr); gap:clamp(.85rem,3vw,1.75rem); align-items:center; }
-.size-guide-figure { border-radius:.55rem; background:var(--street-page); padding:.45rem .65rem .6rem; }
-.size-guide-figure :deep(svg) { max-height:230px; }
-.size-guide-figure figcaption { text-align:center; color:var(--street-text-muted); font-size:.75rem; }
+.size-guide-visual { display:grid; place-items:center; aspect-ratio:3/2; min-width:0; }
+.size-guide-visual img { grid-area:1/1; display:block; width:100%; height:auto; object-fit:contain; border-radius:var(--street-radius-media); }
+.size-guide-instructions { display:grid; }
+.size-guide-steps { grid-area:1/1; }
+.size-guide-steps[data-current="false"] { visibility:hidden; }
 .size-guide-instructions h3 { font:600 clamp(1.25rem,2.4vw,1.65rem)/1.12 var(--street-font-display); margin-bottom:.7rem; }
 .size-guide-instructions ol { display:grid; gap:.55rem; counter-reset:measure-step; }
 .size-guide-instructions li { display:grid; grid-template-columns:1.5rem 1fr; gap:.45rem; color:var(--street-text-muted); font-size:.86rem; line-height:1.45; }
@@ -83,7 +96,8 @@ onUnmounted(() => motion?.revert())
 .size-guide-help p { color:var(--street-text-muted); font-size:.82rem; }
 @media(max-width:650px) {
   .size-guide-grid { grid-template-columns:1fr; gap:.9rem; }
-  .size-guide-figure :deep(svg) { max-height:182px; }
+  .size-guide-visual { width:min(100%,27rem); justify-self:center; }
+  .size-guide-steps[data-current="false"] { display:none; }
   .size-guide-tabs button { font-size:clamp(.63rem,2.9vw,.8rem); }
 }
 </style>

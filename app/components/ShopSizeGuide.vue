@@ -2,16 +2,19 @@
 const { t } = useI18n()
 const { open, context } = useShopSizeGuide()
 const selected = ref(context.value.section)
+const visited = ref(open.value)
 const route = useRoute()
 watch(() => route.path, () => { open.value = false })
 watch(open, visible => {
-  if (visible) selected.value = context.value.section
+  if (!visible) return
+  selected.value = context.value.section
+  visited.value = true
 })
 </script>
 
 <template>
   <StreetDialog id="shop-size-guide" v-model="open" class="shop-size-guide" :title="t('footer.sizing')" :description="t('assistance.guide.intro')">
-    <SizeGuideContent v-model="selected" :product="context.product" />
+    <SizeGuideContent v-if="visited" v-model="selected" :product="context.product" />
   </StreetDialog>
 </template>
 
