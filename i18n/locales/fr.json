@@ -1537,6 +1537,15 @@
     "eyebrow": "Assistance",
     "whatsapp": "Écrire sur WhatsApp",
     "email": "Écrire par e-mail",
+    "contact": {
+      "eyebrow": "Contact et assistance",
+      "titleStart": "On est là",
+      "titleEnd": "pour toi.",
+      "intro": "Une question sur une pièce, une taille ou ta commande ? Écris-nous directement.",
+      "unavailable": "Retrouve les infos pour choisir ta taille, recevoir ta commande ou préparer un retour.",
+      "shoppingTitle": "Pour t’aider à choisir",
+      "catalog": "Découvrir les pièces"
+    },
     "guide": {
       "intro": "Prends tes mesures chez toi pour mieux choisir selon la pièce qui t’intéresse.",
       "categories": "Type de pièce",
@@ -1839,11 +1848,6 @@
     "mentions-legales": {
       "title": "Mentions légales",
       "intro": "Les informations relatives à l’éditeur et à l’hébergement de SneakLab sont en cours de préparation."
-    },
-    "contact": {
-      "title": "Nous contacter",
-      "intro": "Une question sur une taille, une pièce ou votre commande ? La boutique est basée au Bénin.",
-      "pending": "Le canal de contact de la boutique sera indiqué ici dès sa mise en service."
     },
     "faq": {
       "title": "Questions fréquentes",

@@ -3,7 +3,6 @@ export const institutionalPages = {
   confidentialite: true,
   cookies: true,
   'mentions-legales': true,
-  contact: true,
   faq: true,
 } as const
 
