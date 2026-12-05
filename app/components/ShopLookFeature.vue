@@ -77,7 +77,7 @@ watch(() => active.value?.id, () => { open.value = false })
 .shop-look-art[data-pieces='3'] a:first-child { grid-row:span 2; }
 .shop-look-art a { display:grid; min-width:0; min-height:0; place-items:center; position:relative; overflow:hidden; background:var(--street-surface-subtle); }
 .shop-look-art a:focus-visible { z-index:1; outline-offset:-4px; }
-.shop-look-art a img { position:static; object-fit:contain; object-position:center; max-height:100%; }
+.shop-look-art a img { display:block; object-fit:contain; object-position:center; }
 .shop-look-art a span { padding:.5rem; font-weight:700; text-align:center; }
 .shop-look-pieces { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); margin-top:.55rem; gap:.3rem 1rem; }
 .shop-look-pieces a { display:grid; grid-template-columns:1fr auto auto; align-items:center; gap:.55rem; border-bottom:1px solid var(--street-border); min-height:44px; padding:.25rem 0; font-size:.84rem; }
