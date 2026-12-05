@@ -1,54 +1,47 @@
 <script setup lang="ts">
 import { isInstitutionalPage } from '~/data/institutional'
+import { isLegalDocument } from '~/data/legal-documents'
 import { storefront } from '~/data/storefront'
 
 definePageMeta({
+  key: route => route.path,
   validate: route => isInstitutionalPage(route.params.information),
 })
 
 const route = useRoute()
+const { origin } = useRequestURL()
 const { t } = useI18n()
 const page = computed(() => String(route.params.information))
-const prefix = computed(() => 'institutional.' + page.value)
+const legal = computed(() => isLegalDocument(page.value) ? page.value : undefined)
+const prefix = computed(() => legal.value ? 'editorialLegal.documents.' + legal.value : 'institutional.faq')
 useSeoMeta({
-  title: () => t(prefix.value + '.title'),
+  title: () => t(prefix.value + '.title') + ' — ' + t('brand'),
   description: () => t(prefix.value + '.intro'),
   robots: 'noindex,follow',
 })
+useHead(() => ({ link: [{ rel: 'canonical', href: origin + '/' + page.value }] }))
 </script>
 
 <template>
-  <main class="institutional-page">
+  <LegalDocument v-if="legal" :document="legal" />
+  <main v-else class="institutional-page">
     <div class="street-container institutional-layout">
       <div>
         <NuxtLink to="/" class="institutional-home"><Icon name="ph:arrow-left" aria-hidden="true" />{{ t('navigation.home') }}</NuxtLink>
-        <h1>{{ t(prefix + '.title') }}</h1>
+        <h1>{{ t('institutional.faq.title') }}</h1>
       </div>
       <div class="institutional-copy">
-        <p>{{ t(prefix + '.intro') }}</p>
-        <template v-if="page === 'cookies'">
-          <section id="preferences">
-            <h2>{{ t('modern.cookiePreferences') }}</h2>
-            <p>{{ t('institutional.cookies.preferences') }}</p>
-          </section>
-          <section>
-            <h2>{{ t('institutional.cookies.storageTitle') }}</h2>
-            <p>{{ t('institutional.cookies.storage') }}</p>
-          </section>
-        </template>
-        <template v-else-if="page === 'faq'">
-          <section>
-            <h2>{{ t('institutional.faq.orderTitle') }}</h2>
-            <p>{{ t('institutional.faq.order') }}</p>
-            <NuxtLink to="/#comment-commander">{{ t('modern.howToOrder') }}</NuxtLink>
-          </section>
-          <section>
-            <h2>{{ t('institutional.faq.helpTitle') }}</h2>
-            <SizeGuideLink>{{ t('footer.sizing') }}</SizeGuideLink>
-            <NuxtLink :to="storefront.shipping">{{ t('footer.shipping') }}</NuxtLink>
-          </section>
-        </template>
-        <NuxtLink v-else-if="page === 'conditions-de-vente'" :to="storefront.shipping">{{ t('footer.shipping') }}</NuxtLink>
+        <p>{{ t('institutional.faq.intro') }}</p>
+        <section>
+          <h2>{{ t('institutional.faq.orderTitle') }}</h2>
+          <p>{{ t('institutional.faq.order') }}</p>
+          <NuxtLink to="/#comment-commander">{{ t('modern.howToOrder') }}</NuxtLink>
+        </section>
+        <section>
+          <h2>{{ t('institutional.faq.helpTitle') }}</h2>
+          <SizeGuideLink>{{ t('footer.sizing') }}</SizeGuideLink>
+          <NuxtLink :to="storefront.shipping">{{ t('footer.shipping') }}</NuxtLink>
+        </section>
       </div>
     </div>
   </main>

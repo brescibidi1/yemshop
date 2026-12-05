@@ -27,6 +27,7 @@ onUnmounted(() => {
     <AppFooter />
     <AppCart />
     <ShopSizeGuide />
+    <CookiePreferencesDialog />
   </div>
 </template>
 

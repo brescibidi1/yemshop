@@ -23,8 +23,7 @@ const groups = computed(() => [
 const legalLinks = [
   { path: storefront.terms, label: 'modern.footerTerms' },
   { path: storefront.privacy, label: 'footer.privacy' },
-  { path: storefront.legal, label: 'institutional.mentions-legales.title' },
-  { path: storefront.cookies + '#preferences', label: 'modern.cookiePreferences' },
+  { path: storefront.legal, label: 'editorialLegal.documents.mentions-legales.title' },
 ]
 const mobile = ref(false)
 const year = new Date().getUTCFullYear()
@@ -75,6 +74,7 @@ onUnmounted(() => media?.removeEventListener('change', updateLayout))
         <small><span class="shop-end-stitch" aria-hidden="true" />{{ t('modern.copyright', { year, brand: store?.name || t('brand') }) }}</small>
         <nav :aria-label="t('modern.legalInformation')">
           <NuxtLink v-for="link in legalLinks" :key="link.path" :to="link.path">{{ t(link.label) }}</NuxtLink>
+          <CookiePreferencesLink>{{ t('modern.cookiePreferences') }}</CookiePreferencesLink>
         </nav>
       </div>
     </div>

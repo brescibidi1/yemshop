@@ -1,11 +1,5 @@
-export const institutionalPages = {
-  'conditions-de-vente': true,
-  confidentialite: true,
-  cookies: true,
-  'mentions-legales': true,
-  faq: true,
-} as const
+import { isLegalDocument, type LegalDocumentId } from './legal-documents'
 
-export function isInstitutionalPage(value: unknown): value is keyof typeof institutionalPages {
-  return typeof value === 'string' && Object.hasOwn(institutionalPages, value)
+export function isInstitutionalPage(value: unknown): value is LegalDocumentId | 'faq' {
+  return typeof value === 'string' && (value === 'faq' || isLegalDocument(value))
 }

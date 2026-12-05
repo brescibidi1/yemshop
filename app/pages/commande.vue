@@ -355,6 +355,12 @@ onUnmounted(() => {
             <div><dt>{{ t(customer.reception ? 'checkout.' + customer.reception : 'checkout.reception') }}</dt><dd>{{ t(customer.reception === 'pickup' ? 'storeSettings.public.pickupShort' : 'cart.deliveryPending') }}</dd></div>
             <div class="selection-total"><dt>{{ t('cart.merchandiseTotal') }}</dt><dd><StreetPriceDisplay :amount="totals.subtotal" /></dd></div>
           </dl>
+          <nav class="checkout-legal" :aria-label="t('editorialLegal.checkoutLinks')" aria-describedby="checkout-legal-new-tab">
+            <NuxtLink :to="storefront.terms" target="_blank" rel="noopener">{{ t('checkout.terms') }}</NuxtLink>
+            <NuxtLink :to="storefront.shipping" target="_blank" rel="noopener">{{ t('footer.shipping') }}</NuxtLink>
+            <NuxtLink :to="storefront.privacy" target="_blank" rel="noopener">{{ t('checkout.privacy') }}</NuxtLink>
+          </nav>
+          <span id="checkout-legal-new-tab" class="sr-only">{{ t('editorialLegal.newTab') }}</span>
           <button ref="submitButton" class="checkout-submit" type="submit" :disabled="handingOff"><WhatsAppLogo /><span class="checkout-submit-desktop">{{ t('checkout.send') }}</span><span class="checkout-submit-mobile">{{ t('checkout.sendMobile') }}</span><Icon name="ph:arrow-up-right" aria-hidden="true" /></button>
           <p class="selection-help">{{ t('checkout.handoff') }}</p>
           <p v-if="result" class="selection-error" role="alert">{{ result }}</p>
@@ -415,6 +421,9 @@ onUnmounted(() => {
 .checkout-block > .field-error { margin-top:.4rem; }
 .checkout-privacy { display:flex; align-items:baseline; gap:.38rem; margin-top:.65rem; color:var(--street-text-muted); font-size:.74rem; }
 .checkout-privacy .iconify { flex:none; }
+.checkout-legal { display:flex; flex-wrap:wrap; align-items:center; gap:0 .8rem; border-top:1px solid var(--street-border); padding-top:.2rem; }
+.checkout-legal a { display:inline-flex; align-items:center; min-height:44px; color:var(--street-text); font-size:.78rem; text-decoration:underline; text-underline-offset:.2em; }
+.checkout-legal a:hover { color:var(--street-accent-ink); }
 .checkout-summary { border-radius:.92rem; background:var(--street-page); color:var(--street-text); padding:clamp(1rem,2.6vw,2rem); min-width:0; display:grid; gap:.8rem; scroll-margin-top:calc(var(--checkout-top) + .75rem); }
 .checkout-summary[data-sticky] { position:sticky; top:calc(var(--checkout-top) + .8rem); }
 .selection-heading { display:flex; justify-content:space-between; align-items:center; gap:.6rem; }

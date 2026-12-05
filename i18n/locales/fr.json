@@ -1749,16 +1749,16 @@
     "optional": "Facultatif",
     "note": "Note à la boutique",
     "noteHint": "Une précision, une préférence, une question ?",
-    "privacyNotice": "Tes informations seront incluses dans la demande que tu choisiras d’envoyer à la boutique sur WhatsApp.",
+    "privacyNotice": "Tes informations sont incluses dans le message prérempli lorsque tu ouvres WhatsApp. Tu pourras le relire avant de l’envoyer.",
     "selection": "Ta sélection",
     "editSelection": "Modifier",
     "quantity": "Quantité : {count}",
     "expand": "Voir tous les articles",
     "collapse": "Voir moins d’articles",
     "review": "Vérifier ma sélection",
-    "send": "Envoyer ma demande sur WhatsApp",
-    "sendMobile": "Commander via WhatsApp",
-    "handoff": "Tu seras redirigé vers WhatsApp pour confirmer ta commande avec la boutique.",
+    "send": "Ouvrir ma demande dans WhatsApp",
+    "sendMobile": "Ouvrir WhatsApp",
+    "handoff": "Relis le message dans WhatsApp. C’est toi qui choisis de l’envoyer. La boutique te confirme ensuite les détails de l’achat.",
     "requiredName": "Renseigne ton nom et ton prénom.",
     "invalidPhone": "Saisis un numéro béninois à 10 chiffres qui commence par 01.",
     "requiredReception": "Choisis la livraison ou le retrait.",
@@ -1820,26 +1820,225 @@
     "subtotal": "Sous-total : {total}",
     "question": "Est-ce que ces articles sont disponibles ? Merci de m’indiquer comment se passe la livraison."
   },
+  "editorialLegal": {
+    "draft": "Version de travail",
+    "revision": "Révision du {date}",
+    "contents": "Sommaire",
+    "related": "À lire aussi",
+    "checkoutLinks": "Informations avant d’envoyer ta demande",
+    "newTab": "Ces liens s’ouvrent dans un nouvel onglet et laissent ton formulaire ouvert.",
+    "returnPolicy": "Conditions proposées par la boutique",
+    "hostContact": "Contacter Vercel",
+    "apdp": "Consulter l’APDP du Bénin",
+    "whatsappPolicy": "Politique de confidentialité de WhatsApp",
+    "contact": {
+      "title": "Une question à la boutique ?",
+      "copy": "Retrouve les moyens de contact publiés par la boutique.",
+      "email": "E-mail public"
+    },
+    "preferences": {
+      "intro": "Découvre ce que la vitrine conserve sur ton appareil et à quoi cela sert.",
+      "cart": "Ton panier sur cet appareil",
+      "cartCopy": "Tes articles, leurs options et leurs quantités sont enregistrés dans ton navigateur pour que tu puisses les retrouver à ta prochaine visite.",
+      "optional": "Mesure d’audience et publicité",
+      "optionalCopy": "La vitrine n’active aucun traceur facultatif. Aucun choix de consentement n’est à enregistrer ici.",
+      "details": "Voir le détail du stockage",
+      "open": "Ouvrir les préférences"
+    },
+    "documents": {
+      "conditions-de-vente": {
+        "title": "Conditions générales de vente",
+        "intro": "Du choix de tes articles à leur réception, retrouve les étapes de ta demande d’achat et les droits qui s’appliquent.",
+        "sections": {
+          "sneaklab": {
+            "title": "À propos de SneakLab",
+            "paragraphs": [
+              "{brand} est une boutique de mode indépendante au Bénin. Tu peux découvrir les articles sur le site et adresser ta demande d’achat directement à la boutique sur WhatsApp."
+            ]
+          },
+          "produits": {
+            "title": "Les produits",
+            "paragraphs": [
+              "Les fiches présentent les photos, les caractéristiques renseignées et, selon l’article, les pointures, tailles ou autres options. Vérifie le modèle et les options dans le récapitulatif avant d’envoyer ta demande.",
+              "La disponibilité et le prix de ta sélection sont vérifiés par le site avant l’ouverture de WhatsApp. La boutique te confirme les articles qu’elle peut effectivement fournir. Les garanties prévues par la loi s’appliquent aux produits vendus."
+            ]
+          },
+          "prix": {
+            "title": "Les prix",
+            "paragraphs": [
+              "Les prix sont affichés en francs CFA (XOF). Lorsqu’un article bénéficie d’une réduction, la fiche ou le panier indique le prix réduit et, lorsque disponible pour la sélection, le prix de référence barré.",
+              "Le récapitulatif du site indique le total des articles. Avant que tu acceptes la vente, la boutique doit te communiquer le montant total à payer, taxes et frais applicables compris, ainsi que les modalités de réception et de paiement."
+            ]
+          },
+          "commande": {
+            "title": "Passer une commande",
+            "paragraphs": [
+              "Choisis tes articles et leurs options, puis vérifie les quantités et le prix dans ton panier. Sur la page de commande, renseigne tes coordonnées et les informations du mode de réception choisi. Tu peux corriger la sélection et les champs avant de continuer.",
+              "Le site prépare un message et ouvre WhatsApp. Tu peux relire et modifier le message puis décider de l’envoyer. L’ouverture de WhatsApp et l’envoi de la demande ne valent pas confirmation d’une vente.",
+              "Avant ton engagement, la boutique doit te communiquer le récapitulatif final de la sélection, le montant, le paiement et le délai de réception. Garde le récapitulatif et la confirmation écrite de la vente pour pouvoir les consulter ensuite."
+            ]
+          },
+          "paiement": {
+            "title": "Le paiement",
+            "paragraphs": [
+              "Le site ne collecte aucun paiement. Le moyen de paiement et le moment auquel il intervient se déterminent avec la boutique lors de la confirmation. Vérifie les instructions et le montant définitif avant de payer."
+            ]
+          },
+          "livraison-et-retrait": {
+            "title": "Livraison et retrait",
+            "paragraphs": [
+              "Les modes de réception proposés dépendent des réglages de la boutique. Pour une livraison, les frais éventuels et le délai sont à confirmer avant que tu acceptes l’achat. Pour un retrait, vérifie le lieu et les modalités convenus avec la boutique."
+            ]
+          },
+          "retractation": {
+            "title": "Rétractation, retours et échanges",
+            "paragraphs": [
+              "La rétractation est le droit de revenir sur un achat à distance lorsque les conditions légales sont réunies. Pour l’exercer, adresse ta décision à la boutique par écrit et garde une copie et la preuve de réception. Le renvoi, les frais et le remboursement suivent les règles applicables à la vente.",
+              "Un échange proposé à titre commercial s’ajoute aux droits légaux. Pour un article incorrect, défectueux ou non conforme, consulte la rubrique sur les garanties."
+            ]
+          },
+          "garanties": {
+            "title": "Produits non conformes et garanties",
+            "paragraphs": [
+              "Si un article est différent de celui convenu ou présente un défaut, contacte la boutique en précisant l’article, la date de l’achat et le problème constaté. Tu peux joindre les éléments qui aident à identifier le produit et le défaut.",
+              "Les garanties légales applicables, notamment celles qui concernent la conformité et les vices cachés, s’exercent selon les règles prévues par la loi."
+            ]
+          },
+          "reclamations": {
+            "title": "Réclamations et litiges",
+            "paragraphs": [
+              "Pour une question liée à un achat, indique à la boutique la référence de l’article ou les éléments qui permettent de retrouver l’échange, ainsi que ta demande. Conserve une copie des messages et du justificatif d’achat.",
+              "La vente relève du droit béninois. En cas de désaccord persistant, les voies de recours prévues par la loi restent ouvertes."
+            ]
+          }
+        }
+      },
+      "confidentialite": {
+        "title": "Politique de confidentialité",
+        "intro": "Sache quelles données servent à faire fonctionner la vitrine, à vérifier ta sélection et à transmettre ta demande à la boutique.",
+        "sections": {
+          "responsable": {
+            "title": "Qui traite tes données ?",
+            "paragraphs": [
+              "L’exploitant de {brand} est responsable de l’utilisation des données nécessaires aux échanges avec la boutique et au suivi des achats. Les moyens de contact publiés figurent dans les mentions légales."
+            ]
+          },
+          "donnees": {
+            "title": "Données utilisées",
+            "paragraphs": [
+              "Ton navigateur conserve les identifiants des articles du panier, les options et les quantités. Les champs du formulaire de commande restent en mémoire dans la page pendant que tu prépares ta demande.",
+              "Le serveur de la boutique reçoit les identifiants des articles, les variantes, les quantités et le mode de réception pour vérifier ta sélection. Le nom, le numéro de téléphone, la ville, le quartier, les indications et la note ne font pas partie de cette requête.",
+              "L’hébergement traite les données techniques nécessaires aux requêtes, comme l’adresse IP, l’heure et la page demandée. Si tu écris à la boutique, celle-ci reçoit les coordonnées et les informations que tu choisis de partager."
+            ]
+          },
+          "finalites": {
+            "title": "Finalités et bases du traitement",
+            "paragraphs": [
+              "La boutique utilise les données de ta demande pour te répondre et prendre les mesures préalables à un achat à ton initiative. Si la vente est conclue, les informations nécessaires servent à l’exécuter et à assurer son suivi.",
+              "Le fonctionnement et la sécurité du site peuvent relever de l’intérêt légitime de la boutique, dans les limites prévues par la loi. Certaines informations doivent également être conservées ou communiquées pour respecter les obligations légales de l’exploitant."
+            ]
+          },
+          "whatsapp": {
+            "title": "Ce qui passe par WhatsApp",
+            "paragraphs": [
+              "Le lien d’ouverture contient un message prérempli. Celui-ci comprend les articles, leur référence si disponible, leurs options, les quantités, les prix unitaires et le total des articles. Il contient aussi ton nom, ton numéro, le mode de réception, et les détails de livraison ou la note que tu as renseignés.",
+              "À l’ouverture, le lien et son contenu sont transmis à WhatsApp. Tu peux relire ou modifier le message avant de l’envoyer. La boutique reçoit le message quand tu choisis de l’envoyer."
+            ]
+          },
+          "destinataires": {
+            "title": "Prestataires et destinataires",
+            "paragraphs": [
+              "Vercel héberge la vitrine et ses fonctions serveur. Supabase héberge la base du catalogue, les médias et les services de la régie. Les informations nécessaires à un achat sont traitées par la boutique et, si la commande le demande, par les prestataires de réception concernés.",
+              "WhatsApp intervient lorsque tu ouvres le service. Les liens vers Instagram et Snapchat t’emmènent vers les sites de ces plateformes lorsque tu les suis."
+            ]
+          },
+          "transferts": {
+            "title": "Traitements hors du Bénin",
+            "paragraphs": [
+              "La base Supabase du projet est hébergée en Irlande. La vitrine utilise aussi le réseau de Vercel. Des requêtes peuvent être traitées au Royaume-Uni et aux États-Unis. Les lieux de traitement peuvent varier selon le prestataire et le service utilisé.",
+              "Les transferts de données personnelles relèvent des règles du Code du numérique béninois. WhatsApp fournit ses propres informations sur le traitement et les transferts de données."
+            ]
+          },
+          "conservation": {
+            "title": "Conservation",
+            "paragraphs": [
+              "Le panier reste dans le navigateur jusqu’à sa modification, sa suppression ou l’effacement des données du site. Le formulaire de commande n’est pas enregistré dans le panier et la vérification de la sélection ne crée pas de dossier de commande sur le site.",
+              "Les échanges avec la boutique servent au suivi de la demande, de l’achat et des réclamations. Les pièces commerciales restent soumises aux obligations légales de conservation. Les journaux techniques dépendent de la configuration de l’hébergement.",
+              "La vitrine ne présente plus de formulaire de newsletter. Un ancien service d’inscription par e-mail reste accessible et les adresses qui ont été transmises à ce service peuvent être conservées séparément."
+            ]
+          },
+          "droits": {
+            "title": "Tes droits",
+            "paragraphs": [
+              "Tu peux demander à accéder à tes données et à les faire rectifier. Selon les conditions prévues par le Code du numérique, tu peux demander leur effacement ou leur portabilité et t’opposer à certains traitements ou demander leur limitation.",
+              "Pour exercer tes droits auprès de la boutique, utilise un contact public de la page Contact. Tu peux aussi saisir l’Autorité de Protection des Données Personnelles du Bénin."
+            ]
+          },
+          "stockage": {
+            "title": "Cookies et stockage local",
+            "paragraphs": [
+              "Le stockage local permet de retrouver ton panier. Les cookies de connexion concernent la régie. Les préférences de cookies expliquent ces usages et permettent de consulter le détail."
+            ]
+          }
+        }
+      },
+      "mentions-legales": {
+        "title": "Mentions légales",
+        "intro": "Les informations publiques sur la boutique, son hébergement et les contenus du site.",
+        "sections": {
+          "boutique": {
+            "title": "La boutique",
+            "paragraphs": [
+              "{brand} est le nom commercial de la boutique indépendante qui propose cette sélection de mode au Bénin."
+            ]
+          },
+          "hebergement": {
+            "title": "Hébergement du site",
+            "paragraphs": [
+              "Vercel Inc. héberge la vitrine et les fonctions du site depuis son infrastructure. Son adresse déclarée est 440 N Barranca Avenue #4133, Covina, CA 91723, États-Unis."
+            ]
+          },
+          "contenus": {
+            "title": "Marque et contenus",
+            "paragraphs": [
+              "Les noms, logos, textes et visuels présentés sur le site peuvent être protégés par des droits de propriété intellectuelle. Pour réutiliser un contenu, adresse-toi à son titulaire lorsque son autorisation est requise."
+            ]
+          }
+        }
+      },
+      "cookies": {
+        "title": "Cookies et stockage local",
+        "intro": "Comprends les données que la vitrine garde sur ton appareil et celles qui concernent la régie.",
+        "sections": {
+          "preferences": {
+            "title": "Préférences de cookies",
+            "paragraphs": [
+              "Le panier repose sur le stockage local de ton navigateur. La vitrine n’intègre ni outil publicitaire, ni outil de mesure d’audience soumis à un choix de consentement."
+            ]
+          },
+          "panier": {
+            "title": "Le panier",
+            "paragraphs": [
+              "Le navigateur garde les identifiants des produits, les options sélectionnées et les quantités pour te permettre de retrouver ton panier. Cette conservation n’a pas de durée fixe. Tu peux retirer les articles du panier ou effacer les données du site dans ton navigateur."
+            ]
+          },
+          "regie": {
+            "title": "La régie de la boutique",
+            "paragraphs": [
+              "Les cookies d’accès et de récupération de compte servent à sécuriser la régie. Un cookie de préférence permet aussi au personnel de retrouver le mode d’affichage de son inventaire. Ces usages concernent l’espace de gestion."
+            ]
+          },
+          "services-externes": {
+            "title": "Services externes",
+            "paragraphs": [
+              "Les réseaux sociaux et WhatsApp sont accessibles par des liens. Ils appliquent leurs propres règles lorsque tu ouvres leurs services. Leurs publications et leurs outils de suivi ne sont pas intégrés à la vitrine."
+            ]
+          }
+        }
+      }
+    }
+  },
   "institutional": {
-    "conditions-de-vente": {
-      "title": "Conditions générales de vente",
-      "intro": "Les conditions de vente de SneakLab sont en cours de préparation. Retrouvez les informations actuellement disponibles sur la page Livraison et retours."
-    },
-    "confidentialite": {
-      "title": "Politique de confidentialité",
-      "intro": "La politique de confidentialité de SneakLab est en cours de préparation. Les informations sur la gestion des données et les modalités de contact seront précisées ici."
-    },
-    "cookies": {
-      "title": "Politique de cookies",
-      "intro": "La version actuelle de la boutique n’utilise aucun traceur facultatif.",
-      "preferences": "Il n’y a actuellement aucune préférence de cookies à enregistrer.",
-      "storageTitle": "Panier et services externes",
-      "storage": "Le panier est conservé en mémoire pendant la navigation. Un rechargement de la page le réinitialise. Les services externes comme WhatsApp ou Snapchat s’ouvrent lorsque vous suivez leurs liens."
-    },
-    "mentions-legales": {
-      "title": "Mentions légales",
-      "intro": "Les informations relatives à l’éditeur et à l’hébergement de SneakLab sont en cours de préparation."
-    },
     "faq": {
       "title": "Questions fréquentes",
       "intro": "Retrouvez les informations utiles pour choisir vos articles et préparer votre commande.",
