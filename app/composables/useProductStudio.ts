@@ -15,7 +15,7 @@ export function useProductStudio(id?: string) {
   const price = computed(() => studioAmount(editor.price))
   const promo = computed(() => editor.promo ? studioAmount(editor.promoPrice) : null)
   const validPromo = computed(() => promo.value !== null && price.value !== null && promo.value < price.value ? promo.value : null)
-  const identityReady = computed(() => Boolean(editor.name.trim() && (!id || editor.reference.trim()) && editor.categoryId && studioSlugPattern.test(editor.slug)))
+  const identityReady = computed(() => Boolean(editor.name.trim() && editor.categoryId && studioSlugPattern.test(editor.slug)))
   const pricingReady = computed(() => price.value !== null && (!editor.promo || validPromo.value !== null))
   let creationId: string | undefined
 
@@ -96,5 +96,5 @@ export function useProductStudio(id?: string) {
 
 export function studioIssue(cause: unknown, fallback: string) {
   const key = (cause as { data?: { statusMessage?: string } } | null)?.data?.statusMessage
-  return key && ['invalidFields', 'invalidCategory', 'missingProduct', 'hiddenCategory', 'duplicateProduct', 'duplicateCategory', 'staleProduct', 'archived'].includes(key) ? key : fallback
+  return key && ['invalidFields', 'invalidReference', 'invalidCategory', 'missingProduct', 'hiddenCategory', 'duplicateProduct', 'duplicateCategory', 'staleProduct', 'archived'].includes(key) ? key : fallback
 }

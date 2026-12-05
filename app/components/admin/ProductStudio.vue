@@ -2,6 +2,7 @@
 import type { gsap } from 'gsap'
 import { storefront } from '~/data/storefront'
 import { configuredAvailability } from '~~/shared/product-configuration'
+import { validProductReference } from '~~/shared/product-reference'
 import { studioMoney, studioSections, studioSlugPattern, type StudioCategory, type StudioSection } from '~~/shared/product-studio'
 
 const props = defineProps<{ id?: string }>()
@@ -34,7 +35,10 @@ const activeSectionIcons = {
 const advancedTrigger = useTemplateRef<HTMLButtonElement>('advancedTrigger')
 const advancedDraft = reactive({ reference: '', slug: '' })
 const advancedChecked = ref(false)
-const missingReference = computed(() => Boolean(props.id && !advancedDraft.reference.trim()))
+const invalidReference = computed(() => {
+  const candidate = advancedDraft.reference.trim()
+  return Boolean(candidate && candidate !== product.value?.reference && !validProductReference(candidate))
+})
 const invalidAddress = computed(() => (advancedDraft.slug !== editor.slug || Boolean(editor.name.trim()))
   && !studioSlugPattern.test(advancedDraft.slug))
 const customAdvanced = computed(() => Boolean((editor.reference.trim() && editor.reference !== product.value?.reference)
@@ -130,8 +134,8 @@ function openAdvanced(check = false) {
 
 function applyAdvanced() {
   advancedChecked.value = true
-  if (missingReference.value || invalidAddress.value) return
-  editor.reference = advancedDraft.reference
+  if (invalidReference.value || invalidAddress.value) return
+  editor.reference = advancedDraft.reference.trim() || product.value?.reference || ''
   if (advancedDraft.slug !== editor.slug) {
     editor.slug = advancedDraft.slug
     manualSlug.value = true
@@ -178,7 +182,7 @@ async function submit(publish = false, confirmed = false) {
       if (!await save()) {
         if (!identityReady.value || !pricingReady.value) await move(identityReady.value ? 'pricing' : 'identity')
         if (section.value === 'identity' && editor.name.trim() && editor.categoryId
-          && (!studioSlugPattern.test(editor.slug) || (props.id && !editor.reference.trim()))) openAdvanced(true)
+          && !studioSlugPattern.test(editor.slug)) openAdvanced(true)
         return
       }
     }
@@ -408,7 +412,7 @@ onUnmounted(() => {
               <button ref="advancedTrigger" class="studio-identity-settings" type="button" :aria-haspopup="desktop ? undefined : 'dialog'" :aria-controls="layerId"
                 :aria-expanded="layer === 'advanced' && layerOpen" @click="openAdvanced()">
                 <Icon name="solar:settings-linear" class="studio-settings-icon" aria-hidden="true" />
-                <span class="studio-settings-copy"><strong>{{ t('studio.advanced') }}</strong><small>{{ t('studio.advancedIntro') }}</small></span>
+                <span class="studio-settings-copy"><strong>{{ t('studio.advanced') }}</strong><small>{{ product?.reference ? t('publicCatalog.reference', { reference: product.reference }) : t('studio.advancedIntro') }}</small></span>
                 <span v-if="customAdvanced" class="studio-settings-custom">{{ t('studio.advancedCustom') }}</span>
                 <Icon name="solar:alt-arrow-right-linear" aria-hidden="true" />
               </button>
@@ -476,8 +480,8 @@ onUnmounted(() => {
         </ul>
         <form v-else-if="layer === 'advanced'" :id="layerId + '-advanced'" class="studio-settings-form" @submit.prevent="applyAdvanced">
           <div class="studio-field-reference"><StreetTextInput v-model="advancedDraft.reference" appearance="workspace" :label="t('studio.internalReference')" maxlength="100"
-            :placeholder="id ? undefined : t('studio.referencePlaceholder')" :hint="id ? undefined : t('studio.referenceHint')"
-            :error="advancedChecked && missingReference ? t('studio.required') : undefined" /></div>
+            :placeholder="product?.reference ? undefined : t('studio.referencePlaceholder')" :hint="product?.reference ? undefined : t('studio.referenceHint')"
+            :error="advancedChecked && invalidReference ? t('studio.invalidReference') : undefined" /></div>
           <StreetTextInput v-model="advancedDraft.slug" appearance="workspace" :label="t('studio.slug')" :prefix="storefront.products + '/'" maxlength="200"
             :hint="id ? t('studio.slugHint') : t('studio.addressHint')" :error="advancedChecked && invalidAddress ? t('studio.slugInvalid') : undefined" />
         </form>

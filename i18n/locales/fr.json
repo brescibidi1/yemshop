@@ -260,6 +260,8 @@
     "publicNext": "Look suivant"
   },
   "publicCatalog": {
+    "productLabel": "Produit",
+    "reference": "Réf. {reference}",
     "onOffer": "En promotion",
     "from": "Dès {price}",
     "variant": "Variante",
@@ -606,8 +608,8 @@
     "name": "Nom du produit *",
     "category": "Catégorie *",
     "reference": "Référence",
-    "referenceHint": "Laisse vide pour une référence automatique.",
-    "internalReference": "Référence interne",
+    "referenceHint": "Une référence sera créée automatiquement à l’enregistrement.",
+    "internalReference": "Référence produit",
     "referencePlaceholder": "Génération automatique",
     "categoryFirst": "Utilise le bouton + pour créer ta première catégorie.",
     "namePlaceholder": "Ex. Baskets Transit",
@@ -656,6 +658,7 @@
     "saveFailed": "Impossible d’enregistrer le produit. Réessaie.",
     "categoryFailed": "Impossible de créer la catégorie. Réessaie.",
     "invalidFields": "Vérifie le nom, la catégorie, l’adresse du produit et le prix.",
+    "invalidReference": "Choisis une référence commerciale de 100 caractères maximum, comme SAC-01.",
     "invalidCategory": "Vérifie le nom ou la disponibilité de la catégorie.",
     "missingProduct": "Ce produit est introuvable.",
     "hiddenCategory": "Un produit en ligne doit appartenir à une catégorie visible.",

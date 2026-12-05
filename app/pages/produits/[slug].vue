@@ -27,7 +27,7 @@ watch(category, (value, previous) => {
   if (!value && previous && !categoryError.value) void navigateTo(storefront.collections, { replace: true })
 })
 const hasDetails = computed(() => Object.entries(piece.value.details ?? {}).some(([section, content]) => section !== 'delivery' && Boolean(content?.length)))
-const description = computed(() => pieceDescription(piece.value))
+const description = computed(() => pieceDescription(piece.value) || undefined)
 const name = computed(() => pieceName(piece.value))
 const guideSection = computed(() => sizeGuideSections.find(section => section === piece.value.category))
 const canonical = origin + storefront.products + '/' + piece.value.slug
@@ -147,17 +147,19 @@ watch([size, color, variantId], () => { missing.value = '' })
         <div class="product-identification">
           <div class="product-identity-row">
             <NuxtLink :to="category ? categoryHref(category) : storefront.collections" class="product-category">{{ category?.name }} <Icon name="ph:arrow-up-right-bold" aria-hidden="true" /></NuxtLink>
-            <span class="product-reference">{{ piece.reference }}</span>
+            <span v-if="piece.reference" class="product-reference">{{ t('publicCatalog.reference', { reference: piece.reference }) }}</span>
           </div>
           <h1>{{ name }}</h1>
           <div class="product-price-row">
-            <span v-if="piece.fromPrice && !selectedVariant" class="product-price">{{ t('publicCatalog.from', { price: formatPrice(pricing.price) }) }}</span>
-            <StreetPriceDisplay v-else :amount="pricing.price" class="product-price" />
-            <del v-if="pricing.previousPrice !== undefined">{{ formatPrice(pricing.previousPrice) }}</del>
+            <div class="product-prices">
+              <span v-if="piece.fromPrice && !selectedVariant" class="product-price">{{ t('publicCatalog.from', { price: formatPrice(pricing.price) }) }}</span>
+              <StreetPriceDisplay v-else :amount="pricing.price" class="product-price" />
+              <del v-if="pricing.previousPrice !== undefined">{{ formatPrice(pricing.previousPrice) }}</del>
+            </div>
             <StreetAvailabilityIndicator v-if="piece.availability" :state="piece.availability" />
             <span v-else class="product-availability"><Icon name="ph:info" aria-hidden="true" />{{ t('productInformation.availability') }}</span>
           </div>
-          <p class="product-description">{{ description }}</p>
+          <p v-if="description" class="product-description">{{ description }}</p>
           <p v-if="piece.displayColor && !colorOptions.length" class="product-descriptive-color">{{ t('commerce.color') }} <span>{{ piece.displayColor }}</span></p>
         </div>
 
@@ -227,18 +229,22 @@ watch([size, color, variantId], () => { missing.value = '' })
 .product-crumb a:hover { text-decoration:underline; text-underline-offset:.2em; }
 .product-layout { display:grid; grid-template-columns:minmax(0,1.4fr) minmax(0,1fr); align-items:start; gap:clamp(1.3rem,3.8vw,3.9rem); }
 .product-details { min-width:0; }
+.product-identification { margin-bottom:.9rem; }
 .product-identity-row { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:.25rem .65rem; }
 .product-category { display:inline-flex; align-items:center; gap:.38rem; min-height:32px; color:var(--street-accent-ink); font:800 .8rem/1.2 var(--street-font-body); }
 .product-category::before { content:''; width:1.5rem; height:2px; background:var(--street-accent); transform:skewX(-26deg); }
 .product-category:hover { text-decoration:underline; text-underline-offset:.2em; }
-.product-reference { color:var(--street-text-muted); font:650 .75rem/1.25 var(--street-font-body); }
-.product-details h1 { font:600 clamp(1.9rem,3.65vw,3.7rem)/1.02 var(--street-font-display); margin:.35rem 0 .63rem; overflow-wrap:break-word; text-wrap:balance; }
+.product-reference { max-width:100%; overflow-wrap:anywhere; color:var(--street-text-muted); font:650 .75rem/1.25 var(--street-font-body); }
+.product-details h1 { font:600 clamp(1.9rem,3.65vw,3.7rem)/1.02 var(--street-font-display); margin:.35rem 0 .63rem; overflow-wrap:anywhere; text-wrap:balance; }
 .product-price-row { display:flex; flex-wrap:wrap; align-items:center; gap:.35rem .7rem; }
+.product-prices { display:flex; align-items:baseline; flex-wrap:wrap; gap:.22rem .65rem; }
+.product-prices del,.product-price { white-space:nowrap; font-variant-numeric:tabular-nums; }
+.product-prices del { color:var(--street-text-muted); font-size:.85rem; }
 .product-price { font:800 clamp(1.4rem,2.35vw,2.12rem)/1.12 var(--street-font-body); }
 .product-availability { display:inline-flex; align-items:center; gap:.35rem; color:var(--street-text-muted); font:550 .75rem/1.25 var(--street-font-body); }
-.product-descriptive-color { margin:-.35rem 0 .9rem; color:var(--street-text); font:750 .82rem/1.3 var(--street-font-body); }
+.product-descriptive-color { margin-top:.55rem; color:var(--street-text); font:750 .82rem/1.3 var(--street-font-body); }
 .product-descriptive-color span { margin-inline-start:.36rem; color:var(--street-text-muted); font-weight:550; }
-.product-description { max-width:49ch; margin:.7rem 0 .95rem; color:var(--street-text-muted); font-size:.93rem; line-height:1.58; }
+.product-description { max-width:49ch; margin-top:.7rem; color:var(--street-text-muted); font-size:.93rem; line-height:1.58; white-space:pre-line; overflow-wrap:anywhere; }
 .product-options { display:grid; gap:.82rem; padding-block:.72rem 0; border-top:1px solid var(--street-border); }
 .product-options [data-variant] { min-width:0; }
 .product-size-guide { display:inline-flex; align-items:center; gap:.35rem; min-height:44px; color:var(--street-text-muted); font:650 .76rem/1.25 var(--street-font-body); text-transform:none; letter-spacing:normal; }

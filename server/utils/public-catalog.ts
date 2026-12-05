@@ -3,14 +3,15 @@ import { privilegedClient } from './admin-auth'
 import { promotionFields, type PromotionRow } from './admin-promotions'
 import { configuredAvailability, configuredPrice, variantLabel } from '~~/shared/product-configuration'
 import { readStudioConfiguration } from '~~/shared/product-studio'
+import { publicProductReference } from '~~/shared/product-reference'
 import { studioImageUrl } from '~~/shared/product-media'
 import { validPromotion, validXof } from '~~/shared/promotions'
 import type { Piece } from '~/data/lookbook'
 
 export type CatalogRow = Omit<PromotionRow, 'category'> & {
   category: PromotionRow['category'] & { preview_key: string | null }
-  description: string[]
-  care_instructions: string[]
+  description: string[] | null
+  care_instructions: string[] | null
   created_at: string
   product_specifications: Parameters<typeof readStudioConfiguration>[0]['product_specifications']
   product_highlights: Parameters<typeof readStudioConfiguration>[0]['product_highlights']
@@ -77,8 +78,10 @@ export function presentCatalogProduct(row: CatalogRow): Piece {
     ? (sellable.length ? configuredAvailability(config) : 'unavailable')
     : configuredAvailability(config)
   return {
-    id: row.id, slug: row.slug, reference: row.reference ?? '', category, categoryId: row.category.id,
-    name: row.name, description: row.description?.join(' '), imageAlt: photos[0]?.alt_text || row.name,
+    id: row.id, slug: row.slug, reference: publicProductReference(row.reference), category, categoryId: row.category.id,
+    name: row.name,
+    description: row.description?.map(paragraph => paragraph?.trim()).filter(Boolean).join('\n\n') || undefined,
+    imageAlt: photos[0]?.alt_text?.trim() || row.name,
     addedAt: row.created_at, price: position.price, previousPrice: fromPrice || priced.some(variant => variant.previousPrice !== position.previousPrice) ? undefined : position.previousPrice,
     fromPrice, hasOffer: anyOptions ? sellable.some(variant => variant.previousPrice !== undefined) : base.previousPrice !== undefined,
     availability: availability === 'confirmation' ? undefined : availability,
@@ -87,7 +90,7 @@ export function presentCatalogProduct(row: CatalogRow): Piece {
     variants: anyOptions ? variants.map(({ stock: _stock, ...variant }) => variant) : undefined,
     images, details: {
       specifications: config.specifications, highlights: config.highlights.map(item => item.body),
-      care: row.care_instructions,
+      care: row.care_instructions ?? undefined,
     },
   }
 }

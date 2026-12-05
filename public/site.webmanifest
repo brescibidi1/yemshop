@@ -4,6 +4,6 @@
   "lang": "fr-BJ",
   "start_url": "/",
   "theme_color": "#0C0C0D",
-  "background_color": "#F7F4EE",
+  "background_color": "#0C0C0D",
   "icons": [{ "src": "/images/sneaklab-logo.webp", "sizes": "1086x362", "type": "image/webp" }]
 }

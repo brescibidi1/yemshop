@@ -1,6 +1,7 @@
 import { defineEventHandler, readBody } from 'h3'
 import { inventoryId } from '~~/shared/admin-inventory'
 import { timestampPattern, validPromotion, validXof } from '~~/shared/promotions'
+import { validProductReference } from '~~/shared/product-reference'
 import { studioSlugPattern } from '~~/shared/product-studio'
 import { studioClient, studioError, studioFields } from '../../utils/product-studio'
 
@@ -16,9 +17,8 @@ export default defineEventHandler(async event => {
   const id = field(body.id, 36)
   const categoryId = field(body.categoryId, 36)
   const name = field(body.name, 200)
-  const reference = body.version === null && typeof body.reference === 'string' && !body.reference.trim()
-    ? id.toUpperCase()
-    : field(body.reference, 100)
+  if (body.reference !== undefined && typeof body.reference !== 'string') studioError(400, 'invalidReference')
+  const reference = typeof body.reference === 'string' ? body.reference.trim() : ''
   const slug = field(body.slug, 200)
   const price = body.price
   const promotion = body.promotion
@@ -32,17 +32,24 @@ export default defineEventHandler(async event => {
   if (categoryError) studioError(503, 'saveFailed')
   if (!category) studioError(400, 'invalidCategory')
 
-  const fields = { category_id: categoryId, name, reference, slug, regular_price_xof: price, promotional_price_xof: promotion }
-  const description = typeof body.description === 'string' ? body.description.trim().split(/\n\s*\n/).map(value => value.trim()).filter(Boolean) : undefined
-  const patch = description ? { ...fields, description: description.length ? description : null } : fields
-
+  let previousReference: string | undefined
   if (version !== null) {
-    const { data: current, error } = await db.from('products').select('publication,category_id').eq('id', id).maybeSingle()
+    const { data: current, error } = await db.from('products').select('publication,reference').eq('id', id).maybeSingle()
     if (error) studioError(503, 'saveFailed')
     if (!current) studioError(404, 'missingProduct')
+    previousReference = current.reference
     if (current.publication === 'archived') studioError(409, 'archived')
     if (current.publication === 'published' && !category.is_visible) studioError(409, 'hiddenCategory')
   }
+
+  const changedReference = reference && reference !== previousReference ? reference : undefined
+  if (changedReference && !validProductReference(changedReference)) studioError(400, 'invalidReference')
+  const fields = {
+    category_id: categoryId, name, slug, regular_price_xof: price, promotional_price_xof: promotion,
+    ...(changedReference && { reference: changedReference }),
+  }
+  const description = typeof body.description === 'string' ? body.description.trim().split(/\n\s*\n/).map(value => value.trim()).filter(Boolean) : undefined
+  const patch = description ? { ...fields, description: description.length ? description : null } : fields
 
   const result = version === null
     ? await db.from('products').upsert({ id, ...patch }, { onConflict: 'id', ignoreDuplicates: true }).select(studioFields).maybeSingle()
